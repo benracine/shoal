@@ -102,13 +102,13 @@ fn blueprint() -> rerun::blueprint::Blueprint {
             .with_origin("/metrics/picture_error")
             .into(),
         TimeSeriesView::new("Status age (s)")
-            .with_contents(["+ /metrics/status_age_median"])
+            .with_origin("/metrics/status_age")
             .into(),
         TimeSeriesView::new("Frames this window")
             .with_origin("/metrics/channel")
             .into(),
         TimeSeriesView::new("Vehicles tracking")
-            .with_contents(["+ /metrics/tracking_count"])
+            .with_origin("/metrics/tracking")
             .into(),
     ]);
     Blueprint::new(Horizontal::new([ocean.into(), charts.into()]).with_column_shares([3.0, 2.0]))
@@ -295,28 +295,102 @@ fn push_beliefs(
     }
 }
 
-/// Distinct colors per chart series so lines in one plot do not share a hue.
-///
+/// Path, RGB, legend name, and stroke width for one chart series.
+struct MetricStyle {
+    path: &'static str,
+    rgb: [u8; 3],
+    name: &'static str,
+    width: f32,
+}
+
+/// Distinct colors per series; invisible zero/span guides unglue auto Y-range.
+const METRIC_STYLES: &[MetricStyle] = &[
+    MetricStyle {
+        path: "metrics/picture_error/median",
+        rgb: [80, 200, 255],
+        name: "median",
+        width: 2.0,
+    },
+    MetricStyle {
+        path: "metrics/picture_error/p95",
+        rgb: [255, 140, 60],
+        name: "p95",
+        width: 2.0,
+    },
+    MetricStyle {
+        path: "metrics/picture_error/zero",
+        rgb: [20, 24, 32],
+        name: "0",
+        width: 0.0,
+    },
+    MetricStyle {
+        path: "metrics/status_age/median",
+        rgb: [180, 140, 255],
+        name: "status age",
+        width: 2.0,
+    },
+    MetricStyle {
+        path: "metrics/status_age/zero",
+        rgb: [20, 24, 32],
+        name: "0",
+        width: 0.0,
+    },
+    MetricStyle {
+        path: "metrics/channel/delivered",
+        rgb: [80, 220, 140],
+        name: "delivered",
+        width: 2.0,
+    },
+    MetricStyle {
+        path: "metrics/channel/lost",
+        rgb: [255, 90, 110],
+        name: "lost",
+        width: 2.0,
+    },
+    MetricStyle {
+        path: "metrics/channel/zero",
+        rgb: [20, 24, 32],
+        name: "0",
+        width: 0.0,
+    },
+    MetricStyle {
+        path: "metrics/tracking/count",
+        rgb: [255, 210, 60],
+        name: "tracking",
+        width: 2.0,
+    },
+    MetricStyle {
+        path: "metrics/tracking/zero",
+        rgb: [20, 24, 32],
+        name: "0",
+        width: 0.0,
+    },
+    MetricStyle {
+        path: "metrics/tracking/ceiling",
+        rgb: [20, 24, 32],
+        name: "trackers",
+        width: 0.0,
+    },
+];
+
 /// # Errors
 ///
 /// [`RecordError::Log`] if the recording rejects a static log call.
 fn log_metric_styles(rec: &rerun::RecordingStream) -> Result<(), RecordError> {
-    let styles: [(&str, [u8; 3], &str); 6] = [
-        ("metrics/picture_error/median", [80, 200, 255], "median"),
-        ("metrics/picture_error/p95", [255, 140, 60], "p95"),
-        ("metrics/status_age_median", [180, 140, 255], "status age"),
-        ("metrics/channel/delivered", [80, 220, 140], "delivered"),
-        ("metrics/channel/lost", [255, 90, 110], "lost"),
-        ("metrics/tracking_count", [255, 210, 60], "tracking"),
-    ];
-    for (path, rgb, name) in styles {
-        logged(rec.log_static(
-            path,
-            &rerun::SeriesLines::new()
-                .with_colors([rerun::Color::from_rgb(rgb[0], rgb[1], rgb[2])])
-                .with_names([name])
-                .with_widths([2.0]),
-        ))?;
+    for style in METRIC_STYLES {
+        logged(
+            rec.log_static(
+                style.path,
+                &rerun::SeriesLines::new()
+                    .with_colors([rerun::Color::from_rgb(
+                        style.rgb[0],
+                        style.rgb[1],
+                        style.rgb[2],
+                    )])
+                    .with_names([style.name])
+                    .with_widths([style.width]),
+            ),
+        )?;
     }
     Ok(())
 }
@@ -343,6 +417,11 @@ fn log_metrics(
         .iter()
         .filter(|v| v.mode == Mode::Tracking)
         .count();
+    let trackers = tick
+        .vehicles
+        .iter()
+        .filter(|v| v.role == shoal_vehicle::Role::Tracker)
+        .count();
     let (delivered, lost) = frame_counts(transmissions, since_ms, tick.time_ms);
 
     logged(rec.log(
@@ -353,10 +432,16 @@ fn log_metrics(
         "metrics/picture_error/p95",
         &rerun::Scalars::single(f64::from(percentile(&mut errors, 0.95))),
     ))?;
+    // Zero floor so auto Y-range is not glued to a 20 m band around 900 m.
     logged(rec.log(
-        "metrics/status_age_median",
+        "metrics/picture_error/zero",
+        &rerun::Scalars::single(0.0_f64),
+    ))?;
+    logged(rec.log(
+        "metrics/status_age/median",
         &rerun::Scalars::single(f64::from(median(&mut ages))),
     ))?;
+    logged(rec.log("metrics/status_age/zero", &rerun::Scalars::single(0.0_f64)))?;
     logged(rec.log(
         "metrics/channel/delivered",
         &rerun::Scalars::single(f64::from(delivered)),
@@ -365,9 +450,16 @@ fn log_metrics(
         "metrics/channel/lost",
         &rerun::Scalars::single(f64::from(lost)),
     ))?;
+    logged(rec.log("metrics/channel/zero", &rerun::Scalars::single(0.0_f64)))?;
     logged(rec.log(
-        "metrics/tracking_count",
+        "metrics/tracking/count",
         &rerun::Scalars::single(f64::from(u32::try_from(tracking).unwrap_or(u32::MAX))),
+    ))?;
+    // Span 0…N trackers so a flat zero is not zoomed to ±1.
+    logged(rec.log("metrics/tracking/zero", &rerun::Scalars::single(0.0_f64)))?;
+    logged(rec.log(
+        "metrics/tracking/ceiling",
+        &rerun::Scalars::single(f64::from(u32::try_from(trackers).unwrap_or(u32::MAX))),
     ))?;
     Ok(())
 }

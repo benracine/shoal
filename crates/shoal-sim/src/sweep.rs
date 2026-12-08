@@ -79,6 +79,10 @@ pub fn write_csv(path: impl AsRef<Path>, rows: &[SweepRow]) -> io::Result<()> {
 }
 
 #[cfg(test)]
+#[expect(
+    clippy::missing_panics_doc,
+    reason = "tests panic on failure by design"
+)]
 mod tests {
     use std::fs;
 
@@ -89,7 +93,11 @@ mod tests {
 
     #[test]
     fn loss_rates_match_r3_2() {
-        assert_eq!(LOSS_RATES, [0.0, 0.1, 0.3, 0.5], "R3.2 loss grid");
+        let expected = [0.0_f32, 0.1, 0.3, 0.5];
+        assert_eq!(LOSS_RATES.len(), expected.len(), "R3.2 loss grid length");
+        for (got, want) in LOSS_RATES.iter().zip(expected) {
+            assert!((got - want).abs() <= f32::EPSILON, "{got} vs {want}");
+        }
     }
 
     #[test]

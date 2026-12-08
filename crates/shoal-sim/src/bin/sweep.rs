@@ -1,7 +1,7 @@
 //! Seed sweep: write one CSV row per strategy × loss × seed.
 
+use core::error::Error;
 use std::env;
-use std::error::Error;
 use std::process::ExitCode;
 
 use shoal_sim::sweep::{collect, write_csv};
@@ -22,6 +22,11 @@ fn main() -> ExitCode {
     }
 }
 
+/// Runs the configured seed sweep and writes CSV.
+///
+/// # Errors
+///
+/// Returns I/O errors from creating or writing the output path.
 fn run() -> Result<(), Box<dyn Error>> {
     let seeds = env::var("SHOAL_SWEEP_SEEDS")
         .ok()
