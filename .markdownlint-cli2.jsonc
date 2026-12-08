@@ -1,6 +1,6 @@
 {
   "globs": ["**/*.md"],
-  "ignores": ["**/node_modules/**", "target/**"],
+  "ignores": ["**/node_modules/**", "target/**", "site/dist/**", "output/**"],
   "config": {
     // Soft wrap: the viewer chooses where lines break; do not hard-wrap prose.
     "MD013": false
