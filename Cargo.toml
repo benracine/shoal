@@ -17,6 +17,8 @@ readme = "README.md"
 shoal-environment = { path = "crates/shoal-environment" }
 shoal-vehicle = { path = "crates/shoal-vehicle" }
 rerun = { version = "0.45.0", default-features = false, features = ["sdk"] }
+libm = "0.2.16"
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

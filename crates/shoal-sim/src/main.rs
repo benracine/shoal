@@ -149,7 +149,7 @@ fn spawn_vehicles(rng: &mut Rng) -> Vec<Vehicle> {
         .map(|id| {
             let pos = Vec2::new(rng.next_f32() * DOMAIN_M, rng.next_f32() * DOMAIN_M);
             let angle = rng.next_f32() * core::f32::consts::TAU;
-            Vehicle::new(id, pos, VEHICLE_SPEED, Vec2::new(angle.cos(), angle.sin()))
+            Vehicle::new(id, pos, VEHICLE_SPEED, Vec2::new(libm::cosf(angle), libm::sinf(angle)))
         })
         .collect()
 }
@@ -182,6 +182,7 @@ fn log_ocean(
     let colors = vehicles.iter().map(|v| match v.mode {
         Mode::Tracking => rerun::Color::from_rgb(80, 255, 120),
         Mode::Searching => rerun::Color::from_rgb(230, 230, 230),
+        Mode::Converging => rerun::Color::from_rgb(120, 180, 255),
     });
     rec.log(
         "ocean/vehicles",
@@ -249,7 +250,7 @@ fn main() -> SimResult {
         log_metrics(&rec, &env, &vehicles)?;
         env.step(DT);
         for v in &mut vehicles {
-            v.step(&env, DT);
+            v.step(&env, DT, None);
         }
     }
 

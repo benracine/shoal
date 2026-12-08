@@ -1,13 +1,17 @@
-//! Underwater glider model. A single vehicle type that searches until it detects the plume, then climbs
-//! the concentration gradient, all while being carried by the current.
+//! Underwater glider model. A vehicle searches until it detects the plume,
+//! then climbs the concentration gradient, all while being carried by the
+//! current. While searching it heads for its own estimate of the plume, if
+//! it has one; that estimate is only as good as what its peers told it.
 
 use shoal_environment::{Environment, Vec2};
 
 /// Behavior a vehicle is currently following.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
-    /// Plume not detected: travel along the search heading.
+    /// Plume not detected and no estimate: travel along the search heading.
     Searching,
+    /// Plume not detected: head for this vehicle's estimate of the plume.
+    Converging,
     /// Plume detected: climb the concentration gradient.
     Tracking,
 }
@@ -33,6 +37,8 @@ pub struct Vehicle {
 const SENSE_OFFSET: f32 = 25.0;
 /// Sensor noise floor: below this the plume is undetectable.
 pub const DETECTION_THRESHOLD: f32 = 1e-3;
+/// Within this distance of its estimate, a vehicle searches instead, meters.
+pub const ARRIVAL_RADIUS: f32 = 300.0;
 
 impl Vehicle {
     /// Creates a searching vehicle; `search_heading` is normalized.
@@ -58,19 +64,26 @@ impl Vehicle {
         Vec2::new(dx, dy)
     }
 
-    /// Unit through-water heading for the current mode.
+    /// The estimate, if there is one and it is not already here.
+    fn far_goal(&self, goal: Option<Vec2>) -> Option<Vec2> {
+        goal.filter(|g| g.distance(self.position) > ARRIVAL_RADIUS)
+    }
+
+    /// Unit through-water heading for the current mode, given this vehicle's
+    /// estimate of the plume center.
     #[must_use]
-    pub fn heading(&self, env: &Environment) -> Vec2 {
-        match self.mode {
-            Mode::Tracking => self.gradient(env).normalized(),
-            Mode::Searching => self.search_heading,
+    pub fn heading(&self, env: &Environment, goal: Option<Vec2>) -> Vec2 {
+        if self.mode == Mode::Tracking {
+            return self.gradient(env).normalized();
         }
+        self.far_goal(goal)
+            .map_or(self.search_heading, |g| (g - self.position).normalized())
     }
 
     /// Moves the vehicle for `dt` seconds, keeps it inside the domain by
     /// reflecting the search heading, then takes a reading and picks a mode.
-    pub fn step(&mut self, env: &Environment, dt: f32) {
-        let velocity = self.heading(env).scale(self.speed) + env.current(self.position);
+    pub fn step(&mut self, env: &Environment, dt: f32, goal: Option<Vec2>) {
+        let velocity = self.heading(env, goal).scale(self.speed) + env.current(self.position);
         let mut next = self.position + velocity.scale(dt);
 
         if next.x < 0.0 || next.x > env.size {
@@ -86,6 +99,8 @@ impl Vehicle {
         self.reading = env.concentration(next);
         self.mode = if self.reading >= DETECTION_THRESHOLD {
             Mode::Tracking
+        } else if self.far_goal(goal).is_some() {
+            Mode::Converging
         } else {
             Mode::Searching
         };
@@ -98,7 +113,7 @@ impl Vehicle {
     reason = "tests panic on failure by design"
 )]
 mod tests {
-    use super::{DETECTION_THRESHOLD, Mode, Vehicle};
+    use super::{ARRIVAL_RADIUS, DETECTION_THRESHOLD, Mode, Vehicle};
     use shoal_environment::{Environment, Vec2};
 
     const SIZE: f32 = 10_000.0;
@@ -134,10 +149,24 @@ mod tests {
         for _ in 0_u32..2_000 {
             env.step(60.0);
             for v in &mut vehicles {
-                v.step(&env, 60.0);
+                v.step(&env, 60.0, None);
                 assert!(inside(&env, v.position), "v{} left the domain", v.id);
             }
         }
+    }
+
+    #[test]
+    fn converges_on_a_distant_estimate() {
+        let env = Environment::new(SIZE);
+        let mut v = Vehicle::new(0, Vec2::new(500.0, 500.0), 0.3, Vec2::new(1.0, 0.0));
+        let goal = Vec2::new(500.0, 3_000.0);
+        v.step(&env, 1.0, Some(goal));
+        assert_eq!(v.mode, Mode::Converging, "a distant estimate pulls");
+        let heading = v.heading(&env, Some(goal));
+        assert!(heading.y > 0.99, "heads north to the estimate, got {heading:?}");
+        let near = Some(v.position + Vec2::new(ARRIVAL_RADIUS * 0.5, 0.0));
+        v.step(&env, 1.0, near);
+        assert_eq!(v.mode, Mode::Searching, "searches once it arrives");
     }
 
     /// @relation(R4.1, scope=function)
@@ -146,11 +175,11 @@ mod tests {
         let mut env = Environment::new(SIZE);
         let start = env.plume_center + Vec2::new(env.plume_sigma, 0.0);
         let mut v = Vehicle::new(0, start, 0.3, Vec2::new(1.0, 0.0));
-        v.step(&env, 1.0);
+        v.step(&env, 1.0, None);
         assert!(v.reading >= DETECTION_THRESHOLD, "reading above threshold");
         assert_eq!(v.mode, Mode::Tracking, "vehicle switches to tracking");
         env.step(1.0);
-        let heading = v.heading(&env);
+        let heading = v.heading(&env, None);
         let to_center = env.plume_center - v.position;
         assert!(
             heading.x.mul_add(to_center.x, heading.y * to_center.y) > 0.0,

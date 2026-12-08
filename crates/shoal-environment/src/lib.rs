@@ -1,6 +1,8 @@
 //! Synthetic ocean: one steady eddy current and a drifting Gaussian plume.
 //!
-//! Positions are in meters within a square domain `[0, size)`.
+//! Positions are in meters within a square domain `[0, size)`. Transcendental
+//! functions come from `libm`, not the platform C library, so results are
+//! bit-identical on every platform.
 
 /// A 2D vector in meters (positions) or meters per second (velocities).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -21,7 +23,13 @@ impl Vec2 {
     /// Euclidean length.
     #[must_use]
     pub fn length(self) -> f32 {
-        self.x.hypot(self.y)
+        libm::hypotf(self.x, self.y)
+    }
+
+    /// Euclidean distance to `other`.
+    #[must_use]
+    pub fn distance(self, other: Self) -> f32 {
+        libm::hypotf(self.x - other.x, self.y - other.y)
     }
 
     /// Multiplies both components by `k`.
@@ -122,7 +130,7 @@ impl Environment {
             reason = "fused multiply-add would change rounding and the recorded results"
         )]
         let r2 = d.x * d.x + d.y * d.y;
-        (-r2 / (2.0 * s2)).exp()
+        libm::expf(-r2 / (2.0 * s2))
     }
 
     /// Advects the plume by the current and spreads it over `dt` seconds.
