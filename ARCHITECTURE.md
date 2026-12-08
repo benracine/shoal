@@ -107,10 +107,10 @@ sequenceDiagram
 
 ## Code map
 
-- **`shoal-environment`:** `Vec2`, the eddy, and the plume.
+- **`shoal-environment`:** `Vec2`, the eddy, the plume, and current-aware grid routing (`route`).
 - **`shoal-vehicle`:** motion, sensing, and steering. Depends on the environment, never the reverse.
-- **`shoal-protocol`:** the shared picture, the frame codec, and the three sending strategies. Sans-IO.
-- **`shoal-sim`:** the discrete-event driver, the channel, and the only crate that writes Rerun.
+- **`shoal-protocol`:** the shared picture, the frame codec, and the three sending strategies (value-per-byte applies an informed-minority boost). Sans-IO.
+- **`shoal-sim`:** the discrete-event driver, the channel, and the only crate that writes Rerun. Examples include `route_demo`.
 
 The `sweep` binary writes CSV and Parquet; `scripts/chart_sweep.py` aggregates with DataFusion when available and writes the README chart.
 
@@ -125,5 +125,5 @@ The `sweep` binary writes CSV and Parquet; `scripts/chart_sweep.py` aggregates w
 Held so the seed-sweep chart ships first. Thin footholds already exist where noted.
 
 - **Mission ops UI:** the Pages [mission board](site/ops.html) is the first cut; a React console over the event log / Parquet comes after the chart (Firefly-style ground software).
-- **Current-aware routing:** [`route`](crates/shoal-environment/src/route.rs) plans minimum-time paths on the eddy; wiring it into surveyor / dive headings and Rerun is next (Sofar-style route cost).
+- **Current-aware routing:** [`route`](crates/shoal-environment/src/route.rs) plans minimum-time paths on the eddy (`just route` / `route_demo`); wiring it into surveyor / dive headings and Rerun is next (Sofar-style route cost).
 - Still cut for now: a satellite gateway with a QUIC shore link, delta CRDTs with version vectors, Merkle-tree sync, Kani proofs, and real ocean data.
