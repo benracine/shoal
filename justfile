@@ -19,6 +19,10 @@ chart:
 route:
     cargo run -p shoal-sim --example route_demo --locked
 
+# Animated early-run SVG preview (GIF foothold for #3)
+preview:
+    cargo run -p shoal-sim --example preview_svg --locked -- docs/images/shoal-preview.svg
+
 # Serve output/shoal.rrd locally and open it in the matching Rerun web viewer
 view:
     python3 scripts/serve_rrd.py {{rerun_version}} output/shoal.rrd
