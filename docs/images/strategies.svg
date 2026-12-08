@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 280" role="img" aria-labelledby="title desc">
+  <title id="title">Three ways to fill a 32-byte frame</title>
+  <desc id="desc">Round-robin cycles a fixed order, freshest-first repeats the newest samples, value-per-byte packs what most helps peers who are still missing it.</desc>
+  <rect width="720" height="280" fill="#f4f7f8"/>
+  <text x="24" y="34" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600" fill="#1b2a32">What goes in the 32 bytes?</text>
+  <text x="24" y="54" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#5a6b74">Same budget, three packing rules.</text>
+
+  <!-- Round-robin -->
+  <g transform="translate(24, 78)">
+    <rect width="216" height="178" rx="10" fill="#ffffff" stroke="#c5d4db"/>
+    <text x="16" y="28" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1b2a32">Round-robin</text>
+    <text x="16" y="48" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#5a6b74">Next unsent, fixed order</text>
+    <g transform="translate(16, 66)" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">
+      <rect width="184" height="28" rx="4" fill="#d7e3e8"/>
+      <text x="10" y="18" fill="#3d525c">obs A3</text>
+      <rect y="34" width="184" height="28" rx="4" fill="#d7e3e8"/>
+      <text x="10" y="52" fill="#3d525c">obs A4</text>
+      <rect y="68" width="184" height="28" rx="4" fill="#d7e3e8"/>
+      <text x="10" y="86" fill="#3d525c">obs B1</text>
+    </g>
+  </g>
+
+  <!-- Freshest-first -->
+  <g transform="translate(252, 78)">
+    <rect width="216" height="178" rx="10" fill="#ffffff" stroke="#c5d4db"/>
+    <text x="16" y="28" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1b2a32">Freshest-first</text>
+    <text x="16" y="48" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#5a6b74">Newest samples again</text>
+    <g transform="translate(16, 66)" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">
+      <rect width="184" height="28" rx="4" fill="#d7e3e8"/>
+      <text x="10" y="18" fill="#3d525c">obs C9  · just now</text>
+      <rect y="34" width="184" height="28" rx="4" fill="#e8eef1"/>
+      <text x="10" y="52" fill="#6a7d86">obs C9  · again</text>
+      <rect y="68" width="184" height="28" rx="4" fill="#e8eef1"/>
+      <text x="10" y="86" fill="#6a7d86">obs C8  · almost as new</text>
+    </g>
+  </g>
+
+  <!-- Value per byte -->
+  <g transform="translate(480, 78)">
+    <rect width="216" height="178" rx="10" fill="#ffffff" stroke="#1f6f8b" stroke-width="1.5"/>
+    <text x="16" y="28" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600" fill="#1f6f8b">Value per byte</text>
+    <text x="16" y="48" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#5a6b74">Helps peers still missing it</text>
+    <g transform="translate(16, 66)" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">
+      <rect width="184" height="28" rx="4" fill="#1f6f8b"/>
+      <text x="10" y="18" fill="#e8f4f8" font-weight="600">obs D2  · 5 peers lack</text>
+      <rect y="34" width="184" height="28" rx="4" fill="#2f8fad"/>
+      <text x="10" y="52" fill="#e8f4f8">obs A7  · moves plume</text>
+      <rect y="68" width="184" height="28" rx="4" fill="#4aa3bd"/>
+      <text x="10" y="86" fill="#e8f4f8">obs E1  · diverse origin</text>
+    </g>
+  </g>
+</svg>

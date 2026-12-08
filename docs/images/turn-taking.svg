@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 220" role="img" aria-labelledby="title desc">
+  <title id="title">Twelve vehicles share one channel</title>
+  <desc id="desc">A timeline of twelve 10-second slots. Only one vehicle speaks per slot, so each vehicle waits about two minutes between turns.</desc>
+  <rect width="720" height="220" fill="#f4f7f8"/>
+  <text x="24" y="36" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600" fill="#1b2a32">One shared channel · 10 s slots</text>
+  <text x="24" y="58" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#5a6b74">Twelve vehicles take turns. Your next sentence is ~2 minutes away.</text>
+
+  <!-- slot row -->
+  <g transform="translate(24, 88)">
+    <!-- slots 0-11 -->
+    <g font-family="ui-sans-serif, system-ui, sans-serif" font-size="11" text-anchor="middle">
+      <rect x="0" y="0" width="52" height="56" rx="6" fill="#1f6f8b"/>
+      <text x="26" y="24" fill="#e8f4f8" font-weight="600">V0</text>
+      <text x="26" y="42" fill="#c5e4ef">speaking</text>
+
+      <rect x="56" y="0" width="52" height="56" rx="6" fill="#d7e3e8"/>
+      <text x="82" y="33" fill="#3d525c">V1</text>
+      <rect x="112" y="0" width="52" height="56" rx="6" fill="#d7e3e8"/>
+      <text x="138" y="33" fill="#3d525c">V2</text>
+      <rect x="168" y="0" width="52" height="56" rx="6" fill="#d7e3e8"/>
+      <text x="194" y="33" fill="#3d525c">V3</text>
+      <rect x="224" y="0" width="52" height="56" rx="6" fill="#d7e3e8"/>
+      <text x="250" y="33" fill="#3d525c">V4</text>
+      <rect x="280" y="0" width="52" height="56" rx="6" fill="#d7e3e8"/>
+      <text x="306" y="33" fill="#3d525c">V5</text>
+      <rect x="336" y="0" width="52" height="56" rx="6" fill="#d7e3e8"/>
+      <text x="362" y="33" fill="#3d525c">V6</text>
+      <rect x="392" y="0" width="52" height="56" rx="6" fill="#d7e3e8"/>
+      <text x="418" y="33" fill="#3d525c">V7</text>
+      <rect x="448" y="0" width="52" height="56" rx="6" fill="#d7e3e8"/>
+      <text x="474" y="33" fill="#3d525c">V8</text>
+      <rect x="504" y="0" width="52" height="56" rx="6" fill="#d7e3e8"/>
+      <text x="530" y="33" fill="#3d525c">V9</text>
+      <rect x="560" y="0" width="52" height="56" rx="6" fill="#d7e3e8"/>
+      <text x="586" y="33" fill="#3d525c">V10</text>
+      <rect x="616" y="0" width="52" height="56" rx="6" fill="#9eb8c2"/>
+      <text x="642" y="24" fill="#1b2a32" font-weight="600">V11</text>
+      <text x="642" y="42" fill="#3d525c">waiting</text>
+    </g>
+  </g>
+
+  <!-- brace -->
+  <path d="M24 160 H668" stroke="#8aa0aa" stroke-width="1.5"/>
+  <path d="M24 160 v8 M668 160 v8" stroke="#8aa0aa" stroke-width="1.5"/>
+  <text x="346" y="188" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="#3d525c">120 s round · then V0 speaks again</text>
+  <text x="346" y="208" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#6a7d86">32-byte frame at ~80 bps ≈ one short sentence per turn</text>
+</svg>
