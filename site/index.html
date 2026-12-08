@@ -9,7 +9,7 @@
     <title>shoal — fleet picture over an 80 bps channel</title>
     <meta
       name="description"
-      content="Deterministic Rust simulation of underwater gliders tracking a drifting plume over an 80 bps acoustic channel. Watch the curated Rerun recording."
+      content="Twelve underwater gliders share one 80 bps channel to find a drifting plume with no leader. Watch the curated Rerun recording."
     />
     <!-- Pinned to the same Rerun release as Cargo.toml / justfile. R2.3. -->
     <meta name="shoal-rerun-version" content="0.45.0" />
@@ -27,12 +27,13 @@
       <div class="brand">
         <a class="name" href="./">shoal</a>
         <p class="tag">
-          Twelve gliders, one 80&nbsp;bps channel—what each one says has to
-          keep the fleet’s plume picture honest.
+          No leader. One slow underwater channel. Each glider gets 32 bytes
+          per turn to help the others find the plume.
         </p>
       </div>
       <nav>
         <a href="./" aria-current="page">viewer</a>
+        <a href="./docs/overview.html">how it works</a>
         <a href="./docs/">docs</a>
         <a href="./requirements/">requirements</a>
         <a href="https://github.com/benracine/shoal">code</a>
@@ -42,15 +43,18 @@
       <section class="intro">
         <h1>Watch a run</h1>
         <p>
-          Play the curated recording. You should see turn-taking on the shared
-          acoustic channel, dropped frames, and each vehicle’s picture error
-          against the true plume. Green vehicles are tracking; charts below the
-          map show median error, status age, and frames delivered vs lost.
+          Twelve gliders: four <strong>trackers</strong> chase the plume;
+          eight <strong>surveyors</strong> keep a heading and sample as they
+          go. They take turns on one sound channel—about two minutes between
+          sends—and each keeps its own aging picture of the plume. Play to see
+          turns, drops, and how far each guess is from the truth. Green means
+          a tracker is in the plume; the charts show median error, how old
+          peer positions are, and frames that arrived vs were lost.
         </p>
         <p class="intro-links">
-          <a href="./docs/architecture.html">Architecture</a>
+          <a href="./docs/overview.html">How it works</a>
           ·
-          <a href="./docs/">All docs</a>
+          <a href="./docs/architecture.html">Architecture</a>
           ·
           <a href="./shoal.rrd" data-recording="shoal.rrd" data-rerun-version="0.45.0"
             >Download recording</a

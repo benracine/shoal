@@ -233,9 +233,13 @@ def page(title: str, body: str, nav: str, *, mermaid: bool = False) -> str:
     blockquote {{ margin: 0.8rem 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--muted); }}
     img {{ max-width: 100%; height: auto; }}
     .lede {{ color: var(--muted); max-width: 40rem; }}
-    .cta {{ display:inline-block; margin: 0.75rem 0 1.25rem; padding: 0.55rem 0.9rem; border:1px solid var(--accent); color:var(--bg); background:var(--accent); text-decoration:none; font-weight:600; }}
+    .cta {{ display:inline-block; margin: 0.75rem 0.6rem 1.25rem 0; padding: 0.55rem 0.9rem; border:1px solid var(--accent); color:var(--bg); background:var(--accent); text-decoration:none; font-weight:600; }}
     .cta:hover {{ filter: brightness(1.05); }}
+    .cta-secondary {{ color: var(--accent); background: transparent; }}
     .meta {{ color: var(--muted); font-size: 0.92rem; }}
+    table {{ border-collapse: collapse; width: 100%; margin: 0.75rem 0 1.25rem; font-size: 0.95rem; }}
+    th, td {{ border: 1px solid var(--line); padding: 0.45rem 0.6rem; text-align: left; vertical-align: top; }}
+    th {{ color: var(--muted); font-weight: 600; }}
   </style>
 </head>
 <body>
@@ -254,8 +258,9 @@ def hub_body() -> str:
         for _, dest, title in DOCS
     )
     return f"""<h1>Docs</h1>
-<p class="lede">Start with the hosted recording—the story lives there. These pages are the map: architecture, roadmap, research numbers, and how to contribute.</p>
-<p><a class="cta" href="../">Open the viewer</a></p>
+<p class="lede">New here? Read <a href="overview.html">how it works</a> (the goal, two glider jobs, how they talk, what each must do), then open the viewer. Everything else is the map.</p>
+<p><a class="cta" href="../">Open the viewer</a>
+<a class="cta cta-secondary" href="overview.html">How it works</a></p>
 <ul>
 {links}
   <li><a href="adr/">Decision records</a> <span class="meta">(drafts)</span></li>

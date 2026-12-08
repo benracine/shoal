@@ -7,6 +7,9 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) and
 
 - **Rerun tells the story.** A change is not done until its state appears
   in playback, with a blueprint a viewer does not have to rearrange.
+- **Plain English first** on README, hosted docs, and site chrome. Use a
+  technical term only when a plain word is not precise enough; gloss it on
+  first use (see CONTRIBUTING.md).
 - **Diagrams in Mermaid,** never ASCII; prefer `TD` over `LR` (see CONTRIBUTING.md).
 - **Stay in scope.** Work from [ROADMAP.md](ROADMAP.md) in order. Do not
   start anything listed as out of scope in ARCHITECTURE.md.
