@@ -11,6 +11,8 @@ Build output goes to `~/.cache/cargo-target/swarm` (set in `.cargo/config.toml`)
 ```sh
 just sim      # run a scenario, write output/shoal.rrd
 just view     # open output/shoal.rrd in the Rerun web viewer
+just sweep    # seed sweep → output/sweep.csv + .parquet
+just chart    # aggregate sweep into docs/images/strategy-sweep.svg
 just site     # build the GitHub Pages artifact into site/dist
 just test     # run tests
 just lint     # rustfmt, clippy, markdownlint

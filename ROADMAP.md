@@ -1,6 +1,6 @@
 # Roadmap
 
-Two weeks to one result: which sending strategy keeps the fleet's picture closest to the truth on an 80 bps acoustic channel. The handoff is in the sim. Next is the seed-sweep chart. Depth waits until that result exists.
+Two weeks to one result: which sending strategy keeps the fleet's picture closest to the truth on an 80 bps acoustic channel. The handoff is in the sim. The ten-seed chart is in the README; scale the sweep and ship the GIF next.
 
 Tracked on GitHub: open issues are [next](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aopen+label%3Anext) and [later](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aopen+label%3Alater); shipped work is closed under [done](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aclosed+label%3Adone).
 
@@ -22,7 +22,7 @@ Tracked on GitHub: open issues are [next](https://github.com/benracine/shoal/iss
 
 ## Next
 
-- [ ] **Result:** seed sweep writes CSV/Parquet; DataFusion chart in the README ([#1](https://github.com/benracine/shoal/issues/1)) — `just sweep` exists; Parquet + chart still open
+- [x] **Result:** seed sweep writes CSV/Parquet; chart in the README ([#1](https://github.com/benracine/shoal/issues/1)) — ten-seed chart shipped; scale to 100 seeds for R1.2/R3.2 Analysis
 - [ ] **Decision records:** fill in the three ADR drafts ([#2](https://github.com/benracine/shoal/issues/2))
 - [ ] **First five minutes:** README leads with the chart, the Pages link, and a GIF ([#3](https://github.com/benracine/shoal/issues/3))
 

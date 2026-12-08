@@ -38,16 +38,24 @@ On every time step, each vehicle flies its current heading—trackers only pick 
 
 The run scores how far each guess sits from the true plume center (**picture error**), how stale each peer’s last known position is, and how many frames arrived versus how many were lost. You can replay the whole story in [Rerun](https://rerun.io/).
 
+## The result so far
+
+Across ten seeds and four frame-loss rates, **value per byte** keeps the fleet’s median picture error lowest. Round-robin is roughly twice as far from the truth; freshest-first is close but still behind. Regenerate with `just sweep` then `just chart`.
+
+<p align="center">
+  <img src="docs/images/strategy-sweep.svg" alt="Line chart of median picture error versus frame loss for value per byte, freshest-first, and round-robin" width="720" />
+</p>
+
 ## Watch a run
 
-Start with the hosted recording at [benracine.github.io/shoal](https://benracine.github.io/shoal/). The docs and requirements hang off that site.
+Start with the hosted recording at [benracine.github.io/shoal](https://benracine.github.io/shoal/), or the [mission board](https://benracine.github.io/shoal/ops.html). The docs and requirements hang off that site.
 
 ```sh
 just sim    # run a 12 h scenario, write output/shoal.rrd
 just view   # open it in the Rerun web viewer
+just sweep  # write output/sweep.csv and .parquet
+just chart  # refresh docs/images/strategy-sweep.svg
 ```
-
-> **Status:** The project is early. The plume sim, channel, sending rules, and hosted recording work today; the seed-sweep chart is next. See the [roadmap](ROADMAP.md).
 
 ## What the project compares
 

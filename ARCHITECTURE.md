@@ -112,7 +112,7 @@ sequenceDiagram
 - **`shoal-protocol`:** the shared picture, the frame codec, and the three sending strategies. Sans-IO.
 - **`shoal-sim`:** the discrete-event driver, the channel, and the only crate that writes Rerun.
 
-Planned: a results binary that writes Parquet for the seed sweep.
+The `sweep` binary writes CSV and Parquet; `scripts/chart_sweep.py` aggregates with DataFusion when available and writes the README chart.
 
 ## Stack
 
