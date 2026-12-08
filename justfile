@@ -3,13 +3,13 @@ rerun_version := "0.45.0"
 default:
     @just --list
 
-# Run the simulation and write shoal.rrd
+# Run the simulation and write output/shoal.rrd
 sim:
     cargo run --release -p shoal-sim
 
-# Serve shoal.rrd locally and open it in the matching Rerun web viewer
+# Serve output/shoal.rrd locally and open it in the matching Rerun web viewer
 view:
-    python3 scripts/serve_rrd.py {{rerun_version}} shoal.rrd
+    python3 scripts/serve_rrd.py {{rerun_version}} output/shoal.rrd
 
 test:
     scripts/ci.sh test
@@ -33,5 +33,13 @@ ci *stages:
 # List CI stages
 ci-list:
     scripts/ci.sh --list
+
+# Build the GitHub Pages artifact from output/shoal.rrd
+site:
+    scripts/build_site.sh output/shoal.rrd
+
+# Pin check for the hosted viewer (R2.3); pass site/dist after `just site`
+pages-check *args:
+    python3 scripts/check_pages.py {{args}}
 
 check: ci

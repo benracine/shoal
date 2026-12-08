@@ -5,3 +5,7 @@ node_modules/
 dist/
 .DS_Store
 __pycache__/
+output/
+site/dist/
+site/public/
+site/node_modules/
