@@ -40,9 +40,3 @@ The ocean is a stage: one steady eddy and a patchy plume that is replaced every 
 - [Requirements](https://benracine.github.io/shoal/requirements/): StrictDoc HTML of what the system must do, each traced to its tests ([source](requirements/))
 - [Contributing](CONTRIBUTING.md): setup, commands, standards
 - [Roadmap](ROADMAP.md): what is done and what is next
-
-## How this was built
-
-<!-- Ben: write this yourself, in your own words. Say which parts you
-designed, which an AI assistant drafted, and what you changed or rejected.
--->
