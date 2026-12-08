@@ -23,8 +23,11 @@ just reqs     # check requirements and their test links
 just ci       # everything GitHub Actions runs, in the same order
 ```
 
-`scripts/ci.sh` is the single definition of CI; the GitHub workflow calls
-it, so a green `just ci` locally means a green build.
+`scripts/ci.sh` is the single definition of CI stages. GitHub Actions runs
+the same script in named jobs: **Housekeeping** (fmt, clippy, deny,
+markdown) gates **Compile**, **Prove**, **Document**, and **Specify**
+(requirements trace and the Pages pin check). A green `just ci` locally
+means a green build.
 
 ## Code standards
 

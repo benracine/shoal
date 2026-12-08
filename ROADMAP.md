@@ -2,30 +2,32 @@
 
 Two weeks to one result: which sending strategy keeps the fleet's picture closest to the truth on an 80 bps acoustic channel. The handoff is in the sim. Next is the seed-sweep chart. Depth waits until that result exists.
 
+Tracked on GitHub: open issues are [next](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aopen+label%3Anext) and [later](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aopen+label%3Alater); shipped work is closed under [done](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aclosed+label%3Adone).
+
 ## Done
 
-- [x] Plume sim with a Rerun recording, blueprint layout, and 1200x playback
-- [x] Strict clippy and rustfmt
-- [x] Requirements written to INCOSE/EARS and traced to tests
-- [x] **Repo:** local CI script mirrored in GitHub Actions; public repo at `benracine/shoal`, CI green on push
-- [x] **Crates:** `shoal-environment`, `shoal-vehicle`, `shoal-protocol`, and `shoal-sim`; 12 vehicles
-- [x] **Event sim:** seeded discrete-event core with integer sim time; determinism test (same seed, same event-log hash)
-- [x] **Channel:** round-robin slots, 32-byte frames, loss, range; Rerun shows each transmission as an arrow, drops in red, and channel occupancy
-- [x] **Shared picture:** observation map and status registers; each vehicle estimates the plume from its own copy; picture error and status age charts; stale beliefs faded
-- [x] **Strategies:** round-robin, freshest-first, and value per byte
-- [x] **Source handoff:** one plume dies and another appears at least 4 km away; the estimate follows the heavier recent detections, so it leaves the corpse instead of aiming at the gap
-- [x] **Dive heading:** a tracker holds its heading for 3 hours and aims the next dive at its own strongest sample, or at its estimate if it never detected the plume
-- [x] **Patchy plume:** the plume is several rises, not one smooth blob
-- [x] **Pages:** GitHub Actions publishes a static site on each push to main. StrictDoc HTML for the requirements, the markdown docs, and `shoal.rrd` built in CI (the file stays gitignored). The page embeds Rerun 0.45 beside the recording on the same origin. A link to `app.rerun.io` with the Pages URL does not work: Pages sends no cross-origin header, which is why `just view` still runs a local server
+- [x] Plume sim with a Rerun recording, blueprint layout, and 1200x playback ([#5](https://github.com/benracine/shoal/issues/5))
+- [x] Strict clippy and rustfmt ([#6](https://github.com/benracine/shoal/issues/6))
+- [x] Requirements written to INCOSE/EARS and traced to tests ([#7](https://github.com/benracine/shoal/issues/7))
+- [x] **Repo:** local CI script mirrored in GitHub Actions; public repo at `benracine/shoal` ([#8](https://github.com/benracine/shoal/issues/8))
+- [x] **Crates:** `shoal-environment`, `shoal-vehicle`, `shoal-protocol`, and `shoal-sim`; 12 vehicles ([#9](https://github.com/benracine/shoal/issues/9))
+- [x] **Event sim:** seeded discrete-event core with integer sim time; determinism test ([#10](https://github.com/benracine/shoal/issues/10))
+- [x] **Channel:** round-robin slots, 32-byte frames, loss, range; Rerun shows each transmission ([#11](https://github.com/benracine/shoal/issues/11))
+- [x] **Shared picture:** observation map and status registers; picture error and status age charts ([#12](https://github.com/benracine/shoal/issues/12))
+- [x] **Strategies:** round-robin, freshest-first, and value per byte ([#13](https://github.com/benracine/shoal/issues/13))
+- [x] **Source handoff:** replacement at least 4 km away; estimate leaves the corpse ([#14](https://github.com/benracine/shoal/issues/14))
+- [x] **Dive heading:** three-hour held heading from the vehicle's own samples ([#15](https://github.com/benracine/shoal/issues/15))
+- [x] **Patchy plume:** several rises, not one smooth blob ([#16](https://github.com/benracine/shoal/issues/16))
+- [x] **Pages:** hosted recording with embedded Rerun 0.45 ([#17](https://github.com/benracine/shoal/issues/17)) — https://benracine.github.io/shoal/
 
 ## Next
 
-- [ ] **Result:** seed sweep in CI writes Parquet; DataFusion produces picture error and bytes vs. loss rate per strategy; chart in the README
-- [ ] **Decision records:** fill in the three ADRs (all still drafts)
-- [ ] **First five minutes:** README leads with the chart, the Pages link, and a GIF
+- [ ] **Result:** seed sweep in CI writes Parquet; DataFusion chart in the README ([#1](https://github.com/benracine/shoal/issues/1))
+- [ ] **Decision records:** fill in the three ADR drafts ([#2](https://github.com/benracine/shoal/issues/2))
+- [ ] **First five minutes:** README leads with the chart, the Pages link, and a GIF ([#3](https://github.com/benracine/shoal/issues/3))
 
 ## Later, maybe
 
 See [ARCHITECTURE.md](ARCHITECTURE.md#out-of-scope). Nothing here starts before the result above ships.
 
-- [ ] **Depth:** a glider yo-yo that senses the plume only while it crosses the layer. One extra byte per observation, so a 32-byte frame holds three. Low priority. A 3D view of the same plane changes nothing the chart measures.
+- [ ] **Depth:** glider yo-yo sensing; one extra byte per observation ([#4](https://github.com/benracine/shoal/issues/4))
