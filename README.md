@@ -37,7 +37,7 @@ The ocean is a stage: one steady eddy and a patchy plume that is replaced every 
 
 - [Architecture](ARCHITECTURE.md): how the pieces fit, and what is out of scope
 - [Decision records](docs/adr/): why CRDTs, why a custom simulator, why value per byte
-- [Requirements](requirements/): what the system must do, each traced to its tests
+- [Requirements](https://benracine.github.io/shoal/requirements/): StrictDoc HTML of what the system must do, each traced to its tests ([source](requirements/))
 - [Contributing](CONTRIBUTING.md): setup, commands, standards
 - [Roadmap](ROADMAP.md): what is done and what is next
 

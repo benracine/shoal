@@ -1,8 +1,9 @@
 # Requirements
 
 StrictDoc `.sdoc` files, one per top-level (L1) requirement, using the
-grammar in `requirements.sgra`. Browse with `just reqs-ui`; check with
-`just reqs`.
+grammar in `requirements.sgra`. Browse the hosted HTML at
+[benracine.github.io/shoal/requirements](https://benracine.github.io/shoal/requirements/),
+or locally with `just reqs-ui`. Check with `just reqs`.
 
 - Written to INCOSE rules with EARS sentence patterns.
 - L1 requirements cite a source: the mission or a hazard. Every other
