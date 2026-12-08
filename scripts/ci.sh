@@ -44,7 +44,10 @@ stage_doc() {
         --document-private-items --locked
 }
 
-stage_markdown() { npx -y "markdownlint-cli2@${MARKDOWNLINT_VERSION}"; }
+stage_markdown() {
+    npx -y "markdownlint-cli2@${MARKDOWNLINT_VERSION}"
+    python3 scripts/softwrap_md.py --check
+}
 
 stage_reqs() {
     reqs_out="$(mktemp -d)"

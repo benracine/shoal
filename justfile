@@ -26,10 +26,13 @@ view:
 test:
     scripts/ci.sh test
 
-# fmt check, clippy (deny warnings), markdownlint
+# fmt check, clippy (deny warnings), markdownlint, soft-wrap check
 lint:
     scripts/ci.sh fmt clippy markdown
 
+# Rewrite Markdown so each paragraph is one source line (viewer wraps)
+softwrap:
+    python3 scripts/softwrap_md.py
 # Validate StrictDoc requirements and requirement <-> test traceability
 reqs:
     scripts/ci.sh reqs
