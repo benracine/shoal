@@ -4,8 +4,7 @@ Status: draft
 
 ## Context
 
-<!-- What forces this? Link budget, loss rate, partitions, fleet size.
-Cite docs/research.md. -->
+<!-- What forces this? Link budget, loss rate, partitions, fleet size. Cite docs/research.md. -->
 
 ## Decision
 
@@ -13,10 +12,8 @@ Cite docs/research.md. -->
 
 ## Alternatives considered
 
-<!-- Raft or Paxos among vehicles; a leader that relays; anything else you
-weighed. Why each loses here, in numbers where possible. -->
+<!-- Raft or Paxos among vehicles; a leader that relays; anything else you weighed. Why each loses here, in numbers where possible. -->
 
 ## Consequences
 
-<!-- What gets easier, what gets harder, what you gave up. When would you
-revisit this? -->
+<!-- What gets easier, what gets harder, what you gave up. When would you revisit this? -->

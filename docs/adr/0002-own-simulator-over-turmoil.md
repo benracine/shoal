@@ -4,8 +4,7 @@ Status: draft
 
 ## Context
 
-<!-- Sim time spans hours with 10 s slots; determinism across platforms;
-protocol code is sans-IO. -->
+<!-- Sim time spans hours with 10 s slots; determinism across platforms; protocol code is sans-IO. -->
 
 ## Decision
 
@@ -17,5 +16,4 @@ protocol code is sans-IO. -->
 
 ## Consequences
 
-<!-- What you now own and maintain; what you can test that you could not
-otherwise. -->
+<!-- What you now own and maintain; what you can test that you could not otherwise. -->

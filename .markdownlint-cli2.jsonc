@@ -12,6 +12,8 @@
     // Soft wrap: the viewer chooses where lines break; do not hard-wrap prose.
     "MD013": false,
     // README centers figures with a trusted <p><img> block for GitHub + Pages.
-    "MD033": false
+    "MD033": false,
+    // Skill files start with YAML frontmatter, not an H1.
+    "MD041": false
   }
 }

@@ -34,12 +34,9 @@ Read this when reviewing a full set or when a statement keeps failing review.
 
 Split, and bound the second:
 
-> R4.1.1: When a vehicle records a plume observation, the vehicle shall
-> include that observation in its next outgoing sync message.
+> R4.1.1: When a vehicle records a plume observation, the vehicle shall include that observation in its next outgoing sync message.
 >
-> R4.1.2: While link dropout is at most 30%, the fleet shall reach
-> identical observation sets within 1 800 s of sim time after the last new
-> observation, at the 95th percentile over 100 seeds. (Analysis)
+> R4.1.2: While link dropout is at most 30%, the fleet shall reach identical observation sets within 1 800 s of sim time after the last new observation, at the 95th percentile over 100 seeds. (Analysis)
 
 **Solution in a system requirement.**
 
@@ -47,11 +44,9 @@ Split, and bound the second:
 
 Lift to the need at L2, push the design choice to L3:
 
-> L2: When two vehicles exchange sync messages in any order, any number of
-> times, both vehicles shall end with identical shared state.
+> L2: When two vehicles exchange sync messages in any order, any number of times, both vehicles shall end with identical shared state.
 >
-> L3: The observation map merge shall be commutative, associative, and
-> idempotent. (Test: proptest; Kani proof on bounded inputs)
+> L3: The observation map merge shall be commutative, associative, and idempotent. (Test: proptest; Kani proof on bounded inputs)
 
 **Unverifiable UI wish.**
 
@@ -59,9 +54,7 @@ Lift to the need at L2, push the design choice to L3:
 
 Make it observable:
 
-> When a run is selected, the console shall display the run's fleet size,
-> dropout rate, sync strategy, and convergence time without further input.
-> (Test: component test against a fixture run)
+> When a run is selected, the console shall display the run's fleet size, dropout rate, sync strategy, and convergence time without further input. (Test: component test against a fixture run)
 
 **Escape clause.**
 
@@ -69,9 +62,7 @@ Make it observable:
 
 Remove the escape clause and state the observable property:
 
-> Given the same seed and configuration, the simulator shall produce a
-> byte-identical event log on each supported platform. (Test: run twice and
-> on CI's Linux runner, compare hashes)
+> Given the same seed and configuration, the simulator shall produce a byte-identical event log on each supported platform. (Test: run twice and on CI's Linux runner, compare hashes)
 
 **Hidden condition.**
 
@@ -79,13 +70,8 @@ Remove the escape clause and state the observable property:
 
 State the trigger, the precondition, and the bound:
 
-> When the gateway receives a vehicle status update and a satellite window
-> is open, the gateway shall forward the latest status for that vehicle
-> within the window, in at most 340 bytes per message.
+> When the gateway receives a vehicle status update and a satellite window is open, the gateway shall forward the latest status for that vehicle within the window, in at most 340 bytes per message.
 
 ## Glossary starters
 
-Define these once, then use them identically: *vehicle*, *gateway*, *shore*,
-*fleet*, *link* (acoustic, satellite, IP), *message*, *dropout*, *sim time*,
-*wall time*, *shared state*, *observation*, *converged*, *staleness*, *run*,
-*seed*, *recording*.
+Define these once, then use them identically: *vehicle*, *gateway*, *shore*, *fleet*, *link* (acoustic, satellite, IP), *message*, *dropout*, *sim time*, *wall time*, *shared state*, *observation*, *converged*, *staleness*, *run*, *seed*, *recording*.
