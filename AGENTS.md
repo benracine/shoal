@@ -26,7 +26,9 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) and
 
 ## Skills
 
-Project skills in `.cursor/skills/`:
+Project skills live in [`skills/`](skills/) (installable via
+`npx skills add benracine/shoal`). Cursor also loads them through
+symlinks under `.cursor/skills/`.
 
 - `rust-swarm-engineering`: lint-clean Rust, determinism, Rerun
   conventions, test ladder.

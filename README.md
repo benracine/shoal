@@ -33,6 +33,19 @@ Shared state merges as CRDTs, so delivery order and duplicates do not matter; th
 
 The ocean is a stage: one steady eddy and a patchy plume that is replaced every four hours. The channel is the hard part and is modeled with field-reported numbers. Satellite links, a shore service, and an operator console are out of scope.
 
+## Agent skills
+
+Procedural skills for coding agents live in [`skills/`](skills/) and are
+listed on [skills.sh](https://skills.sh) after install:
+
+```sh
+npx skills add benracine/shoal
+```
+
+- `rust-swarm-engineering` — lint-clean Rust, determinism, Rerun conventions
+- `writing-incose-requirements` — StrictDoc / INCOSE requirement writing
+- `numerical-optimization` — estimation, scheduling, tolerances, sweeps
+
 ## Read more
 
 - [Architecture](ARCHITECTURE.md): how the pieces fit, and what is out of scope
