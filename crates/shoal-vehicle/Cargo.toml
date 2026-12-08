@@ -1,0 +1,18 @@
+[package]
+name = "shoal-vehicle"
+description = "Underwater glider model for the shoal simulation: motion, sensing, and steering"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme.workspace = true
+
+[dependencies]
+shoal-environment.workspace = true
+
+[lints]
+workspace = true

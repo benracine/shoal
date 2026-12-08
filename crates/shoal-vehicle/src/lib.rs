@@ -1,7 +1,7 @@
-//! A single vehicle type that searches until it detects the plume, then climbs
+//! Underwater glider model. A single vehicle type that searches until it detects the plume, then climbs
 //! the concentration gradient, all while being carried by the current.
 
-use crate::environment::{Environment, Vec2};
+use shoal_environment::{Environment, Vec2};
 
 /// Behavior a vehicle is currently following.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -15,7 +15,7 @@ pub enum Mode {
 /// A vehicle's state.
 #[derive(Clone, Debug)]
 pub struct Vehicle {
-    /// Stable identifier, unique within a swarm.
+    /// Stable identifier, unique within a fleet.
     pub id: u32,
     /// Position in the domain, meters.
     pub position: Vec2,
@@ -99,7 +99,7 @@ impl Vehicle {
 )]
 mod tests {
     use super::{DETECTION_THRESHOLD, Mode, Vehicle};
-    use crate::environment::{Environment, Vec2};
+    use shoal_environment::{Environment, Vec2};
 
     const SIZE: f32 = 10_000.0;
 
@@ -132,8 +132,9 @@ mod tests {
             .map(|(id, (p, h))| Vehicle::new(id, p, 5.0, h))
             .collect();
         for _ in 0_u32..2_000 {
-            crate::step(&mut env, &mut vehicles, 60.0);
-            for v in &vehicles {
+            env.step(60.0);
+            for v in &mut vehicles {
+                v.step(&env, 60.0);
                 assert!(inside(&env, v.position), "v{} left the domain", v.id);
             }
         }

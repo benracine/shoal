@@ -1,0 +1,17 @@
+[package]
+name = "shoal-environment"
+description = "Synthetic ocean for the shoal simulation: an eddy current and a drifting plume"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

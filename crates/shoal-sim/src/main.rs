@@ -1,4 +1,4 @@
-//! Runs the swarm simulation and records it to a Rerun `.rrd` file.
+//! Runs the shoal simulation and records it to a Rerun `.rrd` file.
 //!
 //! The 2D view uses plume-image pixel coordinates, so every world position is
 //! divided by `CELL` meters before logging.
@@ -7,7 +7,8 @@ use core::error::Error;
 use core::time::Duration;
 use std::collections::VecDeque;
 
-use swarm_core::{Environment, Mode, Vec2, Vehicle};
+use shoal_environment::{Environment, Vec2};
+use shoal_vehicle::{Mode, Vehicle};
 
 /// Side length of the square domain, meters.
 const DOMAIN_M: f32 = 10_000.0;
@@ -17,8 +18,8 @@ const CELL: f32 = 50.0;
 const GRID: u16 = 200;
 /// Current arrows per domain side.
 const ARROWS: u16 = 20;
-/// Swarm size.
-const VEHICLES: u32 = 50;
+/// Fleet size.
+const VEHICLES: u32 = 12;
 /// Through-water vehicle speed, m/s.
 const VEHICLE_SPEED: f32 = 0.3;
 /// Simulation time step, seconds.
@@ -142,7 +143,7 @@ fn blueprint() -> rerun::blueprint::Blueprint {
         )
 }
 
-/// Seeds the swarm at reproducible random positions and headings.
+/// Seeds the fleet at reproducible random positions and headings.
 fn spawn_vehicles(rng: &mut Rng) -> Vec<Vehicle> {
     (0..VEHICLES)
         .map(|id| {
@@ -222,15 +223,15 @@ fn log_metrics(rec: &rerun::RecordingStream, env: &Environment, vehicles: &[Vehi
     Ok(())
 }
 
-/// Simulates the 12-hour scenario and writes it to `swarm.rrd`.
+/// Simulates the 12-hour scenario and writes it to `shoal.rrd`.
 ///
 /// # Errors
 ///
 /// Fails if the file cannot be written or the simulation clock is invalid.
 fn main() -> SimResult {
-    let rec = rerun::RecordingStreamBuilder::new("swarm")
+    let rec = rerun::RecordingStreamBuilder::new("shoal")
         .with_blueprint(blueprint())
-        .save("swarm.rrd")?;
+        .save("shoal.rrd")?;
 
     let mut env = Environment::new(DOMAIN_M);
     let mut rng = Rng(0x5eed_cafe_f00d_d00d);
@@ -246,12 +247,15 @@ fn main() -> SimResult {
         }
         log_ocean(&rec, &env, &vehicles, &mut trails)?;
         log_metrics(&rec, &env, &vehicles)?;
-        swarm_core::step(&mut env, &mut vehicles, DT);
+        env.step(DT);
+        for v in &mut vehicles {
+            v.step(&env, DT);
+        }
     }
 
     #[expect(clippy::print_stdout, reason = "the binary's one-line run summary")]
     {
-        println!("wrote swarm.rrd ({STEPS} steps, {VEHICLES} vehicles)");
+        println!("wrote shoal.rrd ({STEPS} steps, {VEHICLES} vehicles)");
     }
     Ok(())
 }

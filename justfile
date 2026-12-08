@@ -3,13 +3,13 @@ rerun_version := "0.45.0"
 default:
     @just --list
 
-# Run the simulation and write swarm.rrd
+# Run the simulation and write shoal.rrd
 sim:
-    cargo run --release -p swarm-sim
+    cargo run --release -p shoal-sim
 
-# Serve swarm.rrd locally and open it in the matching Rerun web viewer
+# Serve shoal.rrd locally and open it in the matching Rerun web viewer
 view:
-    python3 scripts/serve_rrd.py {{rerun_version}} swarm.rrd
+    python3 scripts/serve_rrd.py {{rerun_version}} shoal.rrd
 
 test:
     scripts/ci.sh test

@@ -1,0 +1,20 @@
+[package]
+name = "shoal-sim"
+description = "Runs the shoal simulation and records it to a Rerun file"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme.workspace = true
+
+[dependencies]
+shoal-environment.workspace = true
+shoal-vehicle.workspace = true
+rerun.workspace = true
+
+[lints]
+workspace = true
