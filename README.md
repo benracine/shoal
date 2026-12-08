@@ -1,12 +1,14 @@
 # shoal
 
-Every couple of minutes I get one 32-byte sentence on a shared underwater channel that drops up to half my frames—what do I say so the others still find the plume?
+A **shoal** of fish moves as one with no leader; each fish reacts only to the neighbors it can sense. This project asks the same of underwater gliders that can barely talk.
+
+From one glider's seat: every couple of minutes I get one 32-byte sentence on a shared underwater channel that drops up to half my frames—what do I say so the others still find the plume?
 
 <p align="center">
   <img src="docs/images/shoal-hero.jpg" alt="Twelve underwater gliders around a drifting plume; only one is transmitting sound rings on the shared acoustic channel" width="720" />
 </p>
 
-Twelve gliders share that channel at ~80 bps (WHOI Rate‑0 style): one speaker at a time, ~10 s turns, no RF underwater. This deterministic Rust simulation compares strategies for filling each frame and measures how far each vehicle's picture of a drifting plume strays from the truth. Every message, drop, and stale belief replays in [Rerun](https://rerun.io/).
+Twelve gliders track a drifting plume with no central picture. Seawater blocks radio, so they share one half-duplex acoustic channel at ~80 bps (WHOI Rate‑0 style): one speaker at a time, ~10 s turns, a short sentence every couple of minutes. This deterministic Rust simulation compares strategies for filling each frame and measures how far each vehicle's picture strays from the truth. Every message, drop, and stale belief replays in [Rerun](https://rerun.io/).
 
 > **Status:** early. The plume sim, channel, strategies, and hosted recording work today; the seed-sweep chart is next. See the [roadmap](ROADMAP.md).
 
