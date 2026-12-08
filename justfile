@@ -7,6 +7,10 @@ default:
 sim:
     cargo run --release -p shoal-sim
 
+# Seed sweep → output/sweep.csv (override with SHOAL_SWEEP_SEEDS / SHOAL_SWEEP_OUT)
+sweep:
+    cargo run --release -p shoal-sim --bin sweep
+
 # Serve output/shoal.rrd locally and open it in the matching Rerun web viewer
 view:
     python3 scripts/serve_rrd.py {{rerun_version}} output/shoal.rrd

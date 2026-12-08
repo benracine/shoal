@@ -10,6 +10,7 @@ mod record;
 pub mod rng;
 mod run;
 mod summary;
+pub mod sweep;
 
 pub use record::{RecordError, record};
 pub use run::{Belief, Config, Outcome, Run, TICK_MS, Tick, Transmission, VehicleSample, run};
