@@ -21,10 +21,6 @@ const RRD: &str = "output/shoal.rrd";
 fn main() -> Result<(), Box<dyn Error>> {
     let path = Path::new(RRD);
     if let Some(parent) = path.parent() {
-        #[expect(
-            clippy::create_dir,
-            reason = "the curated recording lives under the gitignored output/ tree"
-        )]
         fs::create_dir_all(parent)?;
     }
     let config = Config::new(SEED, Strategy::ValuePerByte, 0.3);
