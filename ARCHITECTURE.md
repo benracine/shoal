@@ -11,17 +11,40 @@ plume, built from its own observations plus whatever its peers managed to
 send over one shared acoustic channel. Each run compares a sending
 strategy against ground truth and records everything to Rerun.
 
-```text
-seed + config
-     │
-     ▼
-discrete-event simulator ──► event log ──► Rerun recording (.rrd)
-  │        │         │                └──► Parquet ──► DataFusion results
-  ▼        ▼         ▼
-ocean   vehicles   channel
-          │
-          ▼
-   shared state (CRDT merge) + sending strategy
+```mermaid
+flowchart LR
+    cfg[/"seed + config"/] --> sim["Discrete-event simulator"]
+    sim --> ocean["Ocean: eddy, plume"]
+    sim --> vehicles["Vehicles"]
+    sim --> channel["Acoustic channel"]
+    vehicles --> state["Shared state: CRDT merge"]
+    vehicles --> strategy["Sending strategy"]
+    strategy --> channel
+    channel --> state
+    sim --> log[("Event log")]
+    log --> rrd["Rerun recording"]
+    log --> parquet[("Parquet")]
+    parquet --> results["DataFusion results"]
+```
+
+One channel slot, from the sender's choice to the receivers' pictures:
+
+```mermaid
+sequenceDiagram
+    participant S as Sim
+    participant A as Vehicle A
+    participant C as Channel
+    participant B as Vehicle B
+    S->>A: your slot (10 s)
+    A->>A: strategy fills 32 bytes
+    A->>C: frame
+    alt delivered (in range, not lost)
+        C->>B: frame
+        B->>B: merge, re-estimate plume
+    else dropped
+        C--xB: lost
+    end
+    S->>S: record outcome, picture error, status age
 ```
 
 ## Core ideas

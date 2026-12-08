@@ -35,6 +35,13 @@ it, so a green `just ci` locally means a green build.
   See [ARCHITECTURE.md](ARCHITECTURE.md#invariants).
 - A feature is done when its state shows up in Rerun playback.
 
+## Diagrams
+
+Use [Mermaid](https://mermaid.js.org/) in fenced `mermaid` blocks; GitHub
+renders them inline. Never draw diagrams in ASCII. PlantUML is acceptable
+only for a diagram Mermaid cannot express, checked in alongside a rendered
+SVG, since GitHub does not render PlantUML.
+
 ## Requirements and tests
 
 Requirements live in [`requirements/`](requirements/); see its
