@@ -6,7 +6,7 @@ Tracked on GitHub: open issues are [next](https://github.com/benracine/shoal/iss
 
 ## Done
 
-- [x] Plume sim with a Rerun recording, blueprint layout, and 1200x playback ([#5](https://github.com/benracine/shoal/issues/5))
+- [x] Plume sim with a Rerun recording, blueprint layout, and watchable playback ([#5](https://github.com/benracine/shoal/issues/5))
 - [x] Strict clippy and rustfmt ([#6](https://github.com/benracine/shoal/issues/6))
 - [x] Requirements written to INCOSE/EARS and traced to tests ([#7](https://github.com/benracine/shoal/issues/7))
 - [x] **Repo:** local CI script mirrored in GitHub Actions; public repo at `benracine/shoal` ([#8](https://github.com/benracine/shoal/issues/8))
@@ -22,7 +22,7 @@ Tracked on GitHub: open issues are [next](https://github.com/benracine/shoal/iss
 
 ## Next
 
-- [ ] **Result:** seed sweep in CI writes Parquet; DataFusion chart in the README ([#1](https://github.com/benracine/shoal/issues/1))
+- [ ] **Result:** seed sweep writes CSV/Parquet; DataFusion chart in the README ([#1](https://github.com/benracine/shoal/issues/1)) — `just sweep` exists; Parquet + chart still open
 - [ ] **Decision records:** fill in the three ADR drafts ([#2](https://github.com/benracine/shoal/issues/2))
 - [ ] **First five minutes:** README leads with the chart, the Pages link, and a GIF ([#3](https://github.com/benracine/shoal/issues/3))
 
