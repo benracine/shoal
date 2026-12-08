@@ -62,6 +62,13 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert index.is_file(), f"missing {index}"
     text = index.read_text()
     assert f'content="{sdk}"' in text or f'data-rerun-version="{sdk}"' in text
+    assert 'href="./ops.html"' in text, "home nav should link the mission board"
+    for name in ("ops.html", "ops.css", "ops.js"):
+        path = dist / name
+        assert path.is_file(), f"missing mission board file {path}"
+    ops = (dist / "ops.html").read_text()
+    assert "Value per byte" in ops, "ops board should name the leading strategy"
+    assert "ops.js" in ops, "ops board should load its chart script"
     rrd = dist / "shoal.rrd"
     assert rrd.is_file() and rrd.stat().st_size > 0, f"missing recording at {rrd}"
     viewer = dist / "vendor" / "web-viewer"

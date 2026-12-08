@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>shoal — mission board</title>
+    <meta
+      name="description"
+      content="Operator-facing board: which sending strategy keeps picture error lowest under loss."
+    />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./ops.css" />
+  </head>
+  <body class="ops">
+    <header class="bar">
+      <div class="brand">
+        <a class="name" href="./">shoal</a>
+        <p class="tag">Mission board · strategy comparison under loss</p>
+      </div>
+      <nav>
+        <a href="./">viewer</a>
+        <a href="./ops.html" aria-current="page">ops</a>
+        <a href="./docs/">docs</a>
+        <a href="./requirements/">requirements</a>
+        <a href="https://github.com/benracine/shoal">code</a>
+      </nav>
+    </header>
+    <main class="ops-main">
+      <section class="ops-strip" aria-label="Run context">
+        <div class="ops-card">
+          <span class="ops-k">Fleet</span>
+          <span class="ops-v">12 gliders</span>
+          <span class="ops-s">4 trackers · 8 surveyors</span>
+        </div>
+        <div class="ops-card">
+          <span class="ops-k">Channel</span>
+          <span class="ops-v">80 bps</span>
+          <span class="ops-s">32-byte frames · 10 s slots</span>
+        </div>
+        <div class="ops-card">
+          <span class="ops-k">Evidence</span>
+          <span class="ops-v">10 seeds</span>
+          <span class="ops-s">median of median picture error</span>
+        </div>
+        <div class="ops-card accent">
+          <span class="ops-k">Leading strategy</span>
+          <span class="ops-v">Value per byte</span>
+          <span class="ops-s">wins at 0% · 10% · 30% · 50% loss</span>
+        </div>
+      </section>
+
+      <section class="ops-panel">
+        <div class="ops-panel-h">
+          <h1>Picture error vs frame loss</h1>
+          <p>
+            Lower is better. Same 12-hour scenario; only the packing rule and
+            the loss rate change.
+          </p>
+        </div>
+        <div id="chart" class="ops-chart" role="img" aria-label="Strategy comparison chart"></div>
+        <table class="ops-table">
+          <thead>
+            <tr>
+              <th>Loss</th>
+              <th>Value per byte</th>
+              <th>Freshest-first</th>
+              <th>Round-robin</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </section>
+
+      <section class="ops-panel muted">
+        <h2>Where this is going</h2>
+        <p>
+          This board is the first cut of a mission-ops surface: dense state,
+          one question, explainable numbers. A React console over the event
+          log is next. Current-aware route planning already lives in
+          <span class="mono">shoal-environment::route</span> for survey legs
+          that respect the eddy.
+        </p>
+        <p class="ops-links">
+          <a href="./">Open the recording</a>
+          ·
+          <a href="./docs/architecture.html">Architecture</a>
+          ·
+          <a href="./docs/roadmap.html">Roadmap</a>
+        </p>
+      </section>
+    </main>
+    <script type="module" src="./ops.js"></script>
+  </body>
+</html>
