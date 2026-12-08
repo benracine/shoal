@@ -18,7 +18,7 @@ and steer by their own estimate. The channel is round-robin 10 s slots.
 The recording is built from the event log, not from live state.
 
 ```mermaid
-flowchart LR
+flowchart TD
     run["shoal-sim run<br/>integer time, one seed"]
     env["Environment<br/>eddy current, plume"]
     veh["Vehicles<br/>survey, or track their estimate"]
@@ -46,7 +46,7 @@ estimate. The simulator scores each estimate against the truth.
 How one observation travels from vehicle A to vehicle B:
 
 ```mermaid
-flowchart LR
+flowchart TD
     plume(["Plume<br/>(truth)"])
     subgraph A["Vehicle A"]
         direction TB
@@ -69,7 +69,7 @@ flowchart LR
 How runs become evidence:
 
 ```mermaid
-flowchart LR
+flowchart TD
     run["One seeded run"] --> log[("Event log")]
     log --> rrd["Rerun recording<br/>(the story)"]
     sweep["Seed sweep in CI"] --> pq[("Parquet")]

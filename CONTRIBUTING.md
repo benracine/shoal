@@ -42,9 +42,10 @@ means a green build.
 ## Diagrams
 
 Use [Mermaid](https://mermaid.js.org/) in fenced `mermaid` blocks; GitHub
-renders them inline. Never draw diagrams in ASCII. PlantUML is acceptable
-only for a diagram Mermaid cannot express, checked in alongside a rendered
-SVG, since GitHub does not render PlantUML.
+renders them inline. Prefer `flowchart TD` over `LR` unless a left-to-right
+layout is clearly clearer. Never draw diagrams in ASCII. PlantUML is
+acceptable only for a diagram Mermaid cannot express, checked in alongside
+a rendered SVG, since GitHub does not render PlantUML.
 
 ## Requirements and tests
 
