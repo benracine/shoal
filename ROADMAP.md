@@ -19,19 +19,20 @@ Tracked on GitHub: open issues are [next](https://github.com/benracine/shoal/iss
 - [x] **Dive heading:** three-hour held heading from the vehicle's own samples ([#15](https://github.com/benracine/shoal/issues/15))
 - [x] **Patchy plume:** several rises, not one smooth blob ([#16](https://github.com/benracine/shoal/issues/16))
 - [x] **Pages:** hosted recording with embedded Rerun 0.45 ([#17](https://github.com/benracine/shoal/issues/17)) — [benracine.github.io/shoal](https://benracine.github.io/shoal/). The workflow only rebuilds when sim/site/requirements change, so README-only pushes do not restart the recording.
+- [x] **Result:** seed sweep writes CSV/Parquet; chart in the README ([#1](https://github.com/benracine/shoal/issues/1)) — ten-seed chart shipped; scale to 100 seeds for R1.2/R3.2 Analysis
 
 ## Next
 
-- [x] **Result:** seed sweep writes CSV/Parquet; chart in the README ([#1](https://github.com/benracine/shoal/issues/1)) — ten-seed chart shipped; scale to 100 seeds for R1.2/R3.2 Analysis
 - [ ] **Decision records:** fill in the three ADR drafts ([#2](https://github.com/benracine/shoal/issues/2))
-- [ ] **First five minutes:** README leads with the chart, the Pages link, and a GIF ([#3](https://github.com/benracine/shoal/issues/3))
+- [ ] **First five minutes:** README already leads with the chart and Pages; still need a GIF ([#3](https://github.com/benracine/shoal/issues/3))
+- [ ] **Scale the sweep:** 100 seeds for the Analysis claims in R1.2 / R3.2
 
 ## Later, maybe
 
-See [Architecture · deferred](ARCHITECTURE.md#deferred). Nothing here starts before the result above ships, except the thin footholds already landed.
+See [Architecture · deferred](ARCHITECTURE.md#deferred). Thin footholds already landed where noted.
 
 - [ ] **Depth:** glider yo-yo sensing; one extra byte per observation ([#4](https://github.com/benracine/shoal/issues/4))
-- [ ] **Modem sound:** short pitch-shifted clips of a WHOI Rate‑0 style packet in the Rerun timeline (requested; deferred until the seed-sweep chart exists)
-- [ ] **Informed-minority packing:** Couzin-style prior so detections from vehicles currently in the plume outrank equal-weight silence in value-per-byte
+- [ ] **Modem sound:** short pitch-shifted clips of a WHOI Rate‑0 style packet in the Rerun timeline
+- [ ] **Informed-minority packing:** Couzin-style prior so detections from vehicles currently in the plume outrank equal-weight silence in value-per-byte (`informed_minority_boost` helper landed; wire into `Node::value` next)
 - [ ] **Mission ops (React):** grow the Pages [mission board](https://benracine.github.io/shoal/ops.html) into a React console over the event log / Parquet (Firefly-style ground software)
 - [ ] **Current-aware steering:** wire [`shoal-environment::route`](crates/shoal-environment/src/route.rs) into surveyor / dive planning and show the path in Rerun (Sofar-style route cost)

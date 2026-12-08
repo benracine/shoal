@@ -310,6 +310,24 @@ impl Node {
 /// worth, relative to the first: it mostly repeats where that vehicle is.
 const SAME_ORIGIN_DISCOUNT: f32 = 0.25;
 
+/// Extra value-per-byte weight when the sender is currently in the plume.
+///
+/// Couzin-style informed-minority prior: a detection from a vehicle that is
+/// sensing the plume now outranks equal silence from a vehicle that is not.
+/// Wired into [`Node::value`] in a follow-up; the constant and helper exist
+/// so the later packing change stays a one-line call.
+pub const INFORMED_MINORITY_BOOST: f32 = 1.5;
+
+/// Scales a packing score when the sender is presently detecting the plume.
+#[must_use]
+pub fn informed_minority_boost(base_value: f32, sender_in_plume: bool) -> f32 {
+    if sender_in_plume {
+        base_value * INFORMED_MINORITY_BOOST
+    } else {
+        base_value
+    }
+}
+
 /// Greedily picks up to [`MAX_OBS`] of the highest-value keys, discounting
 /// each remaining key from an origin already picked. Ties go to the lower
 /// key, so the choice is deterministic.
@@ -399,7 +417,7 @@ fn ratio(num: u32, den: u32) -> f32 {
     reason = "tests panic on failure by design"
 )]
 mod tests {
-    use super::Node;
+    use super::{INFORMED_MINORITY_BOOST, Node, informed_minority_boost};
     use crate::codec::MAX_OBS;
     use crate::picture::{Obs, ObsKey, Stamp, Status};
     use crate::quant::Grid;
@@ -549,6 +567,24 @@ mod tests {
         assert!(
             b.picture().observations().get(&key).is_none(),
             "no observations"
+        );
+    }
+
+    #[test]
+    fn informed_minority_boost_raises_only_in_plume_senders() {
+        let base = 2.0_f32;
+        assert!(
+            (informed_minority_boost(base, false) - base).abs() < f32::EPSILON,
+            "no boost outside the plume"
+        );
+        let boosted = informed_minority_boost(base, true);
+        assert!(
+            base.mul_add(-INFORMED_MINORITY_BOOST, boosted).abs() < f32::EPSILON,
+            "boost inside the plume"
+        );
+        assert!(
+            informed_minority_boost(base, true) > informed_minority_boost(base, false),
+            "in-plume outranks silence"
         );
     }
 }
