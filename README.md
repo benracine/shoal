@@ -2,19 +2,21 @@
 
 A **shoal** of fish moves as one with no leader; each fish reacts only to the neighbors it can sense. This project asks the same of underwater gliders that can barely talk.
 
-From one glider's seat: every couple of minutes I get one 32-byte sentence on a shared underwater channel that drops up to half my frames—what do I say so the others still find the plume?
+From one glider's seat: every couple of minutes I get one 32-byte sentence on a shared underwater channel that drops up to half my frames—what do I say so the others still find the plume? The fleet is two jobs, same hull: trackers chase the plume; surveyors hold a heading and sample whatever they cross.
 
 <p align="center">
-  <img src="docs/images/shoal-hero.jpg" alt="Twelve underwater gliders around a drifting plume; only one is transmitting sound rings on the shared acoustic channel" width="720" />
+  <img src="docs/images/shoal-hero.svg" alt="Twelve underwater gliders on varied headings around a drifting plume; only one is transmitting sound rings on the shared acoustic channel" width="720" />
 </p>
 
-Twelve gliders track a drifting plume with no central picture. Seawater blocks radio, so they share one half-duplex acoustic channel at ~80 bps (WHOI Rate‑0 style): one speaker at a time, ~10 s turns, a short sentence every couple of minutes. This deterministic Rust simulation compares strategies for filling each frame and measures how far each vehicle's picture strays from the truth. Every message, drop, and stale belief replays in [Rerun](https://rerun.io/).
+Twelve gliders (four trackers, eight surveyors) share one picture of a drifting plume—no shore brain. Seawater blocks radio, so they share one half-duplex acoustic channel at ~80 bps (WHOI Rate‑0 style): one speaker at a time, ~10 s turns, a short sentence every couple of minutes. This deterministic Rust simulation compares strategies for filling each frame and measures how far each vehicle's picture strays from the truth. Every message, drop, and stale belief replays in [Rerun](https://rerun.io/).
 
 > **Status:** early. The plume sim, channel, strategies, and hosted recording work today; the seed-sweep chart is next. See the [roadmap](ROADMAP.md).
 
 ## Watch a run
 
-Hosted: [benracine.github.io/shoal](https://benracine.github.io/shoal/) embeds Rerun 0.45 next to the curated recording.
+**Primary deliverable:** the hosted viewer at
+[benracine.github.io/shoal](https://benracine.github.io/shoal/) — Rerun 0.45
+with the curated recording. Docs and requirements hang off that site.
 
 ```sh
 just sim    # run a 12 h scenario, write output/shoal.rrd
@@ -52,6 +54,6 @@ The ocean is a stage: one steady eddy and a patchy plume that is replaced every 
 
 - [Architecture](ARCHITECTURE.md): how the pieces fit, and what is out of scope
 - [Decision records](docs/adr/): why CRDTs, why a custom simulator, why value per byte
-- [Requirements](https://benracine.github.io/shoal/requirements/): StrictDoc HTML of what the system must do, each traced to its tests ([source](requirements/))
+- [Requirements](https://benracine.github.io/shoal/requirements/): StrictDoc HTML of what the system must do, each traced to its tests ([source](https://github.com/benracine/shoal/tree/main/requirements))
 - [Contributing](CONTRIBUTING.md): setup, commands, standards
 - [Roadmap](ROADMAP.md): what is done and what is next

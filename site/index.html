@@ -9,7 +9,7 @@
     <title>shoal — fleet picture over an 80 bps channel</title>
     <meta
       name="description"
-      content="Deterministic Rust simulation of underwater gliders tracking a drifting plume over an 80 bps acoustic channel."
+      content="Deterministic Rust simulation of underwater gliders tracking a drifting plume over an 80 bps acoustic channel. Watch the curated Rerun recording."
     />
     <!-- Pinned to the same Rerun release as Cargo.toml / justfile. R2.3. -->
     <meta name="shoal-rerun-version" content="0.45.0" />
@@ -27,13 +27,12 @@
       <div class="brand">
         <a class="name" href="./">shoal</a>
         <p class="tag">
-          A shoal with no leader—from one glider's seat on an 80 bps channel.
+          Twelve gliders, one 80&nbsp;bps channel—what each one says has to
+          keep the fleet’s plume picture honest.
         </p>
       </div>
       <nav>
-        <a href="./shoal.rrd" data-recording="shoal.rrd" data-rerun-version="0.45.0"
-          >recording</a
-        >
+        <a href="./" aria-current="page">viewer</a>
         <a href="./docs/">docs</a>
         <a href="./requirements/">requirements</a>
         <a href="https://github.com/benracine/shoal">code</a>
@@ -43,8 +42,19 @@
       <section class="intro">
         <h1>Watch a run</h1>
         <p>
-          Play to see each turn, each dropped frame, and how far every
-          vehicle's picture strays from the truth.
+          Play the curated recording. You should see turn-taking on the shared
+          acoustic channel, dropped frames, and each vehicle’s picture error
+          against the true plume. Green vehicles are tracking; charts below the
+          map show median error, status age, and frames delivered vs lost.
+        </p>
+        <p class="intro-links">
+          <a href="./docs/architecture.html">Architecture</a>
+          ·
+          <a href="./docs/">All docs</a>
+          ·
+          <a href="./shoal.rrd" data-recording="shoal.rrd" data-rerun-version="0.45.0"
+            >Download recording</a
+          >
         </p>
       </section>
       <div

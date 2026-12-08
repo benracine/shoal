@@ -3,7 +3,8 @@ name: Pages
 on:
   push:
     branches: [main]
-    # Early-and-often README/docs pushes must not restart the curated recording.
+    # Sim/site/requirements rebuild the recording. Doc sources also rebuild so
+    # the hosted /docs/ tree cannot drift from the markdown a hiring manager reads.
     paths:
       - "crates/**"
       - "site/**"
@@ -11,6 +12,11 @@ on:
       - "scripts/check_pages.py"
       - "scripts/render_docs.py"
       - "requirements/**"
+      - "README.md"
+      - "ARCHITECTURE.md"
+      - "ROADMAP.md"
+      - "CONTRIBUTING.md"
+      - "docs/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "justfile"

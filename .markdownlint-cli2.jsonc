@@ -1,8 +1,17 @@
 {
   "globs": ["**/*.md"],
-  "ignores": ["**/node_modules/**", "target/**", "site/dist/**", "output/**"],
+  "ignores": [
+    "**/node_modules/**",
+    "target/**",
+    "site/dist/**",
+    "output/**",
+    ".agents/**",
+    ".cursor/**"
+  ],
   "config": {
     // Soft wrap: the viewer chooses where lines break; do not hard-wrap prose.
-    "MD013": false
+    "MD013": false,
+    // README centers figures with a trusted <p><img> block for GitHub + Pages.
+    "MD033": false
   }
 }

@@ -10,9 +10,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Keep the published tree small and stable.
+# Keep the published tree small and stable. README becomes overview.html;
+# docs/index.html is a hiring-manager hub that points at the viewer first.
 DOCS = [
-    ("README.md", "index.html", "shoal"),
+    ("README.md", "overview.html", "Overview"),
     ("ARCHITECTURE.md", "architecture.html", "Architecture"),
     ("ROADMAP.md", "roadmap.html", "Roadmap"),
     ("CONTRIBUTING.md", "contributing.html", "Contributing"),
@@ -23,6 +24,25 @@ DOCS = [
 PUBLISHED = {src: dest for src, dest, _ in DOCS}
 GITHUB = "https://github.com/benracine/shoal"
 GITHUB_TREE = f"{GITHUB}/tree/main"
+GITHUB_BLOB = f"{GITHUB}/blob/main"
+MERMAID_CDN = (
+    "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
+)
+
+ADRS = [
+    (
+        "0001-crdt-merge-over-consensus.md",
+        "Merge shared state as CRDTs instead of agreeing by consensus",
+    ),
+    (
+        "0002-own-simulator-over-turmoil.md",
+        "Write a discrete-event simulator instead of using turmoil",
+    ),
+    (
+        "0003-value-per-byte-scheduling.md",
+        "Choose frame contents by value per byte",
+    ),
+]
 
 
 def publish_href(href: str, src: str) -> str:
@@ -55,20 +75,24 @@ def publish_href(href: str, src: str) -> str:
     if key in PUBLISHED:
         return f"{PUBLISHED[key]}{anchor}"
     if key == "docs/adr" or key.startswith("docs/adr/"):
-        return f"{GITHUB_TREE}/{key}{anchor}"
-    if key.startswith("requirements"):
-        return f"../requirements/{anchor}"
+        return f"adr/{anchor}" if key == "docs/adr" else f"{GITHUB_BLOB}/{key}{anchor}"
+    if key == "requirements" or key.startswith("requirements/"):
+        # Hosted StrictDoc lives at /requirements/; source stays on GitHub.
+        if key == "requirements" or key.endswith("/"):
+            return f"{GITHUB_TREE}/requirements{anchor}"
+        return f"{GITHUB_BLOB}/{key}{anchor}"
     if key.endswith(".md"):
         # Unpublished markdown: send readers to GitHub rather than a 404.
-        return f"{GITHUB}/blob/main/{key}{anchor}"
+        return f"{GITHUB_BLOB}/{key}{anchor}"
     return href
 
 
 def render_markdown(text: str, src: str) -> str:
-    """Tiny markdown subset: headings, lists, paragraphs, code, links, HTML."""
+    """Tiny markdown subset: headings, lists, paragraphs, code, mermaid, links."""
     lines = text.splitlines()
     out: list[str] = []
     in_code = False
+    code_lang = ""
     in_list = False
     paragraph: list[str] = []
 
@@ -87,18 +111,30 @@ def render_markdown(text: str, src: str) -> str:
 
     for raw in lines:
         line = raw.rstrip()
-        if line.startswith("```"):
+        fence = re.match(r"^```(\w*)\s*$", line)
+        if fence:
             flush_paragraph()
             flush_list()
             if in_code:
-                out.append("</code></pre>")
+                if code_lang == "mermaid":
+                    out.append("</div>")
+                else:
+                    out.append("</code></pre>")
                 in_code = False
+                code_lang = ""
             else:
-                out.append("<pre><code>")
+                code_lang = fence.group(1) or ""
+                if code_lang == "mermaid":
+                    out.append('<div class="mermaid">')
+                else:
+                    out.append("<pre><code>")
                 in_code = True
             continue
         if in_code:
-            out.append(html.escape(raw))
+            if code_lang == "mermaid":
+                out.append(html.escape(raw))
+            else:
+                out.append(html.escape(raw))
             continue
         if not line.strip():
             flush_paragraph()
@@ -135,7 +171,7 @@ def render_markdown(text: str, src: str) -> str:
     flush_paragraph()
     flush_list()
     if in_code:
-        out.append("</code></pre>")
+        out.append("</div>" if code_lang == "mermaid" else "</code></pre>")
     return "\n".join(out)
 
 
@@ -167,7 +203,15 @@ def inline(text: str, src: str) -> str:
     return text
 
 
-def page(title: str, body: str, nav: str) -> str:
+def page(title: str, body: str, nav: str, *, mermaid: bool = False) -> str:
+    mermaid_bits = ""
+    if mermaid:
+        mermaid_bits = f"""
+  <script type="module">
+    import mermaid from '{MERMAID_CDN}';
+    mermaid.initialize({{ startOnLoad: true, theme: 'dark' }});
+  </script>
+"""
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -184,18 +228,54 @@ def page(title: str, body: str, nav: str) -> str:
     h1,h2,h3,h4 {{ line-height:1.25; }}
     code, pre {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }}
     pre {{ overflow:auto; padding:0.85rem 1rem; background:#0e1018; border:1px solid var(--line); }}
+    .mermaid {{ margin: 1rem 0; padding: 0.75rem; background:#0e1018; border:1px solid var(--line); overflow:auto; }}
     ul {{ padding-left: 1.2rem; }}
     blockquote {{ margin: 0.8rem 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--muted); }}
     img {{ max-width: 100%; height: auto; }}
+    .lede {{ color: var(--muted); max-width: 40rem; }}
+    .cta {{ display:inline-block; margin: 0.75rem 0 1.25rem; padding: 0.55rem 0.9rem; border:1px solid var(--accent); color:var(--bg); background:var(--accent); text-decoration:none; font-weight:600; }}
+    .cta:hover {{ filter: brightness(1.05); }}
+    .meta {{ color: var(--muted); font-size: 0.92rem; }}
   </style>
 </head>
 <body>
   <nav>{nav}</nav>
   <main>
 {body}
-  </main>
+  </main>{mermaid_bits}
 </body>
 </html>
+"""
+
+
+def hub_body() -> str:
+    links = "\n".join(
+        f'  <li><a href="{dest}">{html.escape(title)}</a></li>'
+        for _, dest, title in DOCS
+    )
+    return f"""<h1>Docs</h1>
+<p class="lede">Start with the hosted recording—the story lives there. These pages are the map: architecture, roadmap, research numbers, and how to contribute.</p>
+<p><a class="cta" href="../">Open the viewer</a></p>
+<ul>
+{links}
+  <li><a href="adr/">Decision records</a> <span class="meta">(drafts)</span></li>
+  <li><a href="../requirements/">Requirements</a></li>
+</ul>
+"""
+
+
+def adr_index_body() -> str:
+    items = "\n".join(
+        f'  <li><a href="{GITHUB_BLOB}/docs/adr/{name}">{html.escape(title)}</a>'
+        f' <span class="meta">draft</span></li>'
+        for name, title in ADRS
+    )
+    return f"""<h1>Decision records</h1>
+<p class="lede">Why CRDTs, why a custom simulator, why value per byte. Drafts live in the repo until the author fills them; open a file on GitHub to read the template and status.</p>
+<ul>
+{items}
+</ul>
+<p class="meta"><a href="../">Back to docs</a></p>
 """
 
 
@@ -206,12 +286,17 @@ def main() -> None:
         '<a href="../">viewer</a>',
         '<a href="./">docs</a>',
         '<a href="../requirements/">requirements</a>',
-        '<a href="https://github.com/benracine/shoal">code</a>',
+        f'<a href="{GITHUB}">code</a>',
     ]
+    nav = " ".join(nav_links)
+
     for src_name, dest_name, title in DOCS:
         src = ROOT / src_name
         body = render_markdown(src.read_text(), src_name)
-        (out_dir / dest_name).write_text(page(title, body, " ".join(nav_links)))
+        needs_mermaid = 'class="mermaid"' in body
+        (out_dir / dest_name).write_text(
+            page(title, body, nav, mermaid=needs_mermaid)
+        )
 
     images = ROOT / "docs" / "images"
     if images.is_dir():
@@ -220,18 +305,25 @@ def main() -> None:
             shutil.rmtree(dest_images)
         shutil.copytree(images, dest_images)
 
-    index_items = "\n".join(
-        f'<li><a href="{dest}">{html.escape(title)}</a></li>'
-        for _, dest, title in DOCS
-    )
-    (out_dir / "README.html").write_text(
+    (out_dir / "index.html").write_text(page("Docs", hub_body(), nav))
+
+    adr_dir = out_dir / "adr"
+    adr_dir.mkdir(parents=True, exist_ok=True)
+    (adr_dir / "index.html").write_text(
         page(
-            "Docs",
-            f"<h1>Docs</h1><ul>{index_items}</ul>",
-            " ".join(nav_links),
+            "Decision records",
+            adr_index_body(),
+            " ".join(
+                [
+                    '<a href="../../">viewer</a>',
+                    '<a href="../">docs</a>',
+                    '<a href="../../requirements/">requirements</a>',
+                    f'<a href="{GITHUB}">code</a>',
+                ]
+            ),
         )
     )
-    print(f"wrote {len(DOCS)} docs under {out_dir}")
+    print(f"wrote {len(DOCS)} docs + hub + adr index under {out_dir}")
 
 
 if __name__ == "__main__":

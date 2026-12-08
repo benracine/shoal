@@ -72,15 +72,22 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     docs = dist / "docs"
     architecture = docs / "architecture.html"
     assert architecture.is_file(), f"missing {architecture}"
+    assert (docs / "index.html").is_file(), "docs hub missing"
+    assert (docs / "overview.html").is_file(), "docs overview missing"
+    assert (docs / "adr" / "index.html").is_file(), "docs/adr index missing"
+    arch = architecture.read_text()
+    assert 'class="mermaid"' in arch, "architecture diagrams must render as Mermaid"
+    assert "mermaid" in arch.lower(), "architecture page must load Mermaid"
     # Published pages must not point at raw .md paths that 404 on Pages.
     broken = re.compile(
         r'href="(?:\./)?(?:ARCHITECTURE|ROADMAP|CONTRIBUTING|README)\.md(?:#[^"]*)?"'
     )
-    for html_path in docs.glob("*.html"):
+    for html_path in list(docs.glob("*.html")) + list((docs / "adr").glob("*.html")):
         body = html_path.read_text()
         match = broken.search(body)
         assert match is None, f"{html_path} still links {match.group(0)}"
-    assert (docs / "images" / "shoal-hero.jpg").is_file(), "docs images not copied"
+    hero = docs / "images" / "shoal-hero.svg"
+    assert hero.is_file(), "docs hero image not copied"
 
 
 def main() -> None:

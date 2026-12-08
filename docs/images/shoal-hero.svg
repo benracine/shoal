@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 810" role="img"
+  aria-label="Twelve underwater gliders on varied headings around a drifting plume; one transmits acoustic rings">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="70%">
+      <stop offset="0%" stop-color="#0d3d42"/>
+      <stop offset="55%" stop-color="#082830"/>
+      <stop offset="100%" stop-color="#040a10"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+  <rect width="1440" height="810" fill="url(#bg)"/>
+  <g opacity="0.55"><circle cx="400" cy="300" r="280" fill="none" stroke="#1a6a6e" stroke-width="40" opacity="0.25"/><circle cx="700" cy="500" r="320" fill="none" stroke="#1a6a6e" stroke-width="40" opacity="0.2"/><circle cx="1000" cy="250" r="240" fill="none" stroke="#1a6a6e" stroke-width="40" opacity="0.22"/><circle cx="200" cy="600" r="200" fill="none" stroke="#1a6a6e" stroke-width="40" opacity="0.18"/><circle cx="1200" cy="650" r="260" fill="none" stroke="#1a6a6e" stroke-width="40" opacity="0.2"/><circle cx="600" cy="150" r="180" fill="none" stroke="#1a6a6e" stroke-width="40" opacity="0.15"/></g>
+  <g filter="url(#soft)"><ellipse cx="920" cy="400" rx="220" ry="160" fill="#e8b84a" opacity="0.9"/><ellipse cx="1000" cy="340" rx="140" ry="100" fill="#e8b84a" opacity="0.75"/><ellipse cx="840" cy="460" rx="120" ry="90" fill="#e8b84a" opacity="0.7"/><ellipse cx="1080" cy="480" rx="100" ry="70" fill="#e8b84a" opacity="0.6"/><ellipse cx="780" cy="360" rx="90" ry="60" fill="#e8b84a" opacity="0.5"/><ellipse cx="960" cy="520" rx="80" ry="50" fill="#e8b84a" opacity="0.45"/></g>
+  <g><ellipse cx="920" cy="400" rx="220" ry="160" fill="#e8b84a" opacity="0.9"/><ellipse cx="1000" cy="340" rx="140" ry="100" fill="#e8b84a" opacity="0.75"/><ellipse cx="840" cy="460" rx="120" ry="90" fill="#e8b84a" opacity="0.7"/><ellipse cx="1080" cy="480" rx="100" ry="70" fill="#e8b84a" opacity="0.6"/><ellipse cx="780" cy="360" rx="90" ry="60" fill="#e8b84a" opacity="0.5"/><ellipse cx="960" cy="520" rx="80" ry="50" fill="#e8b84a" opacity="0.45"/></g>
+  <circle cx="980" cy="480" r="40" fill="none" stroke="#cfe8ff" stroke-width="1.5" opacity="0.55"/>
+<circle cx="980" cy="480" r="70" fill="none" stroke="#cfe8ff" stroke-width="1.5" opacity="0.35"/>
+<circle cx="980" cy="480" r="100" fill="none" stroke="#cfe8ff" stroke-width="1.5" opacity="0.2"/>
+<circle cx="980" cy="480" r="130" fill="none" stroke="#cfe8ff" stroke-width="1.5" opacity="0.1"/>
+  <g><polygon points="209.2,173.6 185.9,169.1 159.3,155.4 152.9,147.4 163.2,147.1 190.8,158.7" fill="#f4f7fb"/>
+<polygon points="167.2,182.0 186.3,162.9 188.6,136.1 171.7,156.1" fill="#e8eef6"/>
+<polygon points="153.2,157.6 152.9,147.4 161.0,141.0" fill="#d5dde8"/>
+<polygon points="289.7,509.0 313.3,511.5 341.0,522.8 348.1,530.2 337.9,531.4 309.4,522.3" fill="#f4f7fb"/>
+<polygon points="330.8,497.0 313.5,517.6 313.5,544.6 328.6,523.1" fill="#e8eef6"/>
+<polygon points="346.9,520.0 348.1,530.2 340.6,537.3" fill="#d5dde8"/>
+<polygon points="237.2,712.1 233.5,688.7 237.2,659.0 242.6,650.2 246.4,659.8 244.9,689.7" fill="#f4f7fb"/>
+<polygon points="215.0,675.5 239.4,686.9 265.4,679.9 240.8,670.8" fill="#e8eef6"/>
+<polygon points="233.0,654.0 242.6,650.2 251.4,655.6" fill="#d5dde8"/>
+<polygon points="500.7,95.3 490.3,116.6 470.2,138.8 460.8,142.9 463.2,132.9 481.5,109.3" fill="#f4f7fb"/>
+<polygon points="497.9,138.0 484.4,114.7 459.1,105.5 474.1,127.0" fill="#e8eef6"/>
+<polygon points="470.8,145.3 460.8,142.9 456.7,133.5" fill="#d5dde8"/>
+<polygon points="529.7,651.0 549.4,637.7 577.9,628.6 588.1,629.8 581.0,637.2 553.3,648.5" fill="#f4f7fb"/>
+<polygon points="553.5,615.4 553.5,642.4 570.8,663.0 568.6,636.9" fill="#e8eef6"/>
+<polygon points="580.6,622.7 588.1,629.8 586.9,640.0" fill="#d5dde8"/>
+<polygon points="724.7,220.7 703.4,210.3 681.2,190.2 677.1,180.8 687.1,183.2 710.7,201.5" fill="#f4f7fb"/>
+<polygon points="682.0,217.9 705.3,204.4 714.5,179.1 693.0,194.1" fill="#e8eef6"/>
+<polygon points="674.7,190.8 677.1,180.8 686.5,176.7" fill="#d5dde8"/>
+<polygon points="769.0,669.7 782.3,689.4 791.4,717.9 790.2,728.1 782.8,721.0 771.5,693.3" fill="#f4f7fb"/>
+<polygon points="804.6,693.5 777.6,693.5 757.0,710.8 783.1,708.6" fill="#e8eef6"/>
+<polygon points="797.3,720.6 790.2,728.1 780.0,726.9" fill="#d5dde8"/>
+<polygon points="1257.2,202.8 1269.4,182.4 1291.4,162.1 1301.1,158.9 1297.9,168.6 1277.6,190.6" fill="#f4f7fb"/>
+<polygon points="1263.7,160.5 1275.1,184.9 1299.5,196.3 1286.5,173.5" fill="#e8eef6"/>
+<polygon points="1291.4,155.6 1301.1,158.9 1304.4,168.6" fill="#d5dde8"/>
+<polygon points="671.1,388.3 647.4,387.9 618.8,379.1 611.1,372.3 621.2,370.2 650.4,376.8" fill="#f4f7fb"/>
+<polygon points="631.2,403.8 646.7,381.8 644.3,355.0 631.1,377.6" fill="#e8eef6"/>
+<polygon points="613.2,382.3 611.1,372.3 617.9,364.6" fill="#d5dde8"/>
+<polygon points="878.5,326.4 860.6,310.8 844.4,285.7 842.9,275.5 851.9,280.4 870.0,304.2" fill="#f4f7fb"/>
+<polygon points="838.0,312.6 864.0,305.7 879.4,283.6 854.7,292.5" fill="#e8eef6"/>
+<polygon points="838.0,284.6 842.9,275.5 853.0,274.0" fill="#d5dde8"/>
+<polygon points="996.1,452.1 989.6,474.9 973.6,500.2 965.0,505.9 965.7,495.6 979.6,469.2" fill="#f4f7fb"/>
+<polygon points="1000.8,494.6 983.5,474.0 956.9,469.3 975.4,488.0" fill="#e8eef6"/>
+<polygon points="975.3,506.5 965.0,505.9 959.4,497.3" fill="#d5dde8"/>
+<polygon points="1075.3,539.3 1096.6,549.7 1118.8,569.8 1122.9,579.2 1112.9,576.8 1089.3,558.5" fill="#f4f7fb"/>
+<polygon points="1118.0,542.1 1094.7,555.6 1085.5,580.9 1107.0,565.9" fill="#e8eef6"/>
+<polygon points="1125.3,569.2 1122.9,579.2 1113.5,583.3" fill="#d5dde8"/></g>
+</svg>
