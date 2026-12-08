@@ -15,6 +15,10 @@ sweep:
 chart:
     python3 scripts/chart_sweep.py
 
+# Current-aware path across the eddy (Sofar-style route cost foothold)
+route:
+    cargo run -p shoal-sim --example route_demo --locked
+
 # Serve output/shoal.rrd locally and open it in the matching Rerun web viewer
 view:
     python3 scripts/serve_rrd.py {{rerun_version}} output/shoal.rrd
