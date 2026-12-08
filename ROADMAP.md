@@ -18,7 +18,7 @@ Tracked on GitHub: open issues are [next](https://github.com/benracine/shoal/iss
 - [x] **Source handoff:** replacement at least 4 km away; estimate leaves the corpse ([#14](https://github.com/benracine/shoal/issues/14))
 - [x] **Dive heading:** three-hour held heading from the vehicle's own samples ([#15](https://github.com/benracine/shoal/issues/15))
 - [x] **Patchy plume:** several rises, not one smooth blob ([#16](https://github.com/benracine/shoal/issues/16))
-- [x] **Pages:** hosted recording with embedded Rerun 0.45 ([#17](https://github.com/benracine/shoal/issues/17)) — [benracine.github.io/shoal](https://benracine.github.io/shoal/)
+- [x] **Pages:** hosted recording with embedded Rerun 0.45 ([#17](https://github.com/benracine/shoal/issues/17)) — [benracine.github.io/shoal](https://benracine.github.io/shoal/). The workflow only rebuilds when sim/site/requirements change, so README-only pushes do not restart the recording.
 
 ## Next
 
