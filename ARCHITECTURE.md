@@ -30,29 +30,41 @@ flowchart LR
 
 ### Target
 
-Vehicles no longer see the truth directly; each acts on its own picture,
-and the simulator scores that picture against the truth.
+Vehicles no longer see the truth directly. Each senses the plume where it
+is, keeps its own copy of the shared state, and steers by its own
+estimate. The simulator scores each estimate against the truth.
+
+How one observation travels from vehicle A to vehicle B:
 
 ```mermaid
-flowchart TB
-    cfg[/"seed + config"/] --> des["Discrete-event simulator"]
-    des --> env["Environment: truth"]
-    subgraph vehicle["Each vehicle"]
-        obs["Own observations"] --> state["Shared state copy<br/>CRDT merge"]
-        state --> est["Plume estimate"]
-        state --> strat["Sending strategy"]
+flowchart LR
+    plume(["Plume<br/>(truth)"])
+    subgraph A["Vehicle A"]
+        direction TB
+        aobs["Sensor reading"] --> astate["Shared state"]
+        astate --> astrat["Sending strategy"]
     end
-    env -->|sensor reading| obs
-    strat -->|32-byte frame| chan["Acoustic channel<br/>slots, loss, range"]
-    chan -->|delivered frames| state
-    est -->|steers vehicle through| env
-    des --> log[("Event log")]
-    env -.->|truth| score["Picture error"]
-    est -.-> score
-    score --> log
-    chan -->|sent, lost| log
-    log --> rrd[("Rerun recording")]
-    log --> pq[("Parquet")] --> df["DataFusion results"]
+    chan{{"Acoustic channel<br/>slots, loss, range"}}
+    subgraph B["Vehicle B"]
+        direction TB
+        bstate["Shared state<br/>(CRDT merge)"] --> best["Plume estimate"]
+    end
+    err["Picture error"]
+    plume -->|sensed| aobs
+    astrat -->|32-byte frame| chan
+    chan -->|delivered| bstate
+    best --> err
+    plume -.->|compared with| err
+```
+
+How runs become evidence:
+
+```mermaid
+flowchart LR
+    run["One seeded run"] --> log[("Event log")]
+    log --> rrd["Rerun recording<br/>(the story)"]
+    sweep["Seed sweep in CI"] --> pq[("Parquet")]
+    pq --> df["DataFusion SQL"] --> chart["README chart<br/>(the result)"]
 ```
 
 One channel slot, from the sender's choice to the receivers' pictures:
