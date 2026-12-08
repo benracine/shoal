@@ -7,6 +7,8 @@
 
 pub mod route;
 
+pub use route::{Cell, Route, Waypoint, plan as plan_route};
+
 /// A 2D vector in meters (positions) or meters per second (velocities).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Vec2 {
