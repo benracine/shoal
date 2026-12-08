@@ -24,7 +24,7 @@ Tracked on GitHub: open issues are [next](https://github.com/benracine/shoal/iss
 ## Next
 
 - [ ] **Decision records:** fill in the three ADR drafts ([#2](https://github.com/benracine/shoal/issues/2))
-- [ ] **First five minutes:** README already leads with the chart and Pages; still need a GIF ([#3](https://github.com/benracine/shoal/issues/3))
+- [ ] **First five minutes:** README leads with an animated SVG preview (`just preview`); still want a captured Rerun GIF ([#3](https://github.com/benracine/shoal/issues/3))
 - [ ] **Scale the sweep:** 100 seeds for the Analysis claims in R1.2 / R3.2
 
 ## Later, maybe

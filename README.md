@@ -11,7 +11,7 @@ The mix of jobs is fixed **before launch**—who surveys and who chases—but af
 A **shoal** of fish moves as one with no leader; each fish reacts only to the neighbors it can sense. Once the gliders are submerged, this project asks the same of them, except that their jobs were handed out in the mission plan rather than elected on the fly.
 
 <p align="center">
-  <img src="docs/images/shoal-hero.svg" alt="Twelve underwater gliders on varied headings around a drifting plume; only one is transmitting sound rings on the shared acoustic channel" width="720" />
+  <img src="docs/images/shoal-preview.svg" alt="Animated preview of twelve gliders and a drifting plume from an early value-per-byte run" width="720" />
 </p>
 
 ## Two kinds of glider
