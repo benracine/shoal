@@ -1,0 +1,548 @@
+//! Turns an event log into a Rerun recording.
+//!
+//! The ocean view shows the plume, the fleet, each vehicle's plume estimate,
+//! peer positions faded by how old they are, and one arrow per reception.
+//! Delivered frames are blue, losses are red, and frames rejected by their
+//! checksum are amber. Charts carry picture error, status age, whether the
+//! channel is transmitting, and how many vehicles are tracking.
+
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::path::Path;
+
+use shoal_environment::{Environment, Vec2};
+use shoal_protocol::MEMORY_S;
+use shoal_vehicle::Mode;
+
+use crate::channel::MS_PER_BYTE;
+use crate::run::{Outcome, Run, Tick, VehicleSample};
+
+/// Plume image side length, pixels. The image spans the whole domain.
+const GRID: u16 = 200;
+/// Current arrows per domain side.
+const ARROWS: u16 = 20;
+/// Log the plume image every this many ticks.
+const PLUME_EVERY: usize = 10;
+/// Trail length per vehicle, samples.
+const TRAIL_LEN: usize = 60;
+/// Plays a 12-hour run in about 36 seconds.
+const PLAYBACK_SPEED: f64 = 1200.0;
+
+/// Why a recording could not be written.
+#[derive(Debug)]
+pub enum RecordError {
+    /// The recording stream rejected a call, or the file could not be written.
+    Log(String),
+}
+
+impl core::fmt::Display for RecordError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Log(detail) => write!(f, "could not write the recording: {detail}"),
+        }
+    }
+}
+
+impl core::error::Error for RecordError {}
+
+/// Keeps the cause of a failed log call.
+///
+/// # Errors
+///
+/// [`RecordError::Log`] carrying the text of `result`'s error.
+fn logged<T, E: core::fmt::Display>(result: Result<T, E>) -> Result<T, RecordError> {
+    result.map_err(|err| RecordError::Log(err.to_string()))
+}
+
+/// Writes `run` to `path` with a blueprint that already lays the story out.
+///
+/// # Errors
+///
+/// [`RecordError::Log`] if the file cannot be written or a log call is rejected.
+pub fn record(run: &Run, path: impl AsRef<Path>) -> Result<(), RecordError> {
+    let rec = rerun::RecordingStreamBuilder::new("shoal")
+        .with_blueprint(blueprint())
+        .save(path.as_ref())
+        .map_err(|err| RecordError::Log(err.to_string()))?;
+    let cell = run.config.domain_m / f32::from(GRID);
+    log_currents(&rec, run.config.domain_m, cell)?;
+
+    let mut trails: Vec<VecDeque<Vec2>> =
+        vec![
+            VecDeque::with_capacity(TRAIL_LEN);
+            run.ticks.first().map_or(0, |tick| tick.vehicles.len())
+        ];
+    for (i, tick) in run.ticks.iter().enumerate() {
+        rec.set_time("sim_time", sim_time(tick.time_ms));
+        if i.is_multiple_of(PLUME_EVERY) {
+            logged(rec.log("ocean/plume", &plume_image(tick, cell)))?;
+        }
+        log_fleet(&rec, tick, &mut trails, cell)?;
+        log_metrics(&rec, tick)?;
+    }
+    log_links(&rec, run, cell)?;
+    log_occupancy(&rec, run)?;
+    Ok(())
+}
+
+/// Ocean on the left, the four charts on the right. Nothing to rearrange.
+fn blueprint() -> rerun::blueprint::Blueprint {
+    use rerun::blueprint::{
+        Blueprint, Horizontal, Spatial2DView, TimePanel, TimeSeriesView, Vertical,
+    };
+
+    let ocean = Spatial2DView::new("Ocean").with_origin("/ocean");
+    let charts = Vertical::new([
+        TimeSeriesView::new("Picture error")
+            .with_origin("/metrics/picture_error")
+            .into(),
+        TimeSeriesView::new("Status age")
+            .with_origin("/metrics/status_age")
+            .into(),
+        TimeSeriesView::new("Channel transmit")
+            .with_contents(["+ /metrics/channel_busy"])
+            .into(),
+        TimeSeriesView::new("Vehicles tracking")
+            .with_contents(["+ /metrics/tracking_count"])
+            .into(),
+    ]);
+    Blueprint::new(Horizontal::new([ocean.into(), charts.into()]).with_column_shares([3.0, 2.0]))
+        .with_time_panel(
+            TimePanel::new()
+                .with_timeline("sim_time")
+                .with_playback_speed(PLAYBACK_SPEED),
+        )
+}
+
+/// Logs the steady current field once.
+///
+/// # Errors
+///
+/// [`RecordError::Log`] if the recording rejects the static log call.
+fn log_currents(rec: &rerun::RecordingStream, domain_m: f32, cell: f32) -> Result<(), RecordError> {
+    let env = Environment::new(domain_m);
+    let step = domain_m / f32::from(ARROWS);
+    let mut origins = Vec::new();
+    let mut vectors = Vec::new();
+    for i in 0..ARROWS {
+        for j in 0..ARROWS {
+            let p = Vec2::new((f32::from(i) + 0.5) * step, (f32::from(j) + 0.5) * step);
+            origins.push(view_xy(to_view(p, cell)));
+            let v = env.current(p).scale(1_500.0 / cell);
+            vectors.push([v.x, v.y]);
+        }
+    }
+    rec.log_static(
+        "ocean/currents",
+        &rerun::Arrows2D::from_vectors(vectors)
+            .with_origins(origins)
+            .with_colors([rerun::Color::from_rgb(120, 160, 200)]),
+    )
+    .map_err(|err| RecordError::Log(err.to_string()))
+}
+
+/// One in-range reception drawn on the ocean: what happened, and the two ends.
+type Arrow = (Outcome, Vec2, Vec2);
+
+/// Logs vehicles, trails, estimates, and faded peer beliefs.
+///
+/// # Errors
+///
+/// [`RecordError::Log`] if the recording rejects a log call.
+fn log_fleet(
+    rec: &rerun::RecordingStream,
+    tick: &Tick,
+    trails: &mut [VecDeque<Vec2>],
+    cell: f32,
+) -> Result<(), RecordError> {
+    log_plume_center(rec, tick, cell)?;
+    log_bodies(rec, tick, trails, cell)?;
+    log_estimates(rec, tick, cell)?;
+    log_beliefs(rec, tick, cell)
+}
+
+/// Logs the true plume center.
+///
+/// # Errors
+///
+/// [`RecordError::Log`] if the recording rejects the log call.
+fn log_plume_center(
+    rec: &rerun::RecordingStream,
+    tick: &Tick,
+    cell: f32,
+) -> Result<(), RecordError> {
+    logged(
+        rec.log(
+            "ocean/plume_center",
+            &rerun::Points2D::new([view_xy(to_view(tick.plume_center, cell))])
+                .with_radii([2.5])
+                .with_colors([rerun::Color::from_rgb(255, 60, 60)]),
+        ),
+    )
+}
+
+/// Logs vehicle positions, labels, and trails.
+///
+/// # Errors
+///
+/// [`RecordError::Log`] if the recording rejects a log call.
+fn log_bodies(
+    rec: &rerun::RecordingStream,
+    tick: &Tick,
+    trails: &mut [VecDeque<Vec2>],
+    cell: f32,
+) -> Result<(), RecordError> {
+    let mut positions = Vec::new();
+    let mut colors = Vec::new();
+    let mut labels = Vec::new();
+    let mut strips = Vec::new();
+    for (i, v) in tick.vehicles.iter().enumerate() {
+        let p = to_view(v.position, cell);
+        if let Some(trail) = trails.get_mut(i) {
+            if trail.len() == TRAIL_LEN {
+                let _: Option<Vec2> = trail.pop_front();
+            }
+            trail.push_back(p);
+            strips.push(trail.iter().copied().map(view_xy).collect::<Vec<_>>());
+        }
+        positions.push(view_xy(p));
+        colors.push(mode_color(v.mode));
+        labels.push(format!("v{i}"));
+    }
+    logged(
+        rec.log(
+            "ocean/trails",
+            &rerun::LineStrips2D::new(strips)
+                .with_radii([0.3])
+                .with_colors(colors.iter().copied()),
+        ),
+    )?;
+    logged(
+        rec.log(
+            "ocean/vehicles",
+            &rerun::Points2D::new(positions)
+                .with_radii([1.5])
+                .with_colors(colors)
+                .with_labels(labels),
+        ),
+    )
+}
+
+/// Logs each vehicle's estimate of the plume center.
+///
+/// # Errors
+///
+/// [`RecordError::Log`] if the recording rejects the log call.
+fn log_estimates(rec: &rerun::RecordingStream, tick: &Tick, cell: f32) -> Result<(), RecordError> {
+    let estimates: Vec<[f32; 2]> = tick
+        .vehicles
+        .iter()
+        .filter_map(|v| v.estimate.map(|p| to_view(p, cell)))
+        .map(view_xy)
+        .collect();
+    logged(
+        rec.log(
+            "ocean/estimates",
+            &rerun::Points2D::new(estimates)
+                .with_radii([2.0])
+                .with_colors([rerun::Color::from_rgb(255, 210, 60)]),
+        ),
+    )
+}
+
+/// Logs where each vehicle thinks its peers are, faded by status age.
+///
+/// # Errors
+///
+/// [`RecordError::Log`] if the recording rejects the log call.
+fn log_beliefs(rec: &rerun::RecordingStream, tick: &Tick, cell: f32) -> Result<(), RecordError> {
+    let mut belief_at = Vec::new();
+    let mut belief_color = Vec::new();
+    for v in &tick.vehicles {
+        push_beliefs(v, cell, &mut belief_at, &mut belief_color);
+    }
+    logged(
+        rec.log(
+            "ocean/beliefs",
+            &rerun::Points2D::new(belief_at)
+                .with_radii([1.0])
+                .with_colors(belief_color),
+        ),
+    )
+}
+
+/// Appends one vehicle's peer beliefs.
+fn push_beliefs(
+    vehicle: &VehicleSample,
+    cell: f32,
+    at: &mut Vec<[f32; 2]>,
+    color: &mut Vec<rerun::Color>,
+) {
+    for belief in &vehicle.beliefs {
+        let Some(p) = belief.position else { continue };
+        at.push(view_xy(to_view(p, cell)));
+        color.push(rerun::Color::from_unmultiplied_rgba(
+            230,
+            230,
+            235,
+            fade(belief.age_s),
+        ));
+    }
+}
+
+/// Logs picture error, status age, and how many vehicles are tracking.
+///
+/// # Errors
+///
+/// [`RecordError::Log`] if the recording rejects a log call.
+fn log_metrics(rec: &rerun::RecordingStream, tick: &Tick) -> Result<(), RecordError> {
+    let tracking = tick
+        .vehicles
+        .iter()
+        .filter(|v| v.mode == Mode::Tracking)
+        .count();
+    rec.log(
+        "metrics/tracking_count",
+        &rerun::Scalars::single(f64::from(u32::try_from(tracking).unwrap_or(u32::MAX))),
+    )
+    .map_err(|err| RecordError::Log(err.to_string()))?;
+    for (i, v) in tick.vehicles.iter().enumerate() {
+        rec.log(
+            format!("metrics/picture_error/v{i}"),
+            &rerun::Scalars::single(f64::from(v.error_m)),
+        )
+        .map_err(|err| RecordError::Log(err.to_string()))?;
+        rec.log(
+            format!("metrics/status_age/v{i}"),
+            &rerun::Scalars::single(f64::from(v.mean_status_age_s())),
+        )
+        .map_err(|err| RecordError::Log(err.to_string()))?;
+    }
+    Ok(())
+}
+
+/// One arrow per in-range reception, at the moment it arrives.
+///
+/// # Errors
+///
+/// [`RecordError::Log`] if the recording rejects a log call.
+fn log_links(rec: &rerun::RecordingStream, run: &Run, cell: f32) -> Result<(), RecordError> {
+    let mut groups: BTreeMap<u64, Vec<Arrow>> = BTreeMap::new();
+    for t in &run.transmissions {
+        if t.outcome == Outcome::OutOfRange {
+            continue;
+        }
+        let Some(tick) = sample_at(&run.ticks, t.sent_ms) else {
+            continue;
+        };
+        let Some(from) = tick.vehicles.get(usize::from(t.from)) else {
+            continue;
+        };
+        let Some(to) = tick.vehicles.get(usize::from(t.to)) else {
+            continue;
+        };
+        let origin = to_view(from.position, cell);
+        let dest = to_view(to.position, cell);
+        groups
+            .entry(t.arrival_ms)
+            .or_default()
+            .push((t.outcome, origin, dest));
+    }
+    for (time, links) in groups {
+        rec.set_time("sim_time", sim_time(time));
+        let origins: Vec<[f32; 2]> = links.iter().map(|(_, a, _)| view_xy(*a)).collect();
+        let vectors: Vec<[f32; 2]> = links
+            .iter()
+            .map(|(_, a, b)| view_xy(Vec2::new(b.x - a.x, b.y - a.y)))
+            .collect();
+        let colors: Vec<rerun::Color> = links.iter().map(|(o, _, _)| link_color(*o)).collect();
+        logged(
+            rec.log(
+                "ocean/links",
+                &rerun::Arrows2D::from_vectors(vectors)
+                    .with_origins(origins)
+                    .with_colors(colors)
+                    .with_radii([0.5]),
+            ),
+        )?;
+    }
+    Ok(())
+}
+
+/// One when a vehicle is transmitting, zero once the frame has left the transducer.
+///
+/// # Errors
+///
+/// [`RecordError::Log`] if the recording rejects a log call.
+fn log_occupancy(rec: &rerun::RecordingStream, run: &Run) -> Result<(), RecordError> {
+    let mut seen = BTreeSet::new();
+    for t in &run.transmissions {
+        if !seen.insert((t.sent_ms, t.from)) {
+            continue;
+        }
+        rec.set_time("sim_time", sim_time(t.sent_ms));
+        logged(rec.log("metrics/channel_busy", &rerun::Scalars::single(1.0_f64)))?;
+        let done = t
+            .sent_ms
+            .saturating_add(u64::from(t.bytes).saturating_mul(MS_PER_BYTE));
+        rec.set_time("sim_time", sim_time(done));
+        logged(rec.log("metrics/channel_busy", &rerun::Scalars::single(0.0_f64)))?;
+    }
+    Ok(())
+}
+
+/// The latest sample at or before `time_ms`.
+fn sample_at(ticks: &[Tick], time_ms: u64) -> Option<&Tick> {
+    let i = ticks.partition_point(|t| t.time_ms <= time_ms);
+    i.checked_sub(1).and_then(|i| ticks.get(i))
+}
+
+/// Sim milliseconds to a timeline duration.
+fn sim_time(ms: u64) -> core::time::Duration {
+    let secs = ms.div_euclid(1_000);
+    let sub = u32::try_from(ms.rem_euclid(1_000).saturating_mul(1_000_000)).unwrap_or(0);
+    core::time::Duration::new(secs, sub)
+}
+
+/// World meters to plume-image pixel coordinates.
+fn to_view(p: Vec2, cell: f32) -> Vec2 {
+    Vec2::new(p.x / cell, p.y / cell)
+}
+
+/// A view-space point as the pair Rerun wants.
+const fn view_xy(p: Vec2) -> [f32; 2] {
+    [p.x, p.y]
+}
+
+/// Opacity of a belief from its age. Fresh is opaque; an hour is a ghost.
+#[expect(
+    clippy::as_conversions,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the value is clamped to [1, 255] before the cast"
+)]
+fn fade(age_s: u32) -> u8 {
+    #[expect(
+        clippy::as_conversions,
+        clippy::cast_precision_loss,
+        reason = "status ages stay far below 2^24 seconds, where f32 is exact"
+    )]
+    let age = age_s as f32;
+    let x = libm::expf(-age / MEMORY_S);
+    (x.clamp(1.0 / 255.0, 1.0) * 255.0).round() as u8
+}
+
+/// Delivered frames are blue, losses red, checksum failures amber.
+fn link_color(outcome: Outcome) -> rerun::Color {
+    match outcome {
+        Outcome::Delivered => rerun::Color::from_rgb(80, 160, 255),
+        Outcome::Lost => rerun::Color::from_rgb(255, 60, 60),
+        Outcome::Corrupt => rerun::Color::from_rgb(255, 170, 40),
+        Outcome::OutOfRange => rerun::Color::from_rgb(80, 80, 90),
+    }
+}
+
+/// Green is tracking, white is searching, blue is converging, gray is surveying.
+fn mode_color(mode: Mode) -> rerun::Color {
+    match mode {
+        Mode::Tracking => rerun::Color::from_rgb(80, 255, 120),
+        Mode::Searching => rerun::Color::from_rgb(230, 230, 230),
+        Mode::Converging => rerun::Color::from_rgb(120, 180, 255),
+        Mode::Surveying => rerun::Color::from_rgb(160, 160, 170),
+    }
+}
+
+/// Rasterizes the plume at this tick onto a `GRID` by `GRID` image.
+fn plume_image(tick: &Tick, cell: f32) -> rerun::Image {
+    let side = usize::from(GRID);
+    let mut rgb = Vec::with_capacity(side.saturating_mul(side).saturating_mul(3));
+    for row in 0..GRID {
+        for col in 0..GRID {
+            let p = Vec2::new((f32::from(col) + 0.5) * cell, (f32::from(row) + 0.5) * cell);
+            rgb.extend(shade(concentration(tick.plume_center, tick.plume_sigma, p)));
+        }
+    }
+    rerun::Image::from_rgb24(rgb, [u32::from(GRID); 2])
+}
+
+/// Plume concentration in `[0, 1]` for a Gaussian centered on `center`.
+fn concentration(center: Vec2, sigma: f32, p: Vec2) -> f32 {
+    let d = p - center;
+    let s2 = sigma * sigma;
+    if s2 <= 0.0 {
+        return 0.0;
+    }
+    #[expect(
+        clippy::suboptimal_flops,
+        reason = "fused multiply-add would change rounding and the recorded pixels"
+    )]
+    let r2 = d.x * d.x + d.y * d.y;
+    libm::expf(-r2 / (2.0 * s2))
+}
+
+/// Maps a concentration in `[0, 1]` to an RGB pixel.
+#[expect(
+    clippy::as_conversions,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "float-to-u8 casts saturate; every channel lies in [20, 255] for c in [0, 1]"
+)]
+#[expect(
+    clippy::suboptimal_flops,
+    reason = "fused multiply-add would change rounding and the recorded pixels"
+)]
+fn shade(c: f32) -> [u8; 3] {
+    [
+        (20.0 + 235.0 * c) as u8,
+        (40.0 + 180.0 * c) as u8,
+        (90.0 - 60.0 * c) as u8,
+    ]
+}
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_panics_doc,
+    reason = "tests panic on failure by design"
+)]
+mod tests {
+    use super::{GRID, fade, record, shade};
+    use crate::run::{Config, run};
+    use shoal_protocol::Strategy;
+
+    #[test]
+    fn shade_endpoints() {
+        assert_eq!(shade(0.0), [20, 40, 90], "background color");
+        assert_eq!(shade(1.0), [255, 220, 30], "peak color");
+    }
+
+    #[test]
+    fn image_spans_the_reference_domain() {
+        let cell = 10_000.0 / f32::from(GRID);
+        assert!(
+            f32::from(GRID).mul_add(cell, -10_000.0).abs() <= f32::EPSILON,
+            "GRID cells cover 10 km"
+        );
+    }
+
+    #[test]
+    fn fresh_beliefs_are_opaque_and_old_ones_fade() {
+        assert_eq!(fade(0), 255, "just heard");
+        assert!(fade(3_600) < 40, "an hour-old position is a ghost");
+    }
+
+    #[test]
+    fn recording_a_short_run_writes_a_file() {
+        let dir = std::env::var_os("CARGO_TARGET_TMPDIR")
+            .map_or_else(std::env::temp_dir, std::path::PathBuf::from);
+        let path = dir.join(format!("shoal-record-{}.rrd", std::process::id()));
+        let run = run(&Config {
+            duration_s: 60,
+            vehicles: 4,
+            trackers: 1,
+            ..Config::new(1, Strategy::ValuePerByte, 0.3)
+        });
+        record(&run, &path).expect("records");
+        let len = std::fs::metadata(&path).expect("written").len();
+        drop(std::fs::remove_file(&path));
+        assert!(len > 0, "recording is not empty");
+    }
+}

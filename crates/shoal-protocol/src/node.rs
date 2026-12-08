@@ -14,6 +14,9 @@ use crate::strategy::Strategy;
 /// The plume drifts a few hundred meters in this time, so older detections
 /// point to where it was, not where it is.
 pub const MEMORY_S: f32 = 1_800.0;
+/// Observations older than this are ignored by the estimate and by the
+/// strategies that weigh them; their weight has fallen below 0.3 %.
+pub const HORIZON_S: u32 = 3 * 3_600;
 /// Below this total weight a picture has no estimate.
 const MIN_WEIGHT: f32 = 1e-6;
 
@@ -40,12 +43,18 @@ pub struct Node {
     expected: u32,
     /// Valid frames this vehicle actually heard.
     heard: u32,
+    /// Running sums behind [`Node::estimate`]: weight, and weight times
+    /// east and north meters. See [`Node::estimate`] for the trick.
+    sums: [f64; 3],
+    /// Quantization for the sums.
+    grid: Grid,
 }
 
 impl Node {
-    /// A node with an empty picture. Fleets are capped at 32 vehicles.
+    /// A node with an empty picture, in a domain quantized by `grid`.
+    /// Fleets are capped at 32 vehicles.
     #[must_use]
-    pub fn new(id: VehicleId, fleet: u8, strategy: Strategy) -> Self {
+    pub fn new(id: VehicleId, fleet: u8, strategy: Strategy, grid: Grid) -> Self {
         Self {
             id,
             fleet: fleet.min(32),
@@ -56,6 +65,8 @@ impl Node {
             holders: BTreeMap::new(),
             expected: 0,
             heard: 0,
+            sums: [0.0; 3],
+            grid,
         }
     }
 
@@ -77,7 +88,7 @@ impl Node {
             origin: self.id,
             stamp,
         };
-        let _new = self.picture.insert_obs(key, obs);
+        let _new = self.insert(key, obs);
         self.mark(key, self.id);
     }
 
@@ -95,7 +106,10 @@ impl Node {
     /// starts at one half. Out-of-range peers count as misses.
     #[must_use]
     pub fn delivery_rate(&self) -> f32 {
-        ratio(self.heard.saturating_add(1), self.expected.saturating_add(2))
+        ratio(
+            self.heard.saturating_add(1),
+            self.expected.saturating_add(2),
+        )
     }
 
     /// Builds this vehicle's frame for the slot at `now`.
@@ -130,7 +144,7 @@ impl Node {
         let _accepted = self.picture.update_status(frame.sender, frame.status);
         let mut new = 0_usize;
         for (key, obs) in frame.obs {
-            if self.picture.insert_obs(key, obs) {
+            if self.insert(key, obs) {
                 new = new.saturating_add(1);
             }
             self.mark(key, frame.sender);
@@ -141,16 +155,36 @@ impl Node {
 
     /// This vehicle's estimate of the plume center, meters: the centroid of
     /// every held detection, weighted by concentration and recency.
+    ///
+    /// The recency factor `exp(-(now - t) / MEMORY_S)` splits into
+    /// `exp(-now / MEMORY_S) * exp(t / MEMORY_S)`, and the first part
+    /// cancels in the centroid. So each detection adds a fixed weight once,
+    /// when it arrives, and the estimate costs O(1) instead of O(picture).
     #[must_use]
-    pub fn estimate(&self, grid: Grid, now: Stamp) -> Option<(f32, f32)> {
-        let (mut total, mut x, mut y) = (0.0_f32, 0.0_f32, 0.0_f32);
-        for (key, obs) in self.picture.observations() {
-            let w = weight(*key, *obs, now);
-            total += w;
-            x = w.mul_add(grid.meters(obs.x), x);
-            y = w.mul_add(grid.meters(obs.y), y);
+    pub fn estimate(&self, now: Stamp) -> Option<(f32, f32)> {
+        let [w, x, y] = self.sums;
+        let total = w * libm::exp(-f64::from(now.secs()) / f64::from(MEMORY_S));
+        #[expect(
+            clippy::as_conversions,
+            clippy::cast_possible_truncation,
+            reason = "meters within the domain fit f32 comfortably"
+        )]
+        (total > f64::from(MIN_WEIGHT)).then(|| ((x / w) as f32, (y / w) as f32))
+    }
+
+    /// Adds an observation to the picture and, if it is new, to the
+    /// estimate sums. Returns whether it was new.
+    fn insert(&mut self, key: ObsKey, obs: Obs) -> bool {
+        let new = self.picture.insert_obs(key, obs);
+        if new {
+            let w = f64::from(concentration(obs.level))
+                * libm::exp(f64::from(key.stamp.secs()) / f64::from(MEMORY_S));
+            let [sw, sx, sy] = &mut self.sums;
+            *sw += w;
+            *sx = w.mul_add(f64::from(self.grid.meters(obs.x)), *sx);
+            *sy = w.mul_add(f64::from(self.grid.meters(obs.y)), *sy);
         }
-        (total > MIN_WEIGHT).then(|| (x / total, y / total))
+        new
     }
 
     /// Seconds since this vehicle last heard where `peer` was, or since the
@@ -181,19 +215,31 @@ impl Node {
                     .collect()
             }
             Strategy::FreshestFirst => {
-                let mut keys: Vec<ObsKey> = obs.keys().copied().collect();
+                let mut keys: Vec<ObsKey> = (0..self.fleet)
+                    .flat_map(|origin| {
+                        let first = ObsKey {
+                            origin,
+                            stamp: Stamp(0),
+                        };
+                        let last = ObsKey {
+                            origin,
+                            stamp: Stamp(u16::MAX),
+                        };
+                        obs.range(first..=last).rev().take(MAX_OBS).map(|(k, _)| *k)
+                    })
+                    .collect();
                 keys.sort_unstable_by_key(|k| (Reverse(k.stamp), *k));
                 keys.truncate(MAX_OBS);
                 keys
             }
             Strategy::ValuePerByte => {
-                let mut scored: Vec<(f32, ObsKey)> = obs
-                    .iter()
+                let scored: Vec<(f32, ObsKey)> = self
+                    .picture
+                    .recent(self.fleet, horizon(now))
                     .map(|(&k, &o)| (self.value(k, o, now), k))
                     .filter(|&(v, _)| v > 0.0)
                     .collect();
-                scored.sort_unstable_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
-                scored.into_iter().take(MAX_OBS).map(|(_, k)| k).collect()
+                pick_diverse(scored)
             }
         };
         if let Some(&last) = keys.last() {
@@ -220,6 +266,38 @@ impl Node {
             .sum();
         weight(key, obs, now) * missing
     }
+}
+
+/// How much a second observation from the same origin in one frame is
+/// worth, relative to the first: it mostly repeats where that vehicle is.
+const SAME_ORIGIN_DISCOUNT: f32 = 0.25;
+
+/// Greedily picks up to [`MAX_OBS`] of the highest-value keys, discounting
+/// each remaining key from an origin already picked. Ties go to the lower
+/// key, so the choice is deterministic.
+fn pick_diverse(mut scored: Vec<(f32, ObsKey)>) -> Vec<ObsKey> {
+    let mut picked = Vec::with_capacity(MAX_OBS);
+    while picked.len() < MAX_OBS {
+        let best = scored
+            .iter()
+            .enumerate()
+            .max_by(|(_, a), (_, b)| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)))
+            .map(|(i, &(_, k))| (i, k));
+        let Some((i, key)) = best else { break };
+        let _taken = scored.swap_remove(i);
+        for (v, k) in &mut scored {
+            if k.origin == key.origin {
+                *v *= SAME_ORIGIN_DISCOUNT;
+            }
+        }
+        picked.push(key);
+    }
+    picked
+}
+
+/// The oldest stamp still inside [`HORIZON_S`] at `now`.
+fn horizon(now: Stamp) -> Stamp {
+    Stamp::from_secs(now.secs().saturating_sub(HORIZON_S))
 }
 
 /// An observation's weight in the plume estimate at `now`.
@@ -254,15 +332,26 @@ mod tests {
 
     /// A node holding `n` of its own detections, one per minute.
     fn node(strategy: Strategy, n: u16) -> Node {
-        let mut node = Node::new(0, 4, strategy);
+        let mut node = Node::new(0, 4, strategy, GRID);
         for i in 0..n {
-            node.observe(Stamp(i.saturating_mul(6)), Obs { x: 10, y: 20, level: 10 });
+            node.observe(
+                Stamp(i.saturating_mul(6)),
+                Obs {
+                    x: 10,
+                    y: 20,
+                    level: 10,
+                },
+            );
         }
         node
     }
 
     fn sent(node: &mut Node, now: Stamp) -> Vec<u16> {
-        node.compose(now).obs.iter().map(|(k, _)| k.stamp.0).collect()
+        node.compose(now)
+            .obs
+            .iter()
+            .map(|(k, _)| k.stamp.0)
+            .collect()
     }
 
     #[test]
@@ -291,14 +380,19 @@ mod tests {
     #[test]
     fn value_per_byte_skips_what_every_peer_holds() {
         let mut a = node(Strategy::ValuePerByte, 1);
-        let mut peers: Vec<Node> = (1..4).map(|id| Node::new(id, 4, Strategy::ValuePerByte)).collect();
+        let mut peers: Vec<Node> = (1..4)
+            .map(|id| Node::new(id, 4, Strategy::ValuePerByte, GRID))
+            .collect();
         let bytes = a.compose(Stamp(6)).encode().expect("fits");
         for p in &mut peers {
             assert_eq!(p.receive(&bytes), Ok(1), "one new observation");
             let echo = p.compose(Stamp(6)).encode().expect("fits");
             assert!(a.receive(&echo).is_ok(), "echo decodes");
         }
-        assert!(a.compose(Stamp(6)).obs.is_empty(), "nothing left worth sending");
+        assert!(
+            a.compose(Stamp(6)).obs.is_empty(),
+            "nothing left worth sending"
+        );
     }
 
     #[test]
@@ -311,10 +405,10 @@ mod tests {
 
     #[test]
     fn estimate_needs_a_detection_and_finds_it() {
-        let empty = Node::new(0, 4, Strategy::RoundRobin);
-        assert_eq!(empty.estimate(GRID, Stamp(0)), None, "no data, no estimate");
+        let empty = Node::new(0, 4, Strategy::RoundRobin, GRID);
+        assert_eq!(empty.estimate(Stamp(0)), None, "no data, no estimate");
         let n = node(Strategy::RoundRobin, 3);
-        let (x, y) = n.estimate(GRID, Stamp(20)).expect("has detections");
+        let (x, y) = n.estimate(Stamp(20)).expect("has detections");
         assert!((x - GRID.meters(10)).abs() < 1.0, "x at the detections");
         assert!((y - GRID.meters(20)).abs() < 1.0, "y at the detections");
     }
@@ -322,7 +416,7 @@ mod tests {
     #[test]
     fn receive_rejects_corruption_without_side_effects() {
         let mut a = node(Strategy::RoundRobin, 2);
-        let mut b = Node::new(1, 4, Strategy::RoundRobin);
+        let mut b = Node::new(1, 4, Strategy::RoundRobin, GRID);
         let mut bytes = a.compose(Stamp(12)).encode().expect("fits");
         if let Some(byte) = bytes.get_mut(3) {
             *byte ^= 0x10;
@@ -334,13 +428,23 @@ mod tests {
 
     #[test]
     fn status_age_tracks_the_newest_position() {
-        let mut a = Node::new(0, 2, Strategy::RoundRobin);
-        a.locate(Status { stamp: Stamp(30), x: 1, y: 1 });
-        let mut b = Node::new(1, 2, Strategy::RoundRobin);
+        let mut a = Node::new(0, 2, Strategy::RoundRobin, GRID);
+        a.locate(Status {
+            stamp: Stamp(30),
+            x: 1,
+            y: 1,
+        });
+        let mut b = Node::new(1, 2, Strategy::RoundRobin, GRID);
         let bytes = a.compose(Stamp(30)).encode().expect("fits");
         assert_eq!(b.receive(&bytes), Ok(0), "status only");
         assert_eq!(b.status_age(0, Stamp(36)), 60, "heard a minute ago");
-        let key = ObsKey { origin: 0, stamp: Stamp(0) };
-        assert!(b.picture().observations().get(&key).is_none(), "no observations");
+        let key = ObsKey {
+            origin: 0,
+            stamp: Stamp(0),
+        };
+        assert!(
+            b.picture().observations().get(&key).is_none(),
+            "no observations"
+        );
     }
 }

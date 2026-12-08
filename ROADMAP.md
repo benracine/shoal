@@ -19,14 +19,14 @@ once the repo is public.
 - [ ] **Crates:** split `swarm-core` into `shoal-environment` and
   `shoal-vehicle`, rename `swarm-sim` to `shoal-sim` (and `swarm.rrd` to
   `shoal.rrd`); move fleet stepping into the sim; 12 vehicles
-- [ ] **Event sim:** seeded discrete-event core with integer sim time;
+- [x] **Event sim:** seeded discrete-event core with integer sim time;
   determinism test (same seed, same event-log hash)
-- [ ] **Channel:** round-robin slots, 32-byte frames, loss, range; Rerun
+- [x] **Channel:** round-robin slots, 32-byte frames, loss, range; Rerun
   shows each transmission as an arrow, drops in red, and channel occupancy
-- [ ] **Shared picture:** observation map and status registers; each
+- [x] **Shared picture:** observation map and status registers; each
   vehicle estimates the plume from its own copy; picture error and status
   age charts; stale beliefs faded
-- [ ] **Strategies:** round-robin, freshest-first, and value per byte
+- [x] **Strategies:** round-robin, freshest-first, and value per byte
 - [ ] **Result:** seed sweep in CI writes Parquet; DataFusion produces
   picture error and bytes vs. loss rate per strategy; chart in the README
 - [ ] **Decision records:** fill in the three ADRs

@@ -13,7 +13,7 @@ mod quant;
 mod strategy;
 
 pub use codec::{Frame, FrameError, MAX_FRAME_BYTES, MAX_OBS, crc16};
-pub use node::{MEMORY_S, Node};
+pub use node::{HORIZON_S, MEMORY_S, Node};
 pub use picture::{Obs, ObsKey, Picture, Stamp, Status, VehicleId};
 pub use quant::{Grid, concentration, level};
 pub use strategy::Strategy;

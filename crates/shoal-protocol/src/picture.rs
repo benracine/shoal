@@ -47,7 +47,7 @@ pub struct ObsKey {
 }
 
 /// One plume detection, quantized exactly as it travels on the wire.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Obs {
     /// East grid cell; see [`crate::Grid`].
     pub x: u8,
@@ -125,6 +125,22 @@ impl Picture {
     #[must_use]
     pub const fn observations(&self) -> &BTreeMap<ObsKey, Obs> {
         &self.obs
+    }
+
+    /// Observations from origins `0..origins` taken at or after `since`,
+    /// grouped by origin, oldest first within each.
+    pub fn recent(&self, origins: u8, since: Stamp) -> impl Iterator<Item = (&ObsKey, &Obs)> {
+        (0..origins).flat_map(move |origin| {
+            let from = ObsKey {
+                origin,
+                stamp: since,
+            };
+            let to = ObsKey {
+                origin,
+                stamp: Stamp(u16::MAX),
+            };
+            self.obs.range(from..=to)
+        })
     }
 
     /// The newest status held for vehicle `id`.
@@ -215,6 +231,23 @@ mod tests {
             prop_assert!(!p.update_status(3, stale), "a status at or before the held one is rejected");
             prop_assert_eq!(p.status(3), Some(newest));
         }
+    }
+
+    #[test]
+    fn recent_skips_old_and_unlisted_origins() {
+        let mut p = Picture::default();
+        for (origin, t) in [(0, 1), (0, 9), (1, 5), (2, 9)] {
+            let key = ObsKey {
+                origin,
+                stamp: Stamp(t),
+            };
+            let _new = p.insert_obs(key, Obs::default());
+        }
+        let got: Vec<(u8, u16)> = p
+            .recent(2, Stamp(5))
+            .map(|(k, _)| (k.origin, k.stamp.0))
+            .collect();
+        assert_eq!(got, [(0, 9), (1, 5)], "origins 0 and 1, stamps 5 and up");
     }
 
     #[test]

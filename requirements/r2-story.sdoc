@@ -17,7 +17,7 @@ SOURCE: Mission; robotics practice of debugging fleets by replaying multimodal l
 [REQUIREMENT]
 UID: R2.1
 LEVEL: L2
-STATUS: Proposed
+STATUS: Implemented
 TITLE: Message outcomes recorded
 STATEMENT: When the simulator delivers or drops a message, the simulator shall record one event at that message's sim time carrying the sender, receiver, link type, size in bytes, and outcome.
 RATIONALE: Messages are the protagonists. Without per-message events, dropouts and their effects are invisible in replay.
@@ -30,7 +30,7 @@ RELATIONS:
 [REQUIREMENT]
 UID: R2.2
 LEVEL: L2
-STATUS: Proposed
+STATUS: Implemented
 TITLE: Staleness recorded
 STATEMENT: At each sim step, the simulator shall record, for each vehicle, the sim time in seconds since that vehicle last received each other vehicle's status.
 RATIONALE: Staleness is how divergence shows up before it causes a bad decision; it is the chart that explains the map.

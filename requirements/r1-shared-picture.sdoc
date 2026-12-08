@@ -17,7 +17,7 @@ SOURCE: Mission; uncrewed fleets sharing state over contested, lossy, low-bandwi
 [REQUIREMENT]
 UID: R1.1
 LEVEL: L2
-STATUS: Proposed
+STATUS: Implemented
 TITLE: Order-independent merge
 STATEMENT: When two vehicles have each received the other's latest shared state, in any order and any number of times, the two vehicles shall hold identical shared state.
 RATIONALE: Lossy links with retries deliver messages late, twice, or out of order, so correctness cannot depend on delivery order or exactly-once delivery.
@@ -29,7 +29,7 @@ RELATIONS:
 [REQUIREMENT]
 UID: R1.1.1
 LEVEL: L3
-STATUS: Proposed
+STATUS: Implemented
 TITLE: Observation merge laws
 STATEMENT: The observation map merge shall be commutative, associative, and idempotent.
 RATIONALE: These three laws are sufficient for R1.1 on a grow-only set; they are checkable by property tests and, on integer keys, by Kani.
@@ -42,7 +42,7 @@ RELATIONS:
 [REQUIREMENT]
 UID: R1.1.2
 LEVEL: L3
-STATUS: Proposed
+STATUS: Implemented
 TITLE: Stale status rejected
 STATEMENT: If a vehicle receives a status for another vehicle with a timestamp at or before the timestamp it holds for that vehicle, then the vehicle shall keep the held status.
 RATIONALE: Hazard: a delayed message overwrites newer status, and the fleet acts on a position that is hours old.
@@ -68,7 +68,7 @@ RELATIONS:
 [REQUIREMENT]
 UID: R1.3
 LEVEL: L2
-STATUS: Proposed
+STATUS: Implemented
 TITLE: Sync fits one acoustic frame
 STATEMENT: When a vehicle sends a sync message over the acoustic channel, the vehicle shall encode the message in at most 32 bytes.
 RATIONALE: Acoustic modems carry 32 to 256 byte frames; the project targets the low end at 80 bps. A message that fragments multiplies its chance of loss.
@@ -81,7 +81,7 @@ RELATIONS:
 [REQUIREMENT]
 UID: R1.4
 LEVEL: L2
-STATUS: Proposed
+STATUS: Implemented
 TITLE: Corrupt frames discarded
 STATEMENT: If a received frame fails its integrity check, then the receiving vehicle shall discard the frame and record it as dropped.
 RATIONALE: Hazard: a bit error decodes into a false observation that then propagates fleet-wide and never leaves a grow-only map.

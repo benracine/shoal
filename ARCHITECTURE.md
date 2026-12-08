@@ -13,19 +13,28 @@ strategy against ground truth and records everything to Rerun.
 
 ### Today
 
-A fixed-step loop: no channel and no shared state yet. Each vehicle
-senses the true plume directly.
+One seeded run. Vehicles sense where they are, keep their own picture,
+and steer by their own estimate. The channel is round-robin 10 s slots.
+The recording is built from the event log, not from live state.
 
 ```mermaid
 flowchart LR
-    main["swarm-sim main loop<br/>60 s steps, 12 h"]
+    run["shoal-sim run<br/>integer time, one seed"]
     env["Environment<br/>eddy current, plume"]
-    veh["Vehicles<br/>search, climb gradient"]
-    main -->|step| env
-    main -->|step| veh
+    veh["Vehicles<br/>survey, or track their estimate"]
+    node["Protocol node<br/>picture, strategy, CRC"]
+    chan["Channel<br/>10 s slots, loss, range"]
+    log[("Event log")]
+    rr["Rerun blueprint"]
+    run --> env
+    run --> veh
+    run --> node
     env -->|current, concentration| veh
-    main -->|log each step| rr["Rerun stream<br/>+ blueprint"]
-    rr --> rrd[("swarm.rrd")]
+    node -->|32-byte frame| chan
+    chan -->|deliver, lose, or reject| node
+    run --> log
+    log --> rr
+    rr --> rrd[("shoal.rrd")]
 ```
 
 ### Target
@@ -120,13 +129,15 @@ sequenceDiagram
 
 ## Code map
 
-- **`swarm-core`:** the pure model today: `Vec2`, eddy current, plume,
-  vehicles. Splitting into `swarm-environment` and `swarm-vehicle`.
-- **`swarm-sim`:** runs a scenario and writes the Rerun recording with its
-  blueprint.
+- **`shoal-environment`:** `Vec2`, the eddy, and the plume.
+- **`shoal-vehicle`:** motion, sensing, and steering. Depends on the
+  environment, never the reverse.
+- **`shoal-protocol`:** the shared picture, the frame codec, and the three
+  sending strategies. Sans-IO.
+- **`shoal-sim`:** the discrete-event driver, the channel, and the only
+  crate that writes Rerun.
 
-Planned: a channel crate, a shared-state crate, a strategies crate, and a
-results binary that writes Parquet.
+Planned: a results binary that writes Parquet for the seed sweep.
 
 ## Stack
 

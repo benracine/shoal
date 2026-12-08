@@ -17,7 +17,7 @@ SOURCE: Mission; deterministic simulation testing of distributed systems; aerosp
 [REQUIREMENT]
 UID: R3.1
 LEVEL: L2
-STATUS: Proposed
+STATUS: Implemented
 TITLE: Deterministic runs
 STATEMENT: Given the same seed and configuration, the simulator shall produce an identical event-log hash on each run, on macOS and on Linux.
 RATIONALE: Determinism is what makes a failing seed a bug report instead of a ghost. Cross-platform covers the developer laptop and the CI runner.

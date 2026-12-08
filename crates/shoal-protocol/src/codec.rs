@@ -153,7 +153,14 @@ mod tests {
                         origin: i,
                         stamp: Stamp(u16::from(i).saturating_mul(6)),
                     };
-                    (key, Obs { x: i, y: 255, level: 200 })
+                    (
+                        key,
+                        Obs {
+                            x: i,
+                            y: 255,
+                            level: 200,
+                        },
+                    )
                 })
                 .collect(),
         }
@@ -168,7 +175,11 @@ mod tests {
     #[test]
     fn a_full_frame_fits_the_modem() {
         let bytes = frame(4).encode().expect("four observations fit");
-        assert_eq!(bytes.len(), MAX_FRAME_BYTES, "a full frame is exactly 32 bytes");
+        assert_eq!(
+            bytes.len(),
+            MAX_FRAME_BYTES,
+            "a full frame is exactly 32 bytes"
+        );
         assert_eq!(
             frame(5).encode(),
             Err(FrameError::TooManyObs),

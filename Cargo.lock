@@ -4006,6 +4006,7 @@ dependencies = [
  "libm",
  "rerun",
  "shoal-environment",
+ "shoal-protocol",
  "shoal-vehicle",
 ]
 
@@ -4013,7 +4014,6 @@ dependencies = [
 name = "shoal-vehicle"
 version = "0.1.0"
 dependencies = [
- "libm",
  "shoal-environment",
 ]
 

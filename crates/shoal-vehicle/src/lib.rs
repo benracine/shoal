@@ -1,13 +1,27 @@
-//! Underwater glider model. A vehicle searches until it detects the plume,
-//! then climbs the concentration gradient, all while being carried by the
-//! current. While searching it heads for its own estimate of the plume, if
-//! it has one; that estimate is only as good as what its peers told it.
+//! Underwater glider model, carried by the current while it flies.
+//!
+//! Most of a fleet surveys: each surveyor holds its heading, reflecting off
+//! the domain edges, and samples whatever water it crosses. A few trackers
+//! chase the plume: a tracker heads for its own estimate of the plume, if it
+//! has one, and climbs the concentration gradient once it detects it. A
+//! tracker's estimate is only as good as what its peers told it.
 
 use shoal_environment::{Environment, Vec2};
+
+/// A vehicle's job in the fleet.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role {
+    /// Holds its survey heading and samples whatever it crosses.
+    Surveyor,
+    /// Chases the plume.
+    Tracker,
+}
 
 /// Behavior a vehicle is currently following.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
+    /// A surveyor on its survey line.
+    Surveying,
     /// Plume not detected and no estimate: travel along the search heading.
     Searching,
     /// Plume not detected: head for this vehicle's estimate of the plume.
@@ -21,6 +35,8 @@ pub enum Mode {
 pub struct Vehicle {
     /// Stable identifier, unique within a fleet.
     pub id: u32,
+    /// Its job.
+    pub role: Role,
     /// Position in the domain, meters.
     pub position: Vec2,
     /// Through-water speed, m/s.
@@ -41,17 +57,26 @@ pub const DETECTION_THRESHOLD: f32 = 1e-3;
 pub const ARRIVAL_RADIUS: f32 = 300.0;
 
 impl Vehicle {
-    /// Creates a searching vehicle; `search_heading` is normalized.
+    /// Creates a searching tracker; `search_heading` is normalized.
     #[must_use]
     pub fn new(id: u32, position: Vec2, speed: f32, search_heading: Vec2) -> Self {
         Self {
             id,
+            role: Role::Tracker,
             position,
             speed,
             search_heading: search_heading.normalized(),
             reading: 0.0,
             mode: Mode::Searching,
         }
+    }
+
+    /// The same vehicle as a surveyor.
+    #[must_use]
+    pub const fn surveyor(mut self) -> Self {
+        self.role = Role::Surveyor;
+        self.mode = Mode::Surveying;
+        self
     }
 
     /// Central-difference concentration gradient (unscaled) at the vehicle.
@@ -73,11 +98,13 @@ impl Vehicle {
     /// estimate of the plume center.
     #[must_use]
     pub fn heading(&self, env: &Environment, goal: Option<Vec2>) -> Vec2 {
-        if self.mode == Mode::Tracking {
-            return self.gradient(env).normalized();
+        match self.mode {
+            Mode::Tracking => self.gradient(env).normalized(),
+            Mode::Surveying => self.search_heading,
+            Mode::Searching | Mode::Converging => self
+                .far_goal(goal)
+                .map_or(self.search_heading, |g| (g - self.position).normalized()),
         }
-        self.far_goal(goal)
-            .map_or(self.search_heading, |g| (g - self.position).normalized())
     }
 
     /// Moves the vehicle for `dt` seconds, keeps it inside the domain by
@@ -97,7 +124,9 @@ impl Vehicle {
 
         self.position = next;
         self.reading = env.concentration(next);
-        self.mode = if self.reading >= DETECTION_THRESHOLD {
+        self.mode = if self.role == Role::Surveyor {
+            Mode::Surveying
+        } else if self.reading >= DETECTION_THRESHOLD {
             Mode::Tracking
         } else if self.far_goal(goal).is_some() {
             Mode::Converging
@@ -163,10 +192,25 @@ mod tests {
         v.step(&env, 1.0, Some(goal));
         assert_eq!(v.mode, Mode::Converging, "a distant estimate pulls");
         let heading = v.heading(&env, Some(goal));
-        assert!(heading.y > 0.99, "heads north to the estimate, got {heading:?}");
+        assert!(
+            heading.y > 0.99,
+            "heads north to the estimate, got {heading:?}"
+        );
         let near = Some(v.position + Vec2::new(ARRIVAL_RADIUS * 0.5, 0.0));
         v.step(&env, 1.0, near);
         assert_eq!(v.mode, Mode::Searching, "searches once it arrives");
+    }
+
+    #[test]
+    fn surveyors_hold_their_line_through_the_plume() {
+        let env = Environment::new(SIZE);
+        let start = env.plume_center - Vec2::new(env.plume_sigma, 0.0);
+        let mut v = Vehicle::new(0, start, 0.3, Vec2::new(0.0, 1.0)).surveyor();
+        let goal = Some(Vec2::new(0.0, 0.0));
+        v.step(&env, 1.0, goal);
+        assert!(v.reading >= DETECTION_THRESHOLD, "it is in the plume");
+        assert_eq!(v.mode, Mode::Surveying, "but keeps surveying");
+        assert_eq!(v.heading(&env, goal), Vec2::new(0.0, 1.0), "on its line");
     }
 
     /// @relation(R4.1, scope=function)
