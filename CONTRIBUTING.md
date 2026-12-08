@@ -13,6 +13,7 @@ just sim      # run a scenario, write output/shoal.rrd
 just view     # open output/shoal.rrd in the Rerun web viewer
 just sweep    # seed sweep → output/sweep.csv + .parquet
 just chart    # aggregate sweep into docs/images/strategy-sweep.svg
+just route    # current-aware path demo across the eddy
 just site     # build the GitHub Pages artifact into site/dist
 just test     # run tests
 just lint     # rustfmt, clippy, markdownlint
@@ -26,7 +27,7 @@ just ci       # everything GitHub Actions runs, in the same order
 
 Prefer **plain English** in **complete sentences**. Use a technical term only when a plain word would be wrong or vague—then say the plain meaning next to it the first time (for example, “one speaker at a time (half-duplex)”). Avoid telegram fragments on reader-facing pages (README, hosted docs, site chrome); crate docs and requirements may stay precise.
 
-**Soft wrap only.** Write each paragraph (and each list item) as one source line and let the editor or viewer wrap it. Do not hard-wrap prose at a column. Markdownlint keeps `MD013` off for that reason.
+**Soft wrap only.** Write each paragraph (and each list item) as one source line and let the editor or viewer wrap it. Do not hard-wrap prose at a column. Markdownlint keeps `MD013` off for that reason. `python3 scripts/softwrap_md.py` rewrites the tree; `--check` exits non-zero if anything is still hard-wrapped.
 
 ## Code standards
 
