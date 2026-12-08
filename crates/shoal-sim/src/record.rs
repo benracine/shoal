@@ -67,6 +67,7 @@ pub fn record(run: &Run, path: impl AsRef<Path>) -> Result<(), RecordError> {
         .map_err(|err| RecordError::Log(err.to_string()))?;
     let cell = run.config.domain_m / f32::from(GRID);
     log_currents(&rec, run.config.domain_m, cell)?;
+    log_metric_styles(&rec)?;
 
     let mut trails: Vec<VecDeque<Vec2>> =
         vec![
@@ -292,6 +293,32 @@ fn push_beliefs(
             fade(belief.age_s),
         ));
     }
+}
+
+/// Distinct colors per chart series so lines in one plot do not share a hue.
+///
+/// # Errors
+///
+/// [`RecordError::Log`] if the recording rejects a static log call.
+fn log_metric_styles(rec: &rerun::RecordingStream) -> Result<(), RecordError> {
+    let styles: [(&str, [u8; 3], &str); 6] = [
+        ("metrics/picture_error/median", [80, 200, 255], "median"),
+        ("metrics/picture_error/p95", [255, 140, 60], "p95"),
+        ("metrics/status_age_median", [180, 140, 255], "status age"),
+        ("metrics/channel/delivered", [80, 220, 140], "delivered"),
+        ("metrics/channel/lost", [255, 90, 110], "lost"),
+        ("metrics/tracking_count", [255, 210, 60], "tracking"),
+    ];
+    for (path, rgb, name) in styles {
+        logged(rec.log_static(
+            path,
+            &rerun::SeriesLines::new()
+                .with_colors([rerun::Color::from_rgb(rgb[0], rgb[1], rgb[2])])
+                .with_names([name])
+                .with_widths([2.0]),
+        ))?;
+    }
+    Ok(())
 }
 
 /// Logs calm fleet-level chart series for the window ending at `tick`.
