@@ -31,11 +31,11 @@ means a green build.
 
 ## Prose
 
-Prefer **plain English**. Use a technical term only when a plain word would
-be wrong or vague—then say the plain meaning next to it the first time
-(for example, “one speaker at a time (half-duplex)”). Reader-facing pages
-(README, hosted docs, site chrome) get the plain version first; crate docs
-and requirements may stay precise.
+Prefer **plain English** in **complete sentences**. Use a technical term
+only when a plain word would be wrong or vague—then say the plain meaning
+next to it the first time (for example, “one speaker at a time
+(half-duplex)”). Avoid telegram fragments on reader-facing pages (README,
+hosted docs, site chrome); crate docs and requirements may stay precise.
 
 ## Code standards
 
