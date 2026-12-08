@@ -22,10 +22,12 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--sans);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }
@@ -103,10 +105,20 @@ main {
   position: relative;
   flex: 1;
   min-height: min(70vh, 720px);
+  min-height: min(70dvh, 720px);
   width: 100%;
   border: 1px solid var(--line);
   background: #000;
   overflow: hidden;
+  /* Keep the wasm canvas from stealing page scroll awkwardly on phones. */
+  touch-action: manipulation;
+}
+
+#viewer canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100%;
 }
 
 .status {
@@ -117,4 +129,30 @@ main {
 
 .status[data-state="error"] {
   color: #fca5a5;
+}
+
+@media (max-width: 720px) {
+  .bar {
+    padding: 0.75rem 0.9rem;
+    gap: 0.65rem 1rem;
+  }
+
+  .tag {
+    font-size: 0.85rem;
+  }
+
+  main {
+    padding: 0.75rem 0.9rem 1rem;
+    gap: 0.5rem;
+  }
+
+  .intro p {
+    font-size: 0.9rem;
+  }
+
+  #viewer {
+    /* Give the recording almost the whole phone screen. */
+    min-height: min(78dvh, 900px);
+    flex: 1 1 auto;
+  }
 }

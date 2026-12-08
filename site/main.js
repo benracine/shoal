@@ -25,12 +25,32 @@ async function main() {
 
   setStatus(`Starting Rerun ${version}…`);
   const viewer = new WebViewer();
+  // analytics "off" skips Rerun's one-time usage-data notice and sends nothing.
+  // allowFullscreen helps phones use the canvas without our chrome in the way.
   await viewer.start(rrd, host, {
     width: "100%",
     height: "100%",
     hideWelcomeScreen: true,
+    analytics: "off",
+    allowFullscreen: true,
+    checkForUpdatesOnStartup: false,
+    theme: "dark",
+    // Prefer WebGL on constrained mobile GPUs; desktop still gets a solid path.
+    renderBackend: prefersWebGl() ? "webgl" : "webgpu",
+    memoryLimit: "1GiB",
   });
   setStatus(`Rerun ${version} · ${rrd}`);
+}
+
+/** True when the device looks phone-sized or WebGPU is missing. */
+function prefersWebGl() {
+  const narrow =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(max-width: 720px), (pointer: coarse)").matches;
+  const noGpu =
+    typeof navigator !== "undefined" &&
+    !("gpu" in navigator);
+  return narrow || noGpu;
 }
 
 main().catch((err) => {
