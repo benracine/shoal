@@ -130,4 +130,7 @@ function renderChart() {
 }
 
 renderTable();
-renderChart();
+// Chart image is the checked-in SVG next to this page; keep renderChart for local tweaks.
+if (document.getElementById("chart")) {
+  renderChart();
+}
