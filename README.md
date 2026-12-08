@@ -1,12 +1,12 @@
 # shoal
 
-A shoal of fish moves as one with no leader; each fish reacts only to the neighbors it can sense. **shoal** asks that of ocean robots that can barely talk. They share no central picture, and their channel carries only a sentence every few minutes—so what should each one say?
+Every couple of minutes I get one 32-byte sentence on a shared underwater channel that drops up to half my frames—what do I say so the others still find the plume?
 
 <p align="center">
-  <img src="docs/images/shoal-hero.svg" alt="Twelve underwater gliders around a drifting plume; only one is transmitting sound rings on the shared acoustic channel" width="720" />
+  <img src="docs/images/shoal-hero.jpg" alt="Twelve underwater gliders around a drifting plume; only one is transmitting sound rings on the shared acoustic channel" width="720" />
 </p>
 
-Twelve underwater gliders track a drifting plume. Underwater radio does not work; they talk with sound on one shared half-duplex channel, so only one vehicle can speak at a time. Field acoustic modems run around 80 bps with short frames (we use 32 bytes), and with twelve vehicles taking ~10 s turns that is one sentence every couple of minutes. Ocean noise, multipath, and range routinely wipe out 20–50% of those frames. This deterministic Rust simulation compares strategies for choosing what goes in each frame, and measures how far each vehicle's picture of the plume strays from the truth. Every message, drop, and stale belief replays in [Rerun](https://rerun.io/).
+Twelve gliders share that channel at ~80 bps (WHOI Rate‑0 style): one speaker at a time, ~10 s turns, no RF underwater. This deterministic Rust simulation compares strategies for filling each frame and measures how far each vehicle's picture of a drifting plume strays from the truth. Every message, drop, and stale belief replays in [Rerun](https://rerun.io/).
 
 > **Status:** early. The plume sim, channel, strategies, and hosted recording work today; the seed-sweep chart is next. See the [roadmap](ROADMAP.md).
 
