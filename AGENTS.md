@@ -16,7 +16,7 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) and
 - **Do not write the ADRs in `docs/adr/`.** The author writes those; you
   may fix formatting or links.
 - **No AI attribution in commits:** no `Co-authored-by` or other trailers
-  naming an AI tool. How AI was used is described in the README instead.
+  naming an AI tool.
 - **Commit and push early and often.** Prefer small focused commits over
   one large dump, and push each batch to `origin` so the author can review
   on GitHub. Do not wait for a perfect whole feature unless they say to
