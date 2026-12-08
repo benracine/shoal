@@ -33,6 +33,6 @@ See [Architecture · deferred](ARCHITECTURE.md#deferred). Thin footholds already
 
 - [ ] **Depth:** glider yo-yo sensing; one extra byte per observation ([#4](https://github.com/benracine/shoal/issues/4))
 - [ ] **Modem sound:** short pitch-shifted clips of a WHOI Rate‑0 style packet in the Rerun timeline
-- [ ] **Informed-minority packing:** Couzin-style prior so detections from vehicles currently in the plume outrank equal-weight silence in value-per-byte (`informed_minority_boost` helper landed; wire into `Node::value` next)
+- [x] **Informed-minority packing:** Couzin-style prior so detections from vehicles currently in the plume outrank equal-weight silence in value-per-byte (`Node::value` applies `informed_minority_boost`)
 - [ ] **Mission ops (React):** grow the Pages [mission board](https://benracine.github.io/shoal/ops.html) into a React console over the event log / Parquet (Firefly-style ground software)
 - [ ] **Current-aware steering:** wire [`shoal-environment::route`](crates/shoal-environment/src/route.rs) into surveyor / dive planning and show the path in Rerun (Sofar-style route cost)
