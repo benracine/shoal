@@ -7,17 +7,19 @@ radio**. Seawater blocks it. The whole fleet shares one underwater sound
 link at about **80 bits per second**—one speaker at a time, a short sentence
 every couple of minutes, and up to half the messages never arrive.
 
-There is **no control room and no leader**. Each glider builds its own idea
-of where the plume is from (1) what its sensor just measured and (2) whatever
-snippets from the others made it through. The question this project measures
-is:
+Jobs are fixed **before launch** (who surveys, who chases). After that there
+is **no control room and no leader in the water**: nobody assigns tasks live,
+and nobody holds the true map. Each glider builds its own idea of where the
+plume is from (1) what its sensor just measured and (2) whatever snippets from
+the others made it through. The question this project measures is:
 
 > When it is finally my turn to speak, **what 32 bytes do I send** so the
 > others still find the plume?
 
 A **shoal** of fish moves as one with no leader; each fish reacts only to the
-neighbors it can sense. This project asks the same of gliders that can barely
-talk.
+neighbors it can sense. Once the gliders are submerged, this project asks the
+same—except their “jobs” were handed out in the mission plan, not elected on
+the fly.
 
 <p align="center">
   <img src="docs/images/shoal-hero.svg" alt="Twelve underwater gliders on varied headings around a drifting plume; only one is transmitting sound rings on the shared acoustic channel" width="720" />
@@ -25,15 +27,18 @@ talk.
 
 ## Two kinds of glider (same body, different job)
 
-The reference run has **twelve** vehicles:
+The mission plan picks the mix up front. The reference run has **twelve**
+vehicles—four chase, eight survey. That is configuration, not a boss in the
+loop:
 
 | Job | How many | What it does |
 | --- | --- | --- |
 | **Tracker** | 4 | Chases the plume. Keeps one heading for a three-hour dive; at the end of the dive it steers toward its strongest reading, or toward its own guess of the plume if it never detected anything. |
 | **surveyor** | 8 | Keeps a survey heading and samples whatever water it crosses. It does not chase; it keeps covering ground and sharing what it finds. |
 
-Both kinds sense only where they are. Both keep a local copy of the fleet
-picture. Both take turns on the same channel.
+After launch, both kinds sense only where they are, keep a local copy of the
+fleet picture, and take turns on the same channel—with no one reassigning
+roles mid-run.
 
 ## How they talk
 
