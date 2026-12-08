@@ -80,7 +80,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
         body = html_path.read_text()
         match = broken.search(body)
         assert match is None, f"{html_path} still links {match.group(0)}"
-    assert (docs / "images" / "shoal-hero.jpg").is_file(), "docs images not copied"
+    assert (docs / "images" / "shoal-hero.svg").is_file(), "docs images not copied"
 
 
 def main() -> None:
