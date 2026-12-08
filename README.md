@@ -1,6 +1,6 @@
 # shoal
 
-A shoal of fish moves as one with no leader, each fish reacting only to what it can sense of its neighbors. **shoal** asks the same of a fleet of ocean robots that can barely talk: with no central picture and a channel that fits a sentence every couple of minutes, what should each one say?
+A shoal of fish moves as one with no leader; each fish reacts only to the neighbors it can sense. **shoal** asks that of ocean robots that can barely talk. They share no central picture, and their channel carries only a sentence every few minutes—so what should each one say?
 
 Twelve underwater gliders track a drifting plume. They share one acoustic channel at 80 bps: each vehicle gets a 32-byte frame every couple of minutes, and up to half the frames are lost. This deterministic Rust simulation compares strategies for choosing what goes in each frame, and measures how far each vehicle's picture of the plume strays from the truth. Every message, drop, and stale belief replays in [Rerun](https://rerun.io/).
 
