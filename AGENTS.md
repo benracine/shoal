@@ -14,6 +14,8 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) and
   the test that verifies the change.
 - **Do not write the ADRs in `docs/adr/`.** The author writes those; you
   may fix formatting or links.
+- **No AI attribution in commits:** no `Co-authored-by` or other trailers
+  naming an AI tool. How AI was used is described in the README instead.
 - **Do not change** the pinned toolchain, the Rerun version, or the cargo
   target directory without asking.
 
