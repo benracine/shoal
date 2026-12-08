@@ -3,18 +3,18 @@
 //! The ocean view shows the plume, the fleet, each vehicle's plume estimate,
 //! peer positions faded by how old they are, and one arrow per reception.
 //! Delivered frames are blue, losses are red, and frames rejected by their
-//! checksum are amber. Charts carry picture error, status age, whether the
-//! channel is transmitting, and how many vehicles are tracking.
+//! checksum are amber. Charts carry fleet medians for picture error and
+//! status age, frames delivered vs lost, and how many vehicles are tracking—
+//! sampled slowly enough to watch at the default playback speed.
 
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::{BTreeMap, VecDeque};
 use std::path::Path;
 
 use shoal_environment::{Environment, Vec2};
 use shoal_protocol::MEMORY_S;
 use shoal_vehicle::Mode;
 
-use crate::channel::MS_PER_BYTE;
-use crate::run::{Outcome, Run, Tick, VehicleSample};
+use crate::run::{Outcome, Run, Tick, Transmission, VehicleSample};
 
 /// Plume image side length, pixels. The image spans the whole domain.
 const GRID: u16 = 200;
@@ -22,10 +22,12 @@ const GRID: u16 = 200;
 const ARROWS: u16 = 20;
 /// Log the plume image every this many ticks.
 const PLUME_EVERY: usize = 10;
+/// Log chart scalars every this many ticks (~2 minutes of sim time).
+const METRICS_EVERY: usize = 6;
 /// Trail length per vehicle, samples.
 const TRAIL_LEN: usize = 60;
-/// Plays a 12-hour run in about 36 seconds.
-const PLAYBACK_SPEED: f64 = 1200.0;
+/// Plays a 12-hour run in about two minutes—slow enough to read the charts.
+const PLAYBACK_SPEED: f64 = 360.0;
 
 /// Why a recording could not be written.
 #[derive(Debug)]
@@ -71,16 +73,19 @@ pub fn record(run: &Run, path: impl AsRef<Path>) -> Result<(), RecordError> {
             VecDeque::with_capacity(TRAIL_LEN);
             run.ticks.first().map_or(0, |tick| tick.vehicles.len())
         ];
+    let mut prev_ms = 0_u64;
     for (i, tick) in run.ticks.iter().enumerate() {
         rec.set_time("sim_time", sim_time(tick.time_ms));
         if i.is_multiple_of(PLUME_EVERY) {
             logged(rec.log("ocean/plume", &plume_image(tick, cell, run.config.domain_m)))?;
         }
         log_fleet(&rec, tick, &mut trails, cell)?;
-        log_metrics(&rec, tick)?;
+        if i.is_multiple_of(METRICS_EVERY) {
+            log_metrics(&rec, tick, &run.transmissions, prev_ms)?;
+            prev_ms = tick.time_ms;
+        }
     }
     log_links(&rec, run, cell)?;
-    log_occupancy(&rec, run)?;
     Ok(())
 }
 
@@ -92,14 +97,14 @@ fn blueprint() -> rerun::blueprint::Blueprint {
 
     let ocean = Spatial2DView::new("Ocean").with_origin("/ocean");
     let charts = Vertical::new([
-        TimeSeriesView::new("Picture error")
+        TimeSeriesView::new("Picture error (m)")
             .with_origin("/metrics/picture_error")
             .into(),
-        TimeSeriesView::new("Status age")
-            .with_origin("/metrics/status_age")
+        TimeSeriesView::new("Status age (s)")
+            .with_contents(["+ /metrics/status_age_median"])
             .into(),
-        TimeSeriesView::new("Channel transmit")
-            .with_contents(["+ /metrics/channel_busy"])
+        TimeSeriesView::new("Frames this window")
+            .with_origin("/metrics/channel")
             .into(),
         TimeSeriesView::new("Vehicles tracking")
             .with_contents(["+ /metrics/tracking_count"])
@@ -289,35 +294,96 @@ fn push_beliefs(
     }
 }
 
-/// Logs picture error, status age, and how many vehicles are tracking.
+/// Logs calm fleet-level chart series for the window ending at `tick`.
 ///
 /// # Errors
 ///
 /// [`RecordError::Log`] if the recording rejects a log call.
-fn log_metrics(rec: &rerun::RecordingStream, tick: &Tick) -> Result<(), RecordError> {
+fn log_metrics(
+    rec: &rerun::RecordingStream,
+    tick: &Tick,
+    transmissions: &[Transmission],
+    since_ms: u64,
+) -> Result<(), RecordError> {
+    let mut errors: Vec<f32> = tick.vehicles.iter().map(|v| v.error_m).collect();
+    let mut ages: Vec<f32> = tick
+        .vehicles
+        .iter()
+        .map(VehicleSample::mean_status_age_s)
+        .collect();
     let tracking = tick
         .vehicles
         .iter()
         .filter(|v| v.mode == Mode::Tracking)
         .count();
-    rec.log(
+    let (delivered, lost) = frame_counts(transmissions, since_ms, tick.time_ms);
+
+    logged(rec.log(
+        "metrics/picture_error/median",
+        &rerun::Scalars::single(f64::from(median(&mut errors))),
+    ))?;
+    logged(rec.log(
+        "metrics/picture_error/p95",
+        &rerun::Scalars::single(f64::from(percentile(&mut errors, 0.95))),
+    ))?;
+    logged(rec.log(
+        "metrics/status_age_median",
+        &rerun::Scalars::single(f64::from(median(&mut ages))),
+    ))?;
+    logged(rec.log(
+        "metrics/channel/delivered",
+        &rerun::Scalars::single(f64::from(delivered)),
+    ))?;
+    logged(rec.log(
+        "metrics/channel/lost",
+        &rerun::Scalars::single(f64::from(lost)),
+    ))?;
+    logged(rec.log(
         "metrics/tracking_count",
         &rerun::Scalars::single(f64::from(u32::try_from(tracking).unwrap_or(u32::MAX))),
-    )
-    .map_err(|err| RecordError::Log(err.to_string()))?;
-    for (i, v) in tick.vehicles.iter().enumerate() {
-        rec.log(
-            format!("metrics/picture_error/v{i}"),
-            &rerun::Scalars::single(f64::from(v.error_m)),
-        )
-        .map_err(|err| RecordError::Log(err.to_string()))?;
-        rec.log(
-            format!("metrics/status_age/v{i}"),
-            &rerun::Scalars::single(f64::from(v.mean_status_age_s())),
-        )
-        .map_err(|err| RecordError::Log(err.to_string()))?;
-    }
+    ))?;
     Ok(())
+}
+
+/// In-range receptions in `(since_ms, until_ms]`: delivered vs dropped/corrupt.
+/// Out-of-range attempts are skipped so the chart tracks the channel, not geometry.
+fn frame_counts(transmissions: &[Transmission], since_ms: u64, until_ms: u64) -> (u32, u32) {
+    let mut delivered = 0_u32;
+    let mut lost = 0_u32;
+    for t in transmissions {
+        if t.sent_ms <= since_ms || t.sent_ms > until_ms {
+            continue;
+        }
+        match t.outcome {
+            Outcome::Delivered => delivered = delivered.saturating_add(1),
+            Outcome::Lost | Outcome::Corrupt => lost = lost.saturating_add(1),
+            Outcome::OutOfRange => {}
+        }
+    }
+    (delivered, lost)
+}
+
+/// Median of `values`, or 0 when empty. Reorders `values`.
+fn median(values: &mut [f32]) -> f32 {
+    percentile(values, 0.5)
+}
+
+/// Nearest-rank percentile of `values`, or 0 when empty. Reorders `values`.
+#[expect(
+    clippy::as_conversions,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss,
+    reason = "the rank is clamped to the slice, which is far below 2^24 long"
+)]
+fn percentile(values: &mut [f32], p: f32) -> f32 {
+    if values.is_empty() {
+        return 0.0;
+    }
+    values.sort_unstable_by(f32::total_cmp);
+    let last = values.len().saturating_sub(1);
+    let rank = (p.clamp(0.0, 1.0) * last as f32).round() as usize;
+    values.get(rank.min(last)).copied().unwrap_or_default()
 }
 
 /// One arrow per in-range reception, at the moment it arrives.
@@ -364,28 +430,6 @@ fn log_links(rec: &rerun::RecordingStream, run: &Run, cell: f32) -> Result<(), R
                     .with_radii([0.5]),
             ),
         )?;
-    }
-    Ok(())
-}
-
-/// One when a vehicle is transmitting, zero once the frame has left the transducer.
-///
-/// # Errors
-///
-/// [`RecordError::Log`] if the recording rejects a log call.
-fn log_occupancy(rec: &rerun::RecordingStream, run: &Run) -> Result<(), RecordError> {
-    let mut seen = BTreeSet::new();
-    for t in &run.transmissions {
-        if !seen.insert((t.sent_ms, t.from)) {
-            continue;
-        }
-        rec.set_time("sim_time", sim_time(t.sent_ms));
-        logged(rec.log("metrics/channel_busy", &rerun::Scalars::single(1.0_f64)))?;
-        let done = t
-            .sent_ms
-            .saturating_add(u64::from(t.bytes).saturating_mul(MS_PER_BYTE));
-        rec.set_time("sim_time", sim_time(done));
-        logged(rec.log("metrics/channel_busy", &rerun::Scalars::single(0.0_f64)))?;
     }
     Ok(())
 }
