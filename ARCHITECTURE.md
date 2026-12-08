@@ -154,8 +154,17 @@ Planned: a results binary that writes Parquet for the seed sweep.
   [StrictDoc](https://strictdoc.readthedocs.io/) requirements traced to
   tests.
 
-## Out of scope
+## Deferred
 
-Considered and cut so the core result ships: an operator console, a
-satellite gateway with a QUIC shore link, delta CRDTs with version
-vectors, Merkle-tree sync, Kani proofs, and real ocean data.
+Held so the seed-sweep chart ships first. Thin footholds already exist
+where noted.
+
+- **Mission ops UI:** the Pages [mission board](site/ops.html) is the
+  first cut; a React console over the event log / Parquet comes after
+  the chart (Firefly-style ground software).
+- **Current-aware routing:** [`route`](crates/shoal-environment/src/route.rs)
+  plans minimum-time paths on the eddy; wiring it into surveyor / dive
+  headings and Rerun is next (Sofar-style route cost).
+- Still cut for now: a satellite gateway with a QUIC shore link, delta
+  CRDTs with version vectors, Merkle-tree sync, Kani proofs, and real
+  ocean data.

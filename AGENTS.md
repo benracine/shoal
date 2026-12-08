@@ -12,7 +12,8 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) and
   first use (see CONTRIBUTING.md).
 - **Diagrams in Mermaid,** never ASCII; prefer `TD` over `LR` (see CONTRIBUTING.md).
 - **Stay in scope.** Work from [ROADMAP.md](ROADMAP.md) in order. Do not
-  start anything listed as out of scope in ARCHITECTURE.md.
+  start anything listed as deferred in ARCHITECTURE.md unless the roadmap
+  names a thin foothold already landed.
 - **Run `just ci` before finishing** and fix everything it reports.
 - **Requirements are frozen.** Change `requirements/` only together with
   the test that verifies the change.

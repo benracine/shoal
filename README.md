@@ -109,12 +109,13 @@ peer already has.
 
 The ocean is a stage: one steady eddy and a patchy plume that is replaced
 every four hours. The channel is the hard part, and it uses field-reported
-numbers. Satellite links, a shore service, and an operator console are out of
-scope.
+numbers. A thin [mission board](https://benracine.github.io/shoal/ops.html)
+is live; a fuller React console and current-aware steering are deferred until
+the seed-sweep chart ships.
 
 ## Read more
 
-- [Architecture](ARCHITECTURE.md) explains how the pieces fit and what is out of scope.
+- [Architecture](ARCHITECTURE.md) explains how the pieces fit and what is deferred.
 - [Decision records](docs/adr/) capture why merge-friendly shared state, why a custom simulator, and why value per byte.
 - [Requirements](https://benracine.github.io/shoal/requirements/) state what the system must do, each tied to its tests ([source](https://github.com/benracine/shoal/tree/main/requirements)).
 - [Contributing](CONTRIBUTING.md) covers setup, commands, and standards.
