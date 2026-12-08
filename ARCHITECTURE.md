@@ -11,20 +11,48 @@ plume, built from its own observations plus whatever its peers managed to
 send over one shared acoustic channel. Each run compares a sending
 strategy against ground truth and records everything to Rerun.
 
+### Today
+
+A fixed-step loop: no channel and no shared state yet. Each vehicle
+senses the true plume directly.
+
 ```mermaid
 flowchart LR
-    cfg[/"seed + config"/] --> sim["Discrete-event simulator"]
-    sim --> ocean["Ocean: eddy, plume"]
-    sim --> vehicles["Vehicles"]
-    sim --> channel["Acoustic channel"]
-    vehicles --> state["Shared state: CRDT merge"]
-    vehicles --> strategy["Sending strategy"]
-    strategy --> channel
-    channel --> state
-    sim --> log[("Event log")]
-    log --> rrd["Rerun recording"]
-    log --> parquet[("Parquet")]
-    parquet --> results["DataFusion results"]
+    main["swarm-sim main loop<br/>60 s steps, 12 h"]
+    env["Environment<br/>eddy current, plume"]
+    veh["Vehicles<br/>search, climb gradient"]
+    main -->|step| env
+    main -->|step| veh
+    env -->|current, concentration| veh
+    main -->|log each step| rr["Rerun stream<br/>+ blueprint"]
+    rr --> rrd[("swarm.rrd")]
+```
+
+### Target
+
+Vehicles no longer see the truth directly; each acts on its own picture,
+and the simulator scores that picture against the truth.
+
+```mermaid
+flowchart TB
+    cfg[/"seed + config"/] --> des["Discrete-event simulator"]
+    des --> env["Environment: truth"]
+    subgraph vehicle["Each vehicle"]
+        obs["Own observations"] --> state["Shared state copy<br/>CRDT merge"]
+        state --> est["Plume estimate"]
+        state --> strat["Sending strategy"]
+    end
+    env -->|sensor reading| obs
+    strat -->|32-byte frame| chan["Acoustic channel<br/>slots, loss, range"]
+    chan -->|delivered frames| state
+    est -->|steers vehicle through| env
+    des --> log[("Event log")]
+    env -.->|truth| score["Picture error"]
+    est -.-> score
+    score --> log
+    chan -->|sent, lost| log
+    log --> rrd[("Rerun recording")]
+    log --> pq[("Parquet")] --> df["DataFusion results"]
 ```
 
 One channel slot, from the sender's choice to the receivers' pictures:
