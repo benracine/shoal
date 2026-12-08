@@ -3,7 +3,7 @@
 A shoal of fish moves as one with no leader; each fish reacts only to the neighbors it can sense. **shoal** asks that of ocean robots that can barely talk. They share no central picture, and their channel carries only a sentence every few minutes—so what should each one say?
 
 <p align="center">
-  <img src="docs/images/shoal-hero.jpg" alt="Twelve underwater gliders around a drifting plume; only one is transmitting sound rings on the shared acoustic channel" width="720" />
+  <img src="docs/images/shoal-hero.svg" alt="Twelve underwater gliders around a drifting plume; only one is transmitting sound rings on the shared acoustic channel" width="720" />
 </p>
 
 Twelve underwater gliders track a drifting plume. Underwater radio does not work; they talk with sound on one shared half-duplex channel, so only one vehicle can speak at a time. Field acoustic modems run around 80 bps with short frames (we use 32 bytes), and with twelve vehicles taking ~10 s turns that is one sentence every couple of minutes. Ocean noise, multipath, and range routinely wipe out 20–50% of those frames. This deterministic Rust simulation compares strategies for choosing what goes in each frame, and measures how far each vehicle's picture of the plume strays from the truth. Every message, drop, and stale belief replays in [Rerun](https://rerun.io/).
@@ -45,19 +45,6 @@ Shared state merges as CRDTs, so delivery order and duplicates do not matter; th
 ## Scope
 
 The ocean is a stage: one steady eddy and a patchy plume that is replaced every four hours. The channel is the hard part and is modeled with field-reported numbers. Satellite links, a shore service, and an operator console are out of scope.
-
-## Agent skills
-
-Procedural skills for coding agents live in [`skills/`](skills/) and are
-listed on [skills.sh](https://skills.sh) after install:
-
-```sh
-npx skills add benracine/shoal
-```
-
-- `rust-swarm-engineering` — lint-clean Rust, determinism, Rerun conventions
-- `writing-incose-requirements` — StrictDoc / INCOSE requirement writing
-- `numerical-optimization` — estimation, scheduling, tolerances, sweeps
 
 ## Read more
 
