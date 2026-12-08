@@ -258,7 +258,10 @@ mod tests {
             .as_any()
             .downcast_ref::<arrow::array::Float64Array>()
             .expect("median_error_m f64");
-        assert!((err.value(0) - 100.0_f64).abs() < 1e-6_f64, "median_error_m");
+        assert!(
+            (err.value(0) - 100.0_f64).abs() < 1e-6_f64,
+            "median_error_m"
+        );
 
         fs::remove_file(&path).expect("cleanup");
     }
