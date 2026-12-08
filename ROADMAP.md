@@ -28,6 +28,6 @@ Tracked on GitHub: open issues are [next](https://github.com/benracine/shoal/iss
 
 ## Later, maybe
 
-See [ARCHITECTURE.md](ARCHITECTURE.md#out-of-scope). Nothing here starts before the result above ships.
+See [Architecture · out of scope](ARCHITECTURE.md#out-of-scope). Nothing here starts before the result above ships.
 
 - [ ] **Depth:** glider yo-yo sensing; one extra byte per observation ([#4](https://github.com/benracine/shoal/issues/4))

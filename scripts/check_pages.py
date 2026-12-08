@@ -69,6 +69,19 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert main_js.is_file(), "missing main.js"
     assert "web-viewer/index.js" in main_js.read_text()
 
+    docs = dist / "docs"
+    architecture = docs / "architecture.html"
+    assert architecture.is_file(), f"missing {architecture}"
+    # Published pages must not point at raw .md paths that 404 on Pages.
+    broken = re.compile(
+        r'href="(?:\./)?(?:ARCHITECTURE|ROADMAP|CONTRIBUTING|README)\.md(?:#[^"]*)?"'
+    )
+    for html_path in docs.glob("*.html"):
+        body = html_path.read_text()
+        match = broken.search(body)
+        assert match is None, f"{html_path} still links {match.group(0)}"
+    assert (docs / "images" / "shoal-hero.jpg").is_file(), "docs images not copied"
+
 
 def main() -> None:
     test_site_source_pins_matching_viewer()

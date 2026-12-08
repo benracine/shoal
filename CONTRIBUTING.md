@@ -36,7 +36,7 @@ means a green build.
   code; when a suppression is truly needed, use
   `#[expect(lint, reason = "...")]` on the smallest item.
 - Simulation and protocol code must stay deterministic and free of I/O.
-  See [ARCHITECTURE.md](ARCHITECTURE.md#invariants).
+  See [Architecture · invariants](ARCHITECTURE.md#invariants).
 - A feature is done when its state shows up in Rerun playback.
 
 ## Diagrams
