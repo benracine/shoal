@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>shoal — fleet picture over an 80 bps channel</title>
+    <meta
+      name="description"
+      content="Deterministic Rust simulation of underwater gliders tracking a drifting plume over an 80 bps acoustic channel."
+    />
+    <!-- Pinned to the same Rerun release as Cargo.toml / justfile. R2.3. -->
+    <meta name="shoal-rerun-version" content="0.45.0" />
+    <link
+      rel="alternate"
+      type="application/vnd.rerun.rrd"
+      href="./shoal.rrd"
+      data-rerun-version="0.45.0"
+      title="Curated shoal recording"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand">
+        <a class="name" href="./">shoal</a>
+        <p class="tag">
+          Twelve gliders, one 80 bps channel, one shared plume picture.
+        </p>
+      </div>
+      <nav>
+        <a href="./shoal.rrd" data-recording="shoal.rrd" data-rerun-version="0.45.0"
+          >recording</a
+        >
+        <a href="./docs/">docs</a>
+        <a href="./requirements/">requirements</a>
+        <a href="https://github.com/benracine/shoal">code</a>
+      </nav>
+    </header>
+    <main>
+      <section class="intro">
+        <h1>Watch a run</h1>
+        <p>
+          The viewer below is Rerun <span class="mono">0.45.0</span>, the same
+          release that wrote this recording. The file is served from this site,
+          not through <span class="mono">app.rerun.io</span>, so the browser
+          does not need a cross-origin header from GitHub Pages.
+        </p>
+      </section>
+      <div
+        id="viewer"
+        data-rrd="./shoal.rrd"
+        data-rerun-version="0.45.0"
+        aria-label="Rerun recording of the shoal scenario"
+      ></div>
+      <p id="status" class="status" role="status">Loading the recording…</p>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

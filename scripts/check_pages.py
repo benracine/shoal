@@ -1,0 +1,83 @@
+"""Inspection checks for the hosted story site (R2.3).
+
+Verifies that the curated recording is wired to the Rerun viewer version that
+matches the SDK pin in Cargo.toml / justfile / site package.json. Run against
+the source tree always; pass a built dist directory to also check the artifact.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PIN = "0.45.0"
+
+
+def pinned_sdk_version() -> str:
+    cargo = (ROOT / "Cargo.toml").read_text()
+    m = re.search(r'^rerun\s*=\s*\{\s*version\s*=\s*"([^"]+)"', cargo, re.M)
+    if not m:
+        raise AssertionError("Cargo.toml does not pin rerun")
+    just = (ROOT / "justfile").read_text()
+    jm = re.search(r'^rerun_version\s*:=\s*"([^"]+)"', just, re.M)
+    if not jm:
+        raise AssertionError("justfile does not pin rerun_version")
+    if m.group(1) != jm.group(1):
+        raise AssertionError(
+            f"rerun pin mismatch: Cargo {m.group(1)} vs just {jm.group(1)}"
+        )
+    return m.group(1)
+
+
+# @relation(R2.3, scope=function)
+def test_site_source_pins_matching_viewer() -> None:
+    """Source of the published site names the SDK-matching viewer."""
+    sdk = pinned_sdk_version()
+    assert sdk == PIN, f"unexpected SDK pin {sdk}"
+
+    pkg = json.loads((ROOT / "site" / "package.json").read_text())
+    dep = pkg.get("dependencies", {}).get("@rerun-io/web-viewer")
+    assert dep == sdk, f"site package pins {dep!r}, want {sdk!r}"
+
+    html = (ROOT / "site" / "index.html").read_text()
+    assert f'content="{sdk}"' in html, "index.html missing shoal-rerun-version meta"
+    assert f'data-rerun-version="{sdk}"' in html, "index.html missing recording pin"
+    assert 'href="./shoal.rrd"' in html, "index.html does not link the curated recording"
+
+    main_js = (ROOT / "site" / "main.js").read_text()
+    assert "@rerun-io/web-viewer" in main_js or "web-viewer/index.js" in main_js
+    assert f'"{sdk}"' in main_js, "viewer embed does not assert the pinned version"
+
+
+def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
+    """Built Pages artifact serves the recording next to the pinned viewer."""
+    sdk = pinned_sdk_version()
+    index = dist / "index.html"
+    assert index.is_file(), f"missing {index}"
+    text = index.read_text()
+    assert f'content="{sdk}"' in text or f'data-rerun-version="{sdk}"' in text
+    rrd = dist / "shoal.rrd"
+    assert rrd.is_file() and rrd.stat().st_size > 0, f"missing recording at {rrd}"
+    viewer = dist / "vendor" / "web-viewer"
+    for name in ("index.js", "re_viewer.js", "re_viewer_bg.wasm"):
+        path = viewer / name
+        assert path.is_file() and path.stat().st_size > 0, f"missing {path}"
+    main_js = dist / "main.js"
+    assert main_js.is_file(), "missing main.js"
+    assert "web-viewer/index.js" in main_js.read_text()
+
+
+def main() -> None:
+    test_site_source_pins_matching_viewer()
+    print(f"source OK: site pins Rerun {PIN} for shoal.rrd")
+    if len(sys.argv) > 1:
+        dist = Path(sys.argv[1])
+        test_built_site_hosts_recording_and_pin(dist)
+        print(f"dist OK: {dist}")
+
+
+if __name__ == "__main__":
+    main()

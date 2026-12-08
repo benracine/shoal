@@ -13,7 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 MARKDOWNLINT_VERSION="0.24.2"
-STAGES="fmt clippy build test doc markdown reqs deny"
+STAGES="fmt clippy build test doc markdown reqs pages deny"
 OPTIONAL_STAGES="deny nextest"
 
 now() { perl -MTime::HiRes=time -e 'printf "%.3f\n", time'; }
@@ -51,6 +51,11 @@ stage_reqs() {
     trap 'rm -rf "$reqs_out"' EXIT
     strictdoc export requirements --output-dir "$reqs_out" > /dev/null
     python3 scripts/check_trace.py
+}
+
+stage_pages() {
+    # Source-level R2.3 inspection; the Pages workflow also checks the built dist.
+    python3 scripts/check_pages.py
 }
 
 stage_deny() {

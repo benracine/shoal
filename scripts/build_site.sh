@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Build the GitHub Pages artifact: embedded Rerun viewer, docs, requirements,
+# and the curated shoal.rrd (never committed).
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+RRD="${1:-output/shoal.rrd}"
+RERUN_VERSION="$(sed -n 's/^rerun_version := "\(.*\)"/\1/p' justfile | head -n 1)"
+VIEWER_SRC="site/node_modules/@rerun-io/web-viewer"
+
+if [ -z "$RERUN_VERSION" ]; then
+    echo "error: justfile does not define rerun_version" >&2
+    exit 1
+fi
+if [ ! -f "$RRD" ]; then
+    echo "error: missing recording at $RRD (run: cargo run --release -p shoal-sim)" >&2
+    exit 1
+fi
+
+(cd site && npm ci)
+
+rm -rf site/dist
+mkdir -p site/dist/vendor/web-viewer
+
+cp site/index.html site/main.js site/style.css site/dist/
+cp "$RRD" site/dist/shoal.rrd
+printf '%s\n' "$RERUN_VERSION" > site/dist/rerun-version.txt
+
+# Prebuilt ESM + wasm from the pinned npm package (same release as the SDK).
+cp "$VIEWER_SRC/index.js" "$VIEWER_SRC/re_viewer.js" "$VIEWER_SRC/re_viewer_bg.wasm" \
+    site/dist/vendor/web-viewer/
+
+python3 scripts/render_docs.py site/dist/docs
+
+reqs_out="$(mktemp -d)"
+trap 'rm -rf "$reqs_out"' EXIT
+strictdoc export requirements --output-dir "$reqs_out" > /dev/null
+mkdir -p site/dist/requirements
+if [ -d "$reqs_out/html" ]; then
+    cp -R "$reqs_out/html/." site/dist/requirements/
+else
+    cp -R "$reqs_out/." site/dist/requirements/
+fi
+
+python3 scripts/check_pages.py site/dist
+echo "site ready under site/dist (Rerun $RERUN_VERSION)"

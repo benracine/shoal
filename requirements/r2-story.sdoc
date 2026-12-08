@@ -7,7 +7,7 @@ IMPORT_FROM_FILE: requirements.sgra
 [REQUIREMENT]
 UID: R2
 LEVEL: L1
-STATUS: Proposed
+STATUS: Implemented
 TITLE: The run tells its own story
 STATEMENT: For each run, the recording shall show which messages each vehicle sent, which were lost, and when each vehicle's picture diverged from and reconverged with the fleet's.
 RATIONALE: Rule one of the project. A reviewer has minutes, not hours, and will not read code or logs to find the story.
@@ -43,10 +43,10 @@ RELATIONS:
 [REQUIREMENT]
 UID: R2.3
 LEVEL: L2
-STATUS: Proposed
+STATUS: Implemented
 TITLE: One-click hosted replay
 STATEMENT: The published site shall link each curated recording to the hosted Rerun viewer version that matches the recording's SDK version.
-RATIONALE: A mismatched viewer fails to open the file; a reviewer who sees an error does not try again.
+RATIONALE: A mismatched viewer fails to open the file; a reviewer who sees an error does not try again. GitHub Pages sends no CORS header, so the matching viewer is embedded on the same origin as the recording rather than loaded through app.rerun.io.
 PRIORITY: P0
 VERIFICATION: Inspection
 RELATIONS:

@@ -1,0 +1,9 @@
+{
+  "name": "shoal-site",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "dependencies": {
+    "@rerun-io/web-viewer": "0.45.0"
+  }
+}

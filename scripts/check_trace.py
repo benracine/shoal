@@ -15,8 +15,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LEVELS = {"L1": 1, "L2": 2, "L3": 3}
-MARKER = re.compile(r"@relation\(([^,)\s]+)")
+# Rust doc comments or Python comments only — not prose that mentions the marker.
+MARKER = re.compile(r"^\s*(?:///|#)\s*@relation\(([^,)\s]+)")
 TEST_ATTR = re.compile(r"#\[(test|kani::proof)\]|proptest!")
+PY_TEST = re.compile(r"^def test_")
 LOOKAHEAD_LINES = 6
 
 
@@ -40,21 +42,36 @@ def load_requirements():
     return reqs
 
 
+def collect_markers(path, errors, is_test_line):
+    """Adds each @relation above a test in path into the cited map."""
+    cited = {}
+    lines = path.read_text().splitlines()
+    for i, line in enumerate(lines):
+        m = MARKER.search(line)
+        if not m:
+            continue
+        where = f"{path.relative_to(ROOT)}:{i + 1}"
+        following = lines[i + 1 : i + 1 + LOOKAHEAD_LINES]
+        if not any(is_test_line(f) for f in following):
+            errors.append(f"{where}: @relation is not directly above a test")
+            continue
+        cited.setdefault(m.group(1), []).append(where)
+    return cited
+
+
 def load_citations(errors):
     """Maps each cited UID to the test locations that cite it."""
     cited = {}
     for path in sorted((ROOT / "crates").rglob("*.rs")):
-        lines = path.read_text().splitlines()
-        for i, line in enumerate(lines):
-            m = MARKER.search(line)
-            if not m:
-                continue
-            where = f"{path.relative_to(ROOT)}:{i + 1}"
-            following = lines[i + 1 : i + 1 + LOOKAHEAD_LINES]
-            if not any(TEST_ATTR.search(f) for f in following):
-                errors.append(f"{where}: @relation is not directly above a test")
-                continue
-            cited.setdefault(m.group(1), []).append(where)
+        for uid, where in collect_markers(
+            path, errors, lambda f: bool(TEST_ATTR.search(f))
+        ).items():
+            cited.setdefault(uid, []).extend(where)
+    for path in sorted((ROOT / "scripts").rglob("*.py")):
+        for uid, where in collect_markers(
+            path, errors, lambda f: bool(PY_TEST.search(f))
+        ).items():
+            cited.setdefault(uid, []).extend(where)
     return cited
 
 

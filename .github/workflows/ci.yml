@@ -55,4 +55,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install strictdoc
-      - run: scripts/ci.sh reqs
+      - run: scripts/ci.sh reqs pages
