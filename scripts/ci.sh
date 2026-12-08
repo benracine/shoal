@@ -49,7 +49,9 @@ stage_markdown() { npx -y "markdownlint-cli2@${MARKDOWNLINT_VERSION}"; }
 stage_reqs() {
     reqs_out="$(mktemp -d)"
     trap 'rm -rf "$reqs_out"' EXIT
-    strictdoc export requirements --output-dir "$reqs_out" > /dev/null
+    strictdoc export . --config strictdoc.toml --output-dir "$reqs_out" --no-parallelization > /dev/null
+    test -f "$reqs_out/html/traceability_matrix.html"
+    test -f "$reqs_out/html/_static/custom.css"
     python3 scripts/check_trace.py
 }
 

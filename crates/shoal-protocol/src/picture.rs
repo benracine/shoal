@@ -198,6 +198,15 @@ mod tests {
         p.observations().iter().map(|(&k, &v)| (k, v)).collect()
     }
 
+    // @relation(R1.1.1, scope=range_start)
+    /// @relation(R1.1.1, scope=function)
+    #[test]
+    fn merge_commutes_smoke() {
+        let a = Picture::default();
+        let b = Picture::default();
+        assert_eq!(obs_of(&merged(&a, &b)), obs_of(&merged(&b, &a)));
+    }
+
     proptest! {
         /// @relation(R1.1.1, scope=function)
         #[test]
@@ -219,6 +228,27 @@ mod tests {
             prop_assert_eq!(obs_of(&merged(&a, &a)), obs_of(&a));
         }
     }
+    // @relation(R1.1.1, scope=range_end)
+
+    // @relation(R1.1.2, scope=range_start)
+    /// @relation(R1.1.2, scope=function)
+    #[test]
+    fn stale_status_is_rejected_smoke() {
+        let mut p = Picture::default();
+        let newest = Status {
+            stamp: Stamp(10),
+            x: 1,
+            y: 2,
+        };
+        assert!(p.update_status(3, newest));
+        let stale = Status {
+            stamp: Stamp(9),
+            x: 9,
+            y: 9,
+        };
+        assert!(!p.update_status(3, stale));
+        assert_eq!(p.status(3), Some(newest));
+    }
 
     proptest! {
         /// @relation(R1.1.2, scope=function)
@@ -232,6 +262,7 @@ mod tests {
             prop_assert_eq!(p.status(3), Some(newest));
         }
     }
+    // @relation(R1.1.2, scope=range_end)
 
     #[test]
     fn recent_skips_old_and_unlisted_origins() {

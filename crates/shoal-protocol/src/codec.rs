@@ -196,6 +196,7 @@ mod tests {
         }
     }
 
+    // @relation(R1.4, scope=range_start)
     proptest! {
         /// @relation(R1.4, scope=function)
         #[test]
@@ -216,4 +217,5 @@ mod tests {
             }
         }
     }
+    // @relation(R1.4, scope=range_end)
 }

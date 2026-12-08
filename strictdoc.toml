@@ -1,0 +1,43 @@
+[project]
+title = "shoal"
+
+# Default screens plus req↔test source links and the matrix a reviewer opens.
+features = [
+  "TABLE_SCREEN",
+  "TRACEABILITY_SCREEN",
+  "DEEP_TRACEABILITY_SCREEN",
+  "SEARCH",
+  "REQUIREMENT_TO_SOURCE_TRACEABILITY",
+  "TRACEABILITY_MATRIX_SCREEN",
+]
+
+# Only the StrictDoc tree; README and architecture stay on /docs/.
+include_doc_paths = [
+  "requirements/**",
+]
+
+# Repo root is the source root so @relation markers in crates/ and scripts/
+# resolve next to the .sdoc files.
+source_root_path = "."
+
+include_source_paths = [
+  "crates/**/*.rs",
+  "scripts/**/*.py",
+]
+
+exclude_source_paths = [
+  "**/target/**",
+  "**/node_modules/**",
+  "site/dist/**",
+  "output/**",
+  ".git/**",
+]
+
+# Matrix columns: parent hierarchy and file/test links from @relation markers.
+traceability_matrix_relation_columns = [
+  "Parent",
+  "File",
+]
+
+# Dark theme aligned with the hosted viewer and docs.
+custom_css_path = "requirements/dark.css"

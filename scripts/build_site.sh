@@ -35,7 +35,9 @@ python3 scripts/render_docs.py site/dist/docs
 
 reqs_out="$(mktemp -d)"
 trap 'rm -rf "$reqs_out"' EXIT
-strictdoc export requirements --output-dir "$reqs_out" > /dev/null
+# Export from the repo root so @relation markers in crates/ and scripts/
+# feed the matrix and source-file views (strictdoc.toml).
+strictdoc export . --config strictdoc.toml --output-dir "$reqs_out" --no-parallelization > /dev/null
 mkdir -p site/dist/requirements
 if [ -d "$reqs_out/html" ]; then
     cp -R "$reqs_out/html/." site/dist/requirements/

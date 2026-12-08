@@ -41,7 +41,10 @@ chase; it keeps covering ground and sharing what it finds.
 
 After launch, both kinds sense only where they are, keep a local copy of the
 fleet picture, and take turns on the same channel. No one reassigns roles
-mid-run.
+mid-run. How a glider knows there are eleven others is not discovered at sea:
+the fleet size and the slot order are part of the same mission plan that
+assigned the jobs, so each vehicle is configured with N and its place in the
+rotation before launch.
 
 ## How they talk
 

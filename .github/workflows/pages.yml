@@ -12,6 +12,7 @@ on:
       - "scripts/check_pages.py"
       - "scripts/render_docs.py"
       - "requirements/**"
+      - "strictdoc.toml"
       - "README.md"
       - "ARCHITECTURE.md"
       - "ROADMAP.md"

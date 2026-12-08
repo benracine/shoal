@@ -26,9 +26,9 @@ lint:
 reqs:
     scripts/ci.sh reqs
 
-# Browse requirements in StrictDoc's web UI
+# Browse requirements in StrictDoc's web UI (matrix + dark theme)
 reqs-ui:
-    strictdoc server requirements
+    strictdoc server . --config strictdoc.toml
 
 # Full local CI, identical to GitHub Actions; pass stage names to run a subset
 ci *stages:

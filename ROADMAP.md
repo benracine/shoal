@@ -31,3 +31,5 @@ Tracked on GitHub: open issues are [next](https://github.com/benracine/shoal/iss
 See [Architecture · out of scope](ARCHITECTURE.md#out-of-scope). Nothing here starts before the result above ships.
 
 - [ ] **Depth:** glider yo-yo sensing; one extra byte per observation ([#4](https://github.com/benracine/shoal/issues/4))
+- [ ] **Modem sound:** short pitch-shifted clips of a WHOI Rate‑0 style packet in the Rerun timeline (requested; deferred until the seed-sweep chart exists)
+- [ ] **Informed-minority packing:** Couzin-style prior so detections from vehicles currently in the plume outrank equal-weight silence in value-per-byte

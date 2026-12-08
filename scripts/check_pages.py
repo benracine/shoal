@@ -3,6 +3,8 @@
 Verifies that the curated recording is wired to the Rerun viewer version that
 matches the SDK pin in Cargo.toml / justfile / site package.json. Run against
 the source tree always; pass a built dist directory to also check the artifact.
+
+@relation(R2.3, scope=file)
 """
 
 from __future__ import annotations
@@ -32,6 +34,7 @@ def pinned_sdk_version() -> str:
     return m.group(1)
 
 
+# @relation(R2.3, scope=file)
 # @relation(R2.3, scope=function)
 def test_site_source_pins_matching_viewer() -> None:
     """Source of the published site names the SDK-matching viewer."""
@@ -88,6 +91,19 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
         assert match is None, f"{html_path} still links {match.group(0)}"
     hero = docs / "images" / "shoal-hero.svg"
     assert hero.is_file(), "docs hero image not copied"
+
+    reqs = dist / "requirements"
+    assert reqs.is_dir(), "requirements export missing"
+    matrix = reqs / "traceability_matrix.html"
+    assert matrix.is_file(), "requirements traceability matrix missing"
+    matrix_text = matrix.read_text()
+    assert "R4.1" in matrix_text, "matrix should list requirement UIDs"
+    assert "crates/shoal-vehicle" in matrix_text, (
+        "matrix should link Rust tests (bidirectional File column)"
+    )
+    custom = list(reqs.rglob("custom.css"))
+    assert custom, "StrictDoc dark theme custom.css missing from export"
+    assert "#08090c" in custom[0].read_text(), "dark theme colors not present"
 
 
 def main() -> None:

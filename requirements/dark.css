@@ -1,0 +1,92 @@
+/* Match the hosted viewer/docs: dark page, light text, cyan accents. */
+:root {
+  color-scheme: dark;
+  --color-bg-main: #08090c;
+  --color-bg-contrast: #0e1018;
+  --color-bg-secondary: #12151f;
+  --color-fg-main: #e8edf4;
+  --color-fg-secondary: #8b96a8;
+  --color-fg-accent: #67e8f9;
+  --color-border: #1c2230;
+  --color-highlight: #1a2333;
+}
+
+html,
+body {
+  background: var(--color-bg-main) !important;
+  color: var(--color-fg-main) !important;
+}
+
+a {
+  color: var(--color-fg-accent);
+}
+
+/* Common StrictDoc chrome */
+.std-tree,
+.tree_content,
+.layout,
+.main,
+.content,
+.page,
+.header,
+.sdoc-header,
+.sdoc-view-node,
+.requirement,
+.sdoc-node,
+.traceability_matrix__requirement,
+table,
+tr,
+td,
+th {
+  background-color: transparent;
+  color: inherit;
+}
+
+.header,
+.sdoc-header,
+nav,
+.tree,
+.std-tree {
+  background: var(--color-bg-contrast) !important;
+  border-color: var(--color-border) !important;
+}
+
+.sdoc-node,
+.requirement,
+.card,
+[node-style="card"],
+.traceability_matrix__requirement {
+  background: var(--color-bg-secondary) !important;
+  border-color: var(--color-border) !important;
+  color: var(--color-fg-main) !important;
+}
+
+pre,
+code,
+.highlight {
+  background: #0a0c12 !important;
+  color: #d7dee8 !important;
+  border-color: var(--color-border) !important;
+}
+
+input,
+textarea,
+select,
+.search {
+  background: var(--color-bg-contrast) !important;
+  color: var(--color-fg-main) !important;
+  border-color: var(--color-border) !important;
+}
+
+table {
+  border-color: var(--color-border) !important;
+}
+
+th {
+  color: var(--color-fg-secondary) !important;
+}
+
+td,
+th {
+  border-color: var(--color-border) !important;
+}
