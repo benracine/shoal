@@ -2,7 +2,10 @@
 //!
 //! Positions are in meters within a square domain `[0, size)`. Transcendental
 //! functions come from `libm`, not the platform C library, so results are
-//! bit-identical on every platform.
+//! bit-identical on every platform. Current-aware grid routing lives in
+//! [`route`].
+
+pub mod route;
 
 /// A 2D vector in meters (positions) or meters per second (velocities).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
