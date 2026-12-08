@@ -288,8 +288,9 @@ impl Node {
 
     /// Expected improvement to the fleet's estimates from sending `key`
     /// once more: its estimate weight times the expected number of peers
-    /// still missing it. Every observation costs the same six bytes, so
-    /// ranking by value is ranking by value per byte.
+    /// still missing it, boosted when the origin is sensing the plume now.
+    /// Every observation costs the same six bytes, so ranking by value is
+    /// ranking by value per byte.
     fn value(&self, key: ObsKey, obs: Obs, now: Stamp) -> f32 {
         let holders = self.holders.get(&key).copied().unwrap_or_default();
         let sends = self.sends.get(&key).copied().unwrap_or_default();
@@ -302,7 +303,16 @@ impl Node {
             .filter(|&peer| peer != self.id && (holders >> peer) & 1 == 0)
             .map(|_| p_missing)
             .sum();
-        weight(key, obs, now) * missing
+        let base = weight(key, obs, now) * missing;
+        informed_minority_boost(base, self.origin_sensing(key.origin, now))
+    }
+
+    /// Whether `origin` recorded a detection at `now` (still in the plume).
+    fn origin_sensing(&self, origin: VehicleId, now: Stamp) -> bool {
+        self.picture.observations().contains_key(&ObsKey {
+            origin,
+            stamp: now,
+        })
     }
 }
 
@@ -310,15 +320,14 @@ impl Node {
 /// worth, relative to the first: it mostly repeats where that vehicle is.
 const SAME_ORIGIN_DISCOUNT: f32 = 0.25;
 
-/// Extra value-per-byte weight when the sender is currently in the plume.
+/// Extra value-per-byte weight when the observation's origin is in the plume.
 ///
 /// Couzin-style informed-minority prior: a detection from a vehicle that is
-/// sensing the plume now outranks equal silence from a vehicle that is not.
-/// Wired into [`Node::value`] in a follow-up; the constant and helper exist
-/// so the later packing change stays a one-line call.
+/// sensing the plume now outranks equal-weight silence from a vehicle that
+/// is not. Applied inside [`Node::value`].
 pub const INFORMED_MINORITY_BOOST: f32 = 1.5;
 
-/// Scales a packing score when the sender is presently detecting the plume.
+/// Scales a packing score when the origin is presently detecting the plume.
 #[must_use]
 pub fn informed_minority_boost(base_value: f32, sender_in_plume: bool) -> f32 {
     if sender_in_plume {
@@ -585,6 +594,84 @@ mod tests {
         assert!(
             informed_minority_boost(base, true) > informed_minority_boost(base, false),
             "in-plume outranks silence"
+        );
+    }
+
+    #[test]
+    fn value_per_byte_prefers_origins_still_sensing() {
+        let mut n = Node::new(0, 3, Strategy::ValuePerByte, GRID);
+        let cold = Obs {
+            x: 10,
+            y: 20,
+            level: 10,
+        };
+        let hot = Obs {
+            x: 30,
+            y: 40,
+            level: 10,
+        };
+        // Peer 1 left the plume; peer 2 is still sensing at compose time.
+        assert!(
+            n.insert(
+                ObsKey {
+                    origin: 1,
+                    stamp: Stamp(0),
+                },
+                cold,
+            ),
+            "peer 1 cold sample"
+        );
+        n.mark(
+            ObsKey {
+                origin: 1,
+                stamp: Stamp(0),
+            },
+            1,
+        );
+        assert!(
+            n.insert(
+                ObsKey {
+                    origin: 2,
+                    stamp: Stamp(0),
+                },
+                hot,
+            ),
+            "peer 2 older sample"
+        );
+        n.mark(
+            ObsKey {
+                origin: 2,
+                stamp: Stamp(0),
+            },
+            2,
+        );
+        assert!(
+            n.insert(
+                ObsKey {
+                    origin: 2,
+                    stamp: Stamp(6),
+                },
+                hot,
+            ),
+            "peer 2 still sensing"
+        );
+        n.mark(
+            ObsKey {
+                origin: 2,
+                stamp: Stamp(6),
+            },
+            2,
+        );
+        let origins: Vec<u8> = n
+            .compose(Stamp(6))
+            .obs
+            .iter()
+            .map(|(k, _)| k.origin)
+            .collect();
+        assert_eq!(
+            origins.first().copied(),
+            Some(2),
+            "in-plume origin outranks equal-age silence"
         );
     }
 }
