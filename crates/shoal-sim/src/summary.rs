@@ -182,7 +182,7 @@ mod tests {
 
     /// Digest of `short(42)`, recorded on macOS. CI recomputes it on Linux,
     /// so a platform-dependent result fails the build.
-    const GOLDEN: u64 = 0x6b32_7380_f8c5_5624;
+    const GOLDEN: u64 = 0x6b08_b91a_2fa6_7cf9;
 
     /// @relation(R3.1, scope=function)
     #[test]

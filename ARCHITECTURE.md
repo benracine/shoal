@@ -114,8 +114,10 @@ sequenceDiagram
   shown as stale, never as current.
 - **Metrics:** picture error (distance from each vehicle's plume estimate
   to the true plume center), status age, and bytes sent.
-- **The ocean is deliberately simple:** one steady eddy and one Gaussian
-  plume. Twelve underwater gliders of one type.
+- **The ocean is a stage:** one steady eddy and a patchy plume that is
+  replaced every four hours. Twelve underwater gliders of one type. A
+  tracker holds its heading for a three-hour dive and senses the plume
+  only where it is.
 
 ## Invariants
 

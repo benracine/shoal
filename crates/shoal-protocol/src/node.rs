@@ -19,6 +19,11 @@ pub const MEMORY_S: f32 = 1_800.0;
 pub const HORIZON_S: u32 = 3 * 3_600;
 /// Below this total weight a picture has no estimate.
 const MIN_WEIGHT: f32 = 1e-6;
+/// Cluster radius around the strongest detection, meters.
+///
+/// A replaced plume is placed beyond this, so the corpse does not pull
+/// the estimate into the gap.
+const CLUSTER_M: f32 = 1_500.0;
 
 /// A vehicle's protocol state. Driven entirely by its caller: the
 /// simulator today, a modem driver on a real vehicle.
@@ -43,10 +48,7 @@ pub struct Node {
     expected: u32,
     /// Valid frames this vehicle actually heard.
     heard: u32,
-    /// Running sums behind [`Node::estimate`]: weight, and weight times
-    /// east and north meters. See [`Node::estimate`] for the trick.
-    sums: [f64; 3],
-    /// Quantization for the sums.
+    /// Quantization of observation coordinates.
     grid: Grid,
 }
 
@@ -65,7 +67,6 @@ impl Node {
             holders: BTreeMap::new(),
             expected: 0,
             heard: 0,
-            sums: [0.0; 3],
             grid,
         }
     }
@@ -153,38 +154,75 @@ impl Node {
         Ok(new)
     }
 
-    /// This vehicle's estimate of the plume center, meters: the centroid of
-    /// every held detection, weighted by concentration and recency.
+    /// This vehicle's estimate of the plume center, meters.
     ///
-    /// The recency factor `exp(-(now - t) / MEMORY_S)` splits into
-    /// `exp(-now / MEMORY_S) * exp(t / MEMORY_S)`, and the first part
-    /// cancels in the centroid. So each detection adds a fixed weight once,
-    /// when it arrives, and the estimate costs O(1) instead of O(picture).
+    /// Decision variables: the east and north coordinate, meters.
+    /// Objective: minimize the concentration-and-recency-weighted squared
+    /// distance to held detections that lie within 1500 m of the strongest
+    /// such detection. A replaced source sits outside that radius, so its
+    /// corpse does not pull the estimate into the gap. Hard constraint: a
+    /// picture whose strongest weight is at most 1e-6 has no estimate.
+    /// What is known is the quantized detection; the true center is not.
+    /// Success: the estimate lies nearer a heavier distant detection than
+    /// a lighter one.
     #[must_use]
     pub fn estimate(&self, now: Stamp) -> Option<(f32, f32)> {
-        let [w, x, y] = self.sums;
-        let total = w * libm::exp(-f64::from(now.secs()) / f64::from(MEMORY_S));
-        #[expect(
-            clippy::as_conversions,
-            clippy::cast_possible_truncation,
-            reason = "meters within the domain fit f32 comfortably"
-        )]
-        (total > f64::from(MIN_WEIGHT)).then(|| ((x / w) as f32, (y / w) as f32))
+        let peak = self.peak(now)?;
+        self.cluster(now, peak)
     }
 
-    /// Adds an observation to the picture and, if it is new, to the
-    /// estimate sums. Returns whether it was new.
+    /// Adds an observation to the picture. Returns whether it was new.
     fn insert(&mut self, key: ObsKey, obs: Obs) -> bool {
-        let new = self.picture.insert_obs(key, obs);
-        if new {
-            let w = f64::from(concentration(obs.level))
-                * libm::exp(f64::from(key.stamp.secs()) / f64::from(MEMORY_S));
-            let [sw, sx, sy] = &mut self.sums;
-            *sw += w;
-            *sx = w.mul_add(f64::from(self.grid.meters(obs.x)), *sx);
-            *sy = w.mul_add(f64::from(self.grid.meters(obs.y)), *sy);
+        self.picture.insert_obs(key, obs)
+    }
+
+    /// The strongest recent detection.
+    fn peak(&self, now: Stamp) -> Option<Fix> {
+        let mut best: Option<Fix> = None;
+        for (key, obs) in self.picture.observations() {
+            let sample = self.fix(*key, *obs, now);
+            if sample.weight.total_cmp(&MIN_WEIGHT) != core::cmp::Ordering::Greater {
+                continue;
+            }
+            best = match best {
+                None => Some(sample),
+                Some(held) if sample.outranks(held) => Some(sample),
+                Some(held) => Some(held),
+            };
         }
-        new
+        best
+    }
+
+    /// Centroid of the detections clustered on `peak`.
+    fn cluster(&self, now: Stamp, peak: Fix) -> Option<(f32, f32)> {
+        let mut weight = 0.0_f64;
+        let mut east = 0.0_f64;
+        let mut north = 0.0_f64;
+        for (key, obs) in self.picture.observations() {
+            let sample = self.fix(*key, *obs, now);
+            if sample.weight.total_cmp(&MIN_WEIGHT) != core::cmp::Ordering::Greater {
+                continue;
+            }
+            let dx = sample.x - peak.x;
+            let dy = sample.y - peak.y;
+            if libm::hypotf(dx, dy) > CLUSTER_M {
+                continue;
+            }
+            let w = f64::from(sample.weight);
+            weight += w;
+            east = w.mul_add(f64::from(sample.x), east);
+            north = w.mul_add(f64::from(sample.y), north);
+        }
+        (weight > f64::from(MIN_WEIGHT)).then(|| meters(east / weight, north / weight))
+    }
+
+    /// A detection's weight and position at `now`.
+    fn fix(&self, key: ObsKey, obs: Obs, now: Stamp) -> Fix {
+        Fix {
+            weight: weight(key, obs, now),
+            x: self.grid.meters(obs.x),
+            y: self.grid.meters(obs.y),
+        }
     }
 
     /// Seconds since this vehicle last heard where `peer` was, or since the
@@ -295,6 +333,45 @@ fn pick_diverse(mut scored: Vec<(f32, ObsKey)>) -> Vec<ObsKey> {
     picked
 }
 
+/// One detection's weight and its position, meters.
+#[derive(Clone, Copy)]
+struct Fix {
+    /// Recency-weighted concentration.
+    weight: f32,
+    /// East, meters.
+    x: f32,
+    /// North, meters.
+    y: f32,
+}
+
+impl Fix {
+    /// `self` is a better mode than `other`: heavier, then the lower position
+    /// so a tie is deterministic.
+    fn outranks(self, other: Self) -> bool {
+        match self.weight.total_cmp(&other.weight) {
+            core::cmp::Ordering::Greater => true,
+            core::cmp::Ordering::Less => false,
+            core::cmp::Ordering::Equal => match self.x.total_cmp(&other.x) {
+                core::cmp::Ordering::Less => true,
+                core::cmp::Ordering::Greater => false,
+                core::cmp::Ordering::Equal => {
+                    self.y.total_cmp(&other.y) == core::cmp::Ordering::Less
+                }
+            },
+        }
+    }
+}
+
+/// Meters from the centroid sums. Both coordinates are inside the domain.
+#[expect(
+    clippy::as_conversions,
+    clippy::cast_possible_truncation,
+    reason = "meters within the domain fit f32 comfortably"
+)]
+const fn meters(east: f64, north: f64) -> (f32, f32) {
+    (east as f32, north as f32)
+}
+
 /// The oldest stamp still inside [`HORIZON_S`] at `now`.
 fn horizon(now: Stamp) -> Stamp {
     Stamp::from_secs(now.secs().saturating_sub(HORIZON_S))
@@ -401,6 +478,33 @@ mod tests {
             let mut n = node(s, 50);
             assert!(n.compose(Stamp(400)).obs.len() <= MAX_OBS, "{s:?}");
         }
+    }
+
+    /// @relation(R4.4, scope=function)
+    #[test]
+    fn estimate_follows_the_heavier_distant_detection() {
+        let mut n = Node::new(0, 1, Strategy::RoundRobin, GRID);
+        let old = Obs {
+            x: GRID.cell(1_000.0),
+            y: GRID.cell(5_000.0),
+            level: 0,
+        };
+        let newer = Obs {
+            x: GRID.cell(8_000.0),
+            y: GRID.cell(5_000.0),
+            level: 0,
+        };
+        n.observe(Stamp::from_secs(0), old);
+        n.observe(Stamp::from_secs(2_000), newer);
+        let (x, y) = n.estimate(Stamp::from_secs(2_000)).expect("two detections");
+        let newer_m = (GRID.meters(newer.x), GRID.meters(newer.y));
+        let old_m = (GRID.meters(old.x), GRID.meters(old.y));
+        let to_newer = libm::hypotf(x - newer_m.0, y - newer_m.1);
+        let to_old = libm::hypotf(x - old_m.0, y - old_m.1);
+        assert!(
+            to_newer < to_old,
+            "closer to the newer detection ({to_newer} m) than the old ({to_old} m)"
+        );
     }
 
     #[test]

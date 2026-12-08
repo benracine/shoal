@@ -74,7 +74,7 @@ pub fn record(run: &Run, path: impl AsRef<Path>) -> Result<(), RecordError> {
     for (i, tick) in run.ticks.iter().enumerate() {
         rec.set_time("sim_time", sim_time(tick.time_ms));
         if i.is_multiple_of(PLUME_EVERY) {
-            logged(rec.log("ocean/plume", &plume_image(tick, cell)))?;
+            logged(rec.log("ocean/plume", &plume_image(tick, cell, run.config.domain_m)))?;
         }
         log_fleet(&rec, tick, &mut trails, cell)?;
         log_metrics(&rec, tick)?;
@@ -452,31 +452,19 @@ fn mode_color(mode: Mode) -> rerun::Color {
 }
 
 /// Rasterizes the plume at this tick onto a `GRID` by `GRID` image.
-fn plume_image(tick: &Tick, cell: f32) -> rerun::Image {
+fn plume_image(tick: &Tick, cell: f32, domain_m: f32) -> rerun::Image {
+    let mut env = Environment::new(domain_m);
+    env.plume_center = tick.plume_center;
+    env.plume_sigma = tick.plume_sigma;
     let side = usize::from(GRID);
     let mut rgb = Vec::with_capacity(side.saturating_mul(side).saturating_mul(3));
     for row in 0..GRID {
         for col in 0..GRID {
             let p = Vec2::new((f32::from(col) + 0.5) * cell, (f32::from(row) + 0.5) * cell);
-            rgb.extend(shade(concentration(tick.plume_center, tick.plume_sigma, p)));
+            rgb.extend(shade(env.concentration(p)));
         }
     }
     rerun::Image::from_rgb24(rgb, [u32::from(GRID); 2])
-}
-
-/// Plume concentration in `[0, 1]` for a Gaussian centered on `center`.
-fn concentration(center: Vec2, sigma: f32, p: Vec2) -> f32 {
-    let d = p - center;
-    let s2 = sigma * sigma;
-    if s2 <= 0.0 {
-        return 0.0;
-    }
-    #[expect(
-        clippy::suboptimal_flops,
-        reason = "fused multiply-add would change rounding and the recorded pixels"
-    )]
-    let r2 = d.x * d.x + d.y * d.y;
-    libm::expf(-r2 / (2.0 * s2))
 }
 
 /// Maps a concentration in `[0, 1]` to an RGB pixel.

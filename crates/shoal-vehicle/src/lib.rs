@@ -1,10 +1,10 @@
 //! Underwater glider model, carried by the current while it flies.
 //!
 //! Most of a fleet surveys: each surveyor holds its heading, reflecting off
-//! the domain edges, and samples whatever water it crosses. A few trackers
-//! chase the plume: a tracker heads for its own estimate of the plume, if it
-//! has one, and climbs the concentration gradient once it detects it. A
-//! tracker's estimate is only as good as what its peers told it.
+//! the domain edges, and samples whatever water it crosses. A tracker holds
+//! its heading for a whole dive. At the end of the dive it aims at the
+//! strongest sample it took, or, if it never detected the plume, at its own
+//! estimate. It never samples the ocean anywhere but where it is.
 
 use shoal_environment::{Environment, Vec2};
 
@@ -26,7 +26,8 @@ pub enum Mode {
     Searching,
     /// Plume not detected: head for this vehicle's estimate of the plume.
     Converging,
-    /// Plume detected: climb the concentration gradient.
+    /// Plume detected on the current dive. The heading still waits for the
+    /// dive boundary.
     Tracking,
 }
 
@@ -41,20 +42,27 @@ pub struct Vehicle {
     pub position: Vec2,
     /// Through-water speed, m/s.
     pub speed: f32,
-    /// Unit heading used while searching; reflects off domain edges.
+    /// Unit heading held until the next dive boundary. Reflects off domain edges.
     pub search_heading: Vec2,
     /// Concentration measured at the last step.
     pub reading: f32,
     /// Behavior chosen from the last reading.
     pub mode: Mode,
+    /// Seconds flown on the current dive.
+    pub dive_s: f32,
+    /// Where the strongest reading of this dive was taken, and that reading.
+    pub peak: Option<(Vec2, f32)>,
 }
 
-/// Finite-difference offset for gradient sensing, meters.
-const SENSE_OFFSET: f32 = 25.0;
+/// How long a tracker holds its heading, seconds. A glider changes heading
+/// at the end of a dive; field dives run three to six hours.
+pub const DIVE_S: f32 = 3.0 * 3_600.0;
 /// Sensor noise floor: below this the plume is undetectable.
 pub const DETECTION_THRESHOLD: f32 = 1e-3;
 /// Within this distance of its estimate, a vehicle searches instead, meters.
 pub const ARRIVAL_RADIUS: f32 = 300.0;
+/// A peak sample closer than this is treated as "still here", meters.
+const PEAK_HOLD_M: f32 = 50.0;
 
 impl Vehicle {
     /// Creates a searching tracker; `search_heading` is normalized.
@@ -68,6 +76,8 @@ impl Vehicle {
             search_heading: search_heading.normalized(),
             reading: 0.0,
             mode: Mode::Searching,
+            dive_s: 0.0,
+            peak: None,
         }
     }
 
@@ -79,40 +89,36 @@ impl Vehicle {
         self
     }
 
-    /// Central-difference concentration gradient (unscaled) at the vehicle.
-    fn gradient(&self, env: &Environment) -> Vec2 {
-        let p = self.position;
-        let ex = Vec2::new(SENSE_OFFSET, 0.0);
-        let ey = Vec2::new(0.0, SENSE_OFFSET);
-        let dx = env.concentration(p + ex) - env.concentration(p - ex);
-        let dy = env.concentration(p + ey) - env.concentration(p - ey);
-        Vec2::new(dx, dy)
-    }
-
     /// The estimate, if there is one and it is not already here.
     fn far_goal(&self, goal: Option<Vec2>) -> Option<Vec2> {
         goal.filter(|g| g.distance(self.position) > ARRIVAL_RADIUS)
     }
 
-    /// Unit through-water heading for the current mode, given this vehicle's
-    /// estimate of the plume center.
+    /// Unit through-water heading held for the current dive.
     #[must_use]
-    pub fn heading(&self, env: &Environment, goal: Option<Vec2>) -> Vec2 {
-        match self.mode {
-            Mode::Tracking => self.gradient(env).normalized(),
-            Mode::Surveying => self.search_heading,
-            Mode::Searching | Mode::Converging => self
-                .far_goal(goal)
-                .map_or(self.search_heading, |g| (g - self.position).normalized()),
+    pub const fn heading(&self) -> Vec2 {
+        self.search_heading
+    }
+
+    /// Moves the vehicle for `dt` seconds and keeps it inside the domain.
+    /// A tracker picks a new heading only when the dive ends.
+    pub fn step(&mut self, env: &Environment, dt: f32, goal: Option<Vec2>) {
+        self.advance(env, dt);
+        self.reading = env.concentration(self.position);
+        self.note_peak();
+        self.mode = self.mode_after(goal);
+        self.dive_s += dt;
+        if self.role == Role::Tracker && self.dive_s >= DIVE_S {
+            self.search_heading = self.next_heading(goal);
+            self.dive_s = 0.0;
+            self.peak = None;
         }
     }
 
-    /// Moves the vehicle for `dt` seconds, keeps it inside the domain by
-    /// reflecting the search heading, then takes a reading and picks a mode.
-    pub fn step(&mut self, env: &Environment, dt: f32, goal: Option<Vec2>) {
-        let velocity = self.heading(env, goal).scale(self.speed) + env.current(self.position);
+    /// Flies the committed heading and reflects it off the domain edges.
+    fn advance(&mut self, env: &Environment, dt: f32) {
+        let velocity = self.search_heading.scale(self.speed) + env.current(self.position);
         let mut next = self.position + velocity.scale(dt);
-
         if next.x < 0.0 || next.x > env.size {
             self.search_heading.x = -self.search_heading.x;
             next.x = next.x.clamp(0.0, env.size);
@@ -121,10 +127,25 @@ impl Vehicle {
             self.search_heading.y = -self.search_heading.y;
             next.y = next.y.clamp(0.0, env.size);
         }
-
         self.position = next;
-        self.reading = env.concentration(next);
-        self.mode = if self.role == Role::Surveyor {
+    }
+
+    /// Keeps the strongest reading of this dive, preferring a later tie.
+    fn note_peak(&mut self) {
+        if self.role != Role::Tracker {
+            return;
+        }
+        let replace = self.peak.is_none_or(|(_, reading)| {
+            self.reading.total_cmp(&reading) != core::cmp::Ordering::Less
+        });
+        if replace {
+            self.peak = Some((self.position, self.reading));
+        }
+    }
+
+    /// Sensing state. The heading does not follow it until the dive ends.
+    fn mode_after(&self, goal: Option<Vec2>) -> Mode {
+        if self.role == Role::Surveyor {
             Mode::Surveying
         } else if self.reading >= DETECTION_THRESHOLD {
             Mode::Tracking
@@ -132,7 +153,27 @@ impl Vehicle {
             Mode::Converging
         } else {
             Mode::Searching
-        };
+        }
+    }
+
+    /// Heading for the next dive: back toward the strongest sample, else
+    /// toward the estimate, else straight on.
+    fn next_heading(&self, goal: Option<Vec2>) -> Vec2 {
+        self.toward_peak().unwrap_or_else(|| {
+            self.far_goal(goal)
+                .map_or(self.search_heading, |g| (g - self.position).normalized())
+        })
+    }
+
+    /// Direction to this dive's strongest sample, when it was a detection
+    /// and it is not where the vehicle is standing.
+    fn toward_peak(&self) -> Option<Vec2> {
+        let (at, reading) = self.peak?;
+        if reading < DETECTION_THRESHOLD {
+            return None;
+        }
+        let to = at - self.position;
+        (to.length() > PEAK_HOLD_M).then(|| to.normalized())
     }
 }
 
@@ -142,7 +183,7 @@ impl Vehicle {
     reason = "tests panic on failure by design"
 )]
 mod tests {
-    use super::{ARRIVAL_RADIUS, DETECTION_THRESHOLD, Mode, Vehicle};
+    use super::{ARRIVAL_RADIUS, DETECTION_THRESHOLD, DIVE_S, Mode, Vehicle};
     use shoal_environment::{Environment, Vec2};
 
     const SIZE: f32 = 10_000.0;
@@ -187,14 +228,14 @@ mod tests {
     #[test]
     fn converges_on_a_distant_estimate() {
         let env = Environment::new(SIZE);
-        let mut v = Vehicle::new(0, Vec2::new(500.0, 500.0), 0.3, Vec2::new(1.0, 0.0));
-        let goal = Vec2::new(500.0, 3_000.0);
-        v.step(&env, 1.0, Some(goal));
+        let mut v = Vehicle::new(0, Vec2::new(5_000.0, 5_000.0), 0.0, Vec2::new(1.0, 0.0));
+        let goal = Vec2::new(5_000.0, 8_000.0);
+        v.step(&env, DIVE_S, Some(goal));
         assert_eq!(v.mode, Mode::Converging, "a distant estimate pulls");
-        let heading = v.heading(&env, Some(goal));
+        let heading = v.heading();
         assert!(
             heading.y > 0.99,
-            "heads north to the estimate, got {heading:?}"
+            "the next dive heads north to the estimate, got {heading:?}"
         );
         let near = Some(v.position + Vec2::new(ARRIVAL_RADIUS * 0.5, 0.0));
         v.step(&env, 1.0, near);
@@ -210,24 +251,28 @@ mod tests {
         v.step(&env, 1.0, goal);
         assert!(v.reading >= DETECTION_THRESHOLD, "it is in the plume");
         assert_eq!(v.mode, Mode::Surveying, "but keeps surveying");
-        assert_eq!(v.heading(&env, goal), Vec2::new(0.0, 1.0), "on its line");
+        assert_eq!(v.heading(), Vec2::new(0.0, 1.0), "on its line");
     }
 
     /// @relation(R4.1, scope=function)
     #[test]
-    fn detects_plume_and_tracks() {
-        let mut env = Environment::new(SIZE);
-        let start = env.plume_center + Vec2::new(env.plume_sigma, 0.0);
-        let mut v = Vehicle::new(0, start, 0.3, Vec2::new(1.0, 0.0));
-        v.step(&env, 1.0, None);
-        assert!(v.reading >= DETECTION_THRESHOLD, "reading above threshold");
-        assert_eq!(v.mode, Mode::Tracking, "vehicle switches to tracking");
-        env.step(1.0);
-        let heading = v.heading(&env, None);
+    fn next_dive_aims_at_the_strongest_sample() {
+        let env = Environment::new(SIZE);
+        let start = env.plume_center + Vec2::new(1_200.0, 0.0);
+        let mut v = Vehicle::new(0, start, 0.3, Vec2::new(-1.0, 0.0));
+        let steps = 540_u16;
+        assert!(
+            f32::from(steps).mul_add(20.0, -DIVE_S).abs() <= 1.0,
+            "the loop covers one dive"
+        );
+        for _ in 0..steps {
+            v.step(&env, 20.0, None);
+        }
+        let heading = v.heading();
         let to_center = env.plume_center - v.position;
         assert!(
             heading.x.mul_add(to_center.x, heading.y * to_center.y) > 0.0,
-            "tracking heads toward the plume center"
+            "the next dive aims back toward the plume, heading {heading:?}"
         );
     }
 }

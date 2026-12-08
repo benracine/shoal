@@ -15,6 +15,13 @@ use crate::rng::Rng;
 pub const TICK_MS: u64 = 20_000;
 /// Salt that separates the channel's random stream from the spawn stream.
 const CHANNEL_SALT: u64 = 0xC4A7_7E1D_0CEA_0001;
+/// Salt for where a replacement plume appears. Kept off the channel stream
+/// so a new source does not reshuffle who hears whom.
+const PLUME_SALT: u64 = 0x0A11_0000_0000_0001;
+/// How long one source lives before it is replaced, seconds.
+const SOURCE_LIFE_S: u64 = 4 * 3_600;
+/// Minimum distance from the corpse to the new source, meters.
+const SOURCE_SEPARATION_M: f32 = 4_000.0;
 
 /// Everything that defines a run. Same config, same run, on any platform.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -237,6 +244,8 @@ struct Sim {
     members: Vec<Member>,
     /// Draws for the channel.
     rng: Rng,
+    /// Draws for where a replacement source appears.
+    plume_rng: Rng,
     /// Frames in flight, by transmission index.
     in_flight: BTreeMap<usize, Vec<u8>>,
     /// The record so far.
@@ -304,6 +313,7 @@ impl Sim {
             env: Environment::new(size),
             members,
             rng: Rng::new(config.seed ^ CHANNEL_SALT),
+            plume_rng: Rng::new(config.seed ^ PLUME_SALT),
             in_flight: BTreeMap::new(),
             run: Run {
                 config,
@@ -317,6 +327,7 @@ impl Sim {
     /// senses where it was spawned and does not move.
     fn tick(&mut self, now_ms: u64) {
         let dt = ratio(TICK_MS, 1_000_u64);
+        self.handoff(now_ms);
         if now_ms > 0 {
             self.env.step(dt);
         }
@@ -340,6 +351,39 @@ impl Sim {
         }
         let sample = self.sample(now_ms);
         self.run.ticks.push(sample);
+    }
+
+    /// Replaces the plume when its life ends, far enough from the corpse
+    /// that the two are different sources.
+    fn handoff(&mut self, now_ms: u64) {
+        let life_ms = SOURCE_LIFE_S.saturating_mul(1_000);
+        let end_ms = u64::from(self.config.duration_s).saturating_mul(1_000);
+        if now_ms == 0 || now_ms >= end_ms || !now_ms.is_multiple_of(life_ms) {
+            return;
+        }
+        let old = self.env.plume_center;
+        let center = self.next_source(old);
+        self.env.relocate(center);
+    }
+
+    /// A point in the domain at least [`SOURCE_SEPARATION_M`] from `old`.
+    fn next_source(&mut self, old: Vec2) -> Vec2 {
+        let size = self.config.domain_m;
+        let margin = 1_000.0_f32;
+        let span = margin.mul_add(-2.0, size).max(0.0);
+        for _ in 0_u8..32 {
+            let east = self.plume_rng.unit().mul_add(span, margin);
+            let north = self.plume_rng.unit().mul_add(span, margin);
+            let p = Vec2::new(east, north);
+            if p.distance(old) >= SOURCE_SEPARATION_M {
+                return p;
+            }
+        }
+        let flipped = Vec2::new(size - old.x, size - old.y);
+        if flipped.distance(old) >= SOURCE_SEPARATION_M {
+            return flipped;
+        }
+        Vec2::new(margin, size - margin)
     }
 
     /// Records where everyone is and what everyone believes.
@@ -532,6 +576,34 @@ mod tests {
         assert!(
             r.transmissions.iter().all(|t| t.outcome != Outcome::Lost),
             "a lossless channel loses nothing"
+        );
+    }
+
+    /// @relation(R4.3, scope=function)
+    #[test]
+    fn a_replaced_source_appears_kilometers_from_the_corpse() {
+        let life_ms = 4 * 3_600 * 1_000;
+        let r = run(&Config {
+            duration_s: 4 * 3_600 + 20,
+            vehicles: 2,
+            trackers: 1,
+            ..Config::new(1, Strategy::RoundRobin, 0.0)
+        });
+        let before = r
+            .ticks
+            .iter()
+            .rev()
+            .find(|t| t.time_ms < life_ms)
+            .expect("a tick before the replacement");
+        let after = r
+            .ticks
+            .iter()
+            .find(|t| t.time_ms >= life_ms)
+            .expect("a tick at the replacement");
+        let jump = before.plume_center.distance(after.plume_center);
+        assert!(
+            jump >= 3_900.0,
+            "new source is 4 km from the corpse, allowing one advection step, got {jump} m"
         );
     }
 

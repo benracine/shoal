@@ -1,4 +1,4 @@
-//! Synthetic ocean: one steady eddy current and a drifting Gaussian plume.
+//! Synthetic ocean: one steady eddy and a patchy plume that can be replaced.
 //!
 //! Positions are in meters within a square domain `[0, size)`. Transcendental
 //! functions come from `libm`, not the platform C library, so results are
@@ -66,6 +66,17 @@ impl core::ops::Sub for Vec2 {
     }
 }
 
+/// Offsets in meters, and amplitudes, of the plume's patches.
+///
+/// The first patch is the source the fleet is scored against. The others
+/// sit hundreds of meters away, so a local climb can head for the wrong rise.
+const PATCHES: [(f32, f32, f32); 4] = [
+    (0.0, 0.0, 1.0),
+    (700.0, 250.0, 0.5),
+    (-500.0, 600.0, 0.4),
+    (250.0, -800.0, 0.35),
+];
+
 /// The ocean state: a steady eddy current and a plume advected by it.
 #[derive(Clone, Debug)]
 pub struct Environment {
@@ -120,17 +131,39 @@ impl Environment {
         Vec2::new(-d.y, d.x).scale(speed / r)
     }
 
-    /// Plume concentration in `[0, 1]`.
+    /// Plume concentration in `[0, 1]`: the strongest patch at `p`.
     #[must_use]
     pub fn concentration(&self, p: Vec2) -> f32 {
-        let d = p - self.plume_center;
+        let mut peak = 0.0_f32;
+        for &(dx, dy, amp) in &PATCHES {
+            let here = self.blob(p, Vec2::new(dx, dy), amp);
+            if here.total_cmp(&peak) == core::cmp::Ordering::Greater {
+                peak = here;
+            }
+        }
+        peak
+    }
+
+    /// Replaces the plume with a new source at `center`, at the initial spread.
+    pub fn relocate(&mut self, center: Vec2) {
+        self.plume_center = center;
+        self.plume_sigma = self.size * 0.04;
+    }
+
+    /// One patch: `amp` times a Gaussian of width `plume_sigma` about `offset`
+    /// from the plume center.
+    fn blob(&self, p: Vec2, offset: Vec2, amp: f32) -> f32 {
+        let d = p - (self.plume_center + offset);
         let s2 = self.plume_sigma * self.plume_sigma;
+        if s2 <= 0.0 {
+            return 0.0;
+        }
         #[expect(
             clippy::suboptimal_flops,
             reason = "fused multiply-add would change rounding and the recorded results"
         )]
         let r2 = d.x * d.x + d.y * d.y;
-        libm::expf(-r2 / (2.0 * s2))
+        amp * libm::expf(-r2 / (2.0 * s2))
     }
 
     /// Advects the plume by the current and spreads it over `dt` seconds.
@@ -157,6 +190,11 @@ mod tests {
     use super::{Environment, Vec2};
 
     const SIZE: f32 = 10_000.0;
+
+    fn patch_at(env: &Environment, i: u16, j: u16) -> bool {
+        let p = Vec2::new(f32::from(i) * 250.0, f32::from(j) * 250.0);
+        env.plume_center.distance(p) >= 500.0 && env.concentration(p) >= 0.3
+    }
     const TOL: f32 = 1e-6;
 
     #[test]
@@ -225,6 +263,31 @@ mod tests {
                 assert!((0.0..=1.0).contains(&c), "concentration {c} at {p:?}");
             }
         }
+    }
+
+    /// @relation(R4.5, scope=function)
+    #[test]
+    fn a_patch_rises_away_from_the_center() {
+        let env = Environment::new(SIZE);
+        let found = (0_u16..40).any(|i| (0_u16..40).any(|j| patch_at(&env, i, j)));
+        assert!(found, "a rise of at least 0.3 sits 500 m from the center");
+    }
+
+    #[test]
+    fn relocate_starts_a_tight_source_at_the_new_center() {
+        let mut env = Environment::new(SIZE);
+        env.step(10_000.0);
+        let grown = env.plume_sigma;
+        env.relocate(Vec2::new(1_000.0, 2_000.0));
+        assert!(env.plume_sigma < grown, "a new source starts tight");
+        assert!(
+            (env.plume_center.x - 1_000.0).abs() <= TOL,
+            "east coordinate moves"
+        );
+        assert!(
+            (env.plume_center.y - 2_000.0).abs() <= TOL,
+            "north coordinate moves"
+        );
     }
 
     #[test]

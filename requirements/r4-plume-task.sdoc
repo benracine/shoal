@@ -18,9 +18,9 @@ SOURCE: Mission; adaptive ocean sampling with autonomous vehicles
 UID: R4.1
 LEVEL: L2
 STATUS: Implemented
-TITLE: Climb the gradient
-STATEMENT: While a vehicle's concentration reading is at or above the detection threshold, the vehicle shall steer within 90 degrees of the direction to the plume center.
-RATIONALE: A positive projection onto the direction to the source is the minimal property of any gradient-following behavior.
+TITLE: Aim the next dive at the strongest sample
+STATEMENT: When a tracker finishes a dive whose strongest sample was at or above the detection threshold and more than 50 m away, the tracker shall set the next dive heading within 90 degrees of the direction to that sample.
+RATIONALE: A glider holds its heading for a dive of three to six hours and carries one sensor, so the uphill direction is the bearing back to the strongest reading of the dive it just finished. A positive projection onto that bearing is the bound.
 PRIORITY: P1
 VERIFICATION: Test
 RELATIONS:
@@ -34,6 +34,45 @@ STATUS: Implemented
 TITLE: Stay in the operating area
 STATEMENT: At each sim step, the simulator shall keep each vehicle's position within the operating area.
 RATIONALE: Hazard: a vehicle carried out of the area leaves the comms graph and the analysis silently.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R4
+
+[REQUIREMENT]
+UID: R4.3
+LEVEL: L2
+STATUS: Implemented
+TITLE: Replace the source away from the corpse
+STATEMENT: When the plume source is replaced, the simulator shall place the new source at least 4000 m from the source it replaces.
+RATIONALE: A replacement on top of the corpse gives the fleet nothing new to find. 4000 m is about 4 hours of travel at 0.3 m/s, so the handoff is a new search.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R4
+
+[REQUIREMENT]
+UID: R4.4
+LEVEL: L2
+STATUS: Implemented
+TITLE: Estimate follows the heavier detection
+STATEMENT: When a vehicle holds two plume detections separated by more than 4000 m, the vehicle's plume estimate shall lie closer to the detection with the greater recency-weighted concentration than to the other detection.
+RATIONALE: A centroid of a dead source and a new one lies in the empty water between them. Recency-weighted concentration discounts a detection by a factor of e per 1800 s of age, so a fresh report can outweigh the corpse.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R4
+
+[REQUIREMENT]
+UID: R4.5
+LEVEL: L2
+STATUS: Implemented
+TITLE: Plume has a patch away from the center
+STATEMENT: The environment shall include a plume patch whose peak concentration is at least 0.3 at a point at least 500 m from the plume center.
+RATIONALE: A smooth circular plume has a slope that always points at the center. A second rise lets a vehicle climb the wrong hill.
 PRIORITY: P1
 VERIFICATION: Test
 RELATIONS:
