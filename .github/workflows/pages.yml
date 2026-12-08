@@ -3,6 +3,19 @@ name: Pages
 on:
   push:
     branches: [main]
+    # Early-and-often README/docs pushes must not restart the curated recording.
+    paths:
+      - "crates/**"
+      - "site/**"
+      - "scripts/build_site.sh"
+      - "scripts/check_pages.py"
+      - "scripts/render_docs.py"
+      - "requirements/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "justfile"
+      - "rust-toolchain.toml"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -10,8 +23,8 @@ permissions:
   pages: write
   id-token: write
 
-# Do not cancel in-flight deploys: recording the curated run takes minutes,
-# and early-and-often pushes were killing every Pages build before publish.
+# Keep one deploy running. Newer pushes only replace other *pending* runs in
+# this group; an in-flight recording is left alone (cancel-in-progress: false).
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -23,12 +36,15 @@ env:
 
 jobs:
   build:
+    name: Build site
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - name: Install toolchain from rust-toolchain.toml
         run: rustup toolchain install && rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: pages
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
@@ -37,7 +53,10 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: pip install strictdoc
+      - name: Install StrictDoc
+        run: pip install strictdoc
+      - name: Compile shoal-sim (release)
+        run: cargo build --release --locked -p shoal-sim
       - name: Record the curated scenario
         run: cargo run --release --locked -p shoal-sim
       - name: Build the static site
@@ -47,6 +66,7 @@ jobs:
           path: site/dist
 
   deploy:
+    name: Deploy Pages
     needs: build
     runs-on: ubuntu-latest
     environment:
