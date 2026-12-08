@@ -4,7 +4,7 @@ Status: draft
 
 ## Context
 
-<!-- 32 bytes per frame, one frame per vehicle every 2 minutes, up to 50 %
+<!-- 32 bytes per frame, one frame per vehicle every 2 minutes, up to 50%
 loss. What makes an item valuable to a receiver? -->
 
 ## Decision

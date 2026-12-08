@@ -99,7 +99,7 @@ sequenceDiagram
 ## Core ideas
 
 - **The channel is the hard part.** One shared half-duplex acoustic
-  channel with round-robin 10 s slots, 32-byte frames, 0 % to 50 % frame
+  channel with round-robin 10 s slots, 32-byte frames, 0% to 50% frame
   loss, and limited range. Modeled first and modeled carefully.
 - **Shared state** is a grow-only map of plume observations plus
   last-writer-wins status per vehicle (position, health). Merges are

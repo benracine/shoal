@@ -57,8 +57,8 @@ UID: R1.2
 LEVEL: L2
 STATUS: Proposed
 TITLE: Value-per-byte beats the baselines
-STATEMENT: At each frame loss rate of 0 %, 10 %, 30 %, and 50 %, the value-per-byte strategy shall produce a lower median picture error over 100 seeds than both the round-robin and freshest-first strategies.
-RATIONALE: At 32 bytes per 10 s, full convergence of a growing observation map is impossible, so the useful question is which strategy keeps each vehicle's picture closest to the truth. The loss rates span the field-reported range of 20 % to 50 % plus a lossless control.
+STATEMENT: At each frame loss rate of 0%, 10%, 30%, and 50%, the value-per-byte strategy shall produce a lower median picture error over 100 seeds than both the round-robin and freshest-first strategies.
+RATIONALE: At 32 bytes per 10 s, full convergence of a growing observation map is impossible, so the useful question is which strategy keeps each vehicle's picture closest to the truth. The loss rates span the field-reported range of 20% to 50% plus a lossless control.
 PRIORITY: P0
 VERIFICATION: Analysis
 RELATIONS:

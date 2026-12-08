@@ -57,7 +57,7 @@ comprehensible, and able to be validated**. In practice:
    *as possible*, *etc.*, *and so on*, *including but not limited to*,
    *support*, *handle*, *should*, *will*, *may*.
 5. No escape clauses ("if practical", "where possible").
-6. Explicit conditions and ranges: "for dropout rates from 0 % to 50 %",
+6. Explicit conditions and ranges: "for dropout rates from 0% to 50%",
    "within 600 s of sim time", "for fleets of 10 to 20 vehicles".
 7. Units on every number; SI; sim time and wall time are distinct terms.
 8. Use "each" for universal quantification over a defined set.

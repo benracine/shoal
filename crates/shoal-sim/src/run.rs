@@ -46,7 +46,7 @@ pub struct Config {
 
 impl Config {
     /// The reference scenario: 12 gliders (4 trackers, 8 surveyors), 12
-    /// hours, a 10 km domain, 5 km acoustic range, and 2 % of frames hit by
+    /// hours, a 10 km domain, 5 km acoustic range, and 2% of frames hit by
     /// a bit error.
     #[must_use]
     pub const fn new(seed: u64, strategy: Strategy, loss: f32) -> Self {

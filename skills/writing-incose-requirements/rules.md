@@ -37,7 +37,7 @@ Split, and bound the second:
 > R4.1.1: When a vehicle records a plume observation, the vehicle shall
 > include that observation in its next outgoing sync message.
 >
-> R4.1.2: While link dropout is at most 30 %, the fleet shall reach
+> R4.1.2: While link dropout is at most 30%, the fleet shall reach
 > identical observation sets within 1 800 s of sim time after the last new
 > observation, at the 95th percentile over 100 seeds. (Analysis)
 

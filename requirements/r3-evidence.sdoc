@@ -32,7 +32,7 @@ UID: R3.2
 LEVEL: L2
 STATUS: Proposed
 TITLE: Strategy comparison
-STATEMENT: For each sending strategy, the results pipeline shall report median and 95th-percentile picture error, status age, and bytes sent at frame loss rates of 0 %, 10 %, 30 %, and 50 %, over 100 seeds each.
+STATEMENT: For each sending strategy, the results pipeline shall report median and 95th-percentile picture error, status age, and bytes sent at frame loss rates of 0%, 10%, 30%, and 50%, over 100 seeds each.
 RATIONALE: These are the numbers behind the README's one chart; publishing the tail as well as the median keeps the comparison honest.
 PRIORITY: P0
 VERIFICATION: Analysis

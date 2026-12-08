@@ -15,7 +15,7 @@ use crate::strategy::Strategy;
 /// point to where it was, not where it is.
 pub const MEMORY_S: f32 = 1_800.0;
 /// Observations older than this are ignored by the estimate and by the
-/// strategies that weigh them; their weight has fallen below 0.3 %.
+/// strategies that weigh them; their weight has fallen below 0.3%.
 pub const HORIZON_S: u32 = 3 * 3_600;
 /// Below this total weight a picture has no estimate.
 const MIN_WEIGHT: f32 = 1e-6;
