@@ -1,0 +1,21 @@
+[package]
+name = "shoal-protocol"
+description = "Sans-IO sync protocol for the shoal fleet: shared picture, 32-byte frames, sending strategies"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme.workspace = true
+
+[dependencies]
+libm.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true
