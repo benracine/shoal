@@ -1,0 +1,41 @@
+[DOCUMENT]
+TITLE: R3 Evidence
+
+[GRAMMAR]
+IMPORT_FROM_FILE: requirements.sgra
+
+[REQUIREMENT]
+UID: R3
+LEVEL: L1
+STATUS: Proposed
+TITLE: Repeatable evidence
+STATEMENT: Each published claim about the protocol shall be reproducible from a seed and a configuration.
+RATIONALE: A claim nobody can rerun is an anecdote. Deterministic simulation is how flight and defense teams test distributed software.
+PRIORITY: P0
+SOURCE: Mission; deterministic simulation testing of distributed systems; aerospace verification practice
+
+[REQUIREMENT]
+UID: R3.1
+LEVEL: L2
+STATUS: Proposed
+TITLE: Deterministic runs
+STATEMENT: Given the same seed and configuration, the simulator shall produce an identical event-log hash on each run, on macOS and on Linux.
+RATIONALE: Determinism is what makes a failing seed a bug report instead of a ghost. Cross-platform covers the developer laptop and the CI runner.
+PRIORITY: P0
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R3
+
+[REQUIREMENT]
+UID: R3.2
+LEVEL: L2
+STATUS: Proposed
+TITLE: Strategy comparison
+STATEMENT: For each sending strategy, the results pipeline shall report median and 95th-percentile picture error, status age, and bytes sent at frame loss rates of 0 %, 10 %, 30 %, and 50 %, over 100 seeds each.
+RATIONALE: These are the numbers behind the README's one chart; publishing the tail as well as the median keeps the comparison honest.
+PRIORITY: P0
+VERIFICATION: Analysis
+RELATIONS:
+- TYPE: Parent
+  VALUE: R3

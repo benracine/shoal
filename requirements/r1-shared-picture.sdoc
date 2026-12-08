@@ -1,0 +1,92 @@
+[DOCUMENT]
+TITLE: R1 Shared picture
+
+[GRAMMAR]
+IMPORT_FROM_FILE: requirements.sgra
+
+[REQUIREMENT]
+UID: R1
+LEVEL: L1
+STATUS: Proposed
+TITLE: Shared picture over lossy links
+STATEMENT: While links between vehicles drop, delay, or reorder messages, the fleet shall maintain one shared picture of the plume.
+RATIONALE: Every vehicle decides from its own copy of the picture; divergent copies send vehicles to the wrong water. This is the mission's core problem.
+PRIORITY: P0
+SOURCE: Mission; uncrewed fleets sharing state over contested, lossy, low-bandwidth links
+
+[REQUIREMENT]
+UID: R1.1
+LEVEL: L2
+STATUS: Proposed
+TITLE: Order-independent merge
+STATEMENT: When two vehicles have each received the other's latest shared state, in any order and any number of times, the two vehicles shall hold identical shared state.
+RATIONALE: Lossy links with retries deliver messages late, twice, or out of order, so correctness cannot depend on delivery order or exactly-once delivery.
+PRIORITY: P0
+RELATIONS:
+- TYPE: Parent
+  VALUE: R1
+
+[REQUIREMENT]
+UID: R1.1.1
+LEVEL: L3
+STATUS: Proposed
+TITLE: Observation merge laws
+STATEMENT: The observation map merge shall be commutative, associative, and idempotent.
+RATIONALE: These three laws are sufficient for R1.1 on a grow-only set; they are checkable by property tests and, on integer keys, by Kani.
+PRIORITY: P0
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R1.1
+
+[REQUIREMENT]
+UID: R1.1.2
+LEVEL: L3
+STATUS: Proposed
+TITLE: Stale status rejected
+STATEMENT: If a vehicle receives a status for another vehicle with a timestamp at or before the timestamp it holds for that vehicle, then the vehicle shall keep the held status.
+RATIONALE: Hazard: a delayed message overwrites newer status, and the fleet acts on a position that is hours old.
+PRIORITY: P0
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R1.1
+
+[REQUIREMENT]
+UID: R1.2
+LEVEL: L2
+STATUS: Proposed
+TITLE: Value-per-byte beats the baselines
+STATEMENT: At each frame loss rate of 0 %, 10 %, 30 %, and 50 %, the value-per-byte strategy shall produce a lower median picture error over 100 seeds than both the round-robin and freshest-first strategies.
+RATIONALE: At 32 bytes per 10 s, full convergence of a growing observation map is impossible, so the useful question is which strategy keeps each vehicle's picture closest to the truth. The loss rates span the field-reported range of 20 % to 50 % plus a lossless control.
+PRIORITY: P0
+VERIFICATION: Analysis
+RELATIONS:
+- TYPE: Parent
+  VALUE: R1
+
+[REQUIREMENT]
+UID: R1.3
+LEVEL: L2
+STATUS: Proposed
+TITLE: Sync fits one acoustic frame
+STATEMENT: When a vehicle sends a sync message over the acoustic channel, the vehicle shall encode the message in at most 32 bytes.
+RATIONALE: Acoustic modems carry 32 to 256 byte frames; the project targets the low end at 80 bps. A message that fragments multiplies its chance of loss.
+PRIORITY: P0
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R1
+
+[REQUIREMENT]
+UID: R1.4
+LEVEL: L2
+STATUS: Proposed
+TITLE: Corrupt frames discarded
+STATEMENT: If a received frame fails its integrity check, then the receiving vehicle shall discard the frame and record it as dropped.
+RATIONALE: Hazard: a bit error decodes into a false observation that then propagates fleet-wide and never leaves a grow-only map.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R1

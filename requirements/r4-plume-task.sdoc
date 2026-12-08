@@ -1,0 +1,41 @@
+[DOCUMENT]
+TITLE: R4 Plume task
+
+[GRAMMAR]
+IMPORT_FROM_FILE: requirements.sgra
+
+[REQUIREMENT]
+UID: R4
+LEVEL: L1
+STATUS: Implemented
+TITLE: Find and follow the plume
+STATEMENT: The fleet shall find and follow a drifting plume within the operating area.
+RATIONALE: The task gives the shared picture a purpose; it is the stage, not the star, and stays simple until sync works.
+PRIORITY: P1
+SOURCE: Mission; adaptive ocean sampling with autonomous vehicles
+
+[REQUIREMENT]
+UID: R4.1
+LEVEL: L2
+STATUS: Implemented
+TITLE: Climb the gradient
+STATEMENT: While a vehicle's concentration reading is at or above the detection threshold, the vehicle shall steer within 90 degrees of the direction to the plume center.
+RATIONALE: A positive projection onto the direction to the source is the minimal property of any gradient-following behavior.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R4
+
+[REQUIREMENT]
+UID: R4.2
+LEVEL: L2
+STATUS: Implemented
+TITLE: Stay in the operating area
+STATEMENT: At each sim step, the simulator shall keep each vehicle's position within the operating area.
+RATIONALE: Hazard: a vehicle carried out of the area leaves the comms graph and the analysis silently.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R4
