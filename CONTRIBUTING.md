@@ -14,6 +14,7 @@ just view     # open output/shoal.rrd in the Rerun web viewer
 just sweep    # seed sweep → output/sweep.csv + .parquet
 just chart    # aggregate sweep into docs/images/strategy-sweep.svg
 just route    # current-aware path demo across the eddy
+just softwrap # one source line per paragraph (viewer wraps)
 just site     # build the GitHub Pages artifact into site/dist
 just test     # run tests
 just lint     # rustfmt, clippy, markdownlint
