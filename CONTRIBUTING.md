@@ -14,8 +14,9 @@ Build output goes to `~/.cache/cargo-target/swarm` (set in
 ## Everyday commands
 
 ```sh
-just sim      # run a scenario, write swarm.rrd
-just view     # open swarm.rrd in the Rerun web viewer
+just sim      # run a scenario, write output/shoal.rrd
+just view     # open output/shoal.rrd in the Rerun web viewer
+just site     # build the GitHub Pages artifact into site/dist
 just test     # run tests
 just lint     # rustfmt, clippy, markdownlint
 just reqs     # check requirements and their test links
@@ -51,7 +52,7 @@ so in its doc comment:
 ```rust
 /// @relation(R4.1, scope=function)
 #[test]
-fn detects_plume_and_tracks() { /* ... */ }
+fn next_dive_aims_at_the_strongest_sample() { /* ... */ }
 ```
 
 Mark the requirement `Implemented` in the same commit. `just reqs` fails

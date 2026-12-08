@@ -17,6 +17,9 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) and
   may fix formatting or links.
 - **No AI attribution in commits:** no `Co-authored-by` or other trailers
   naming an AI tool. How AI was used is described in the README instead.
+- **Small regular commits, then push.** Prefer a few focused commits over
+  one large dump; push when the user asks to keep moving, unless they
+  say not to.
 - **Do not change** the pinned toolchain, the Rerun version, or the cargo
   target directory without asking.
 
