@@ -95,21 +95,45 @@ fn blueprint() -> rerun::blueprint::Blueprint {
     use rerun::blueprint::{
         Blueprint, Horizontal, Spatial2DView, TimePanel, TimeSeriesView, Vertical,
     };
+    use rerun::external::re_sdk_types::blueprint::archetypes::ScalarAxis;
+    use rerun::external::re_sdk_types::components::Range1D;
 
     let ocean = Spatial2DView::new("Ocean").with_origin("/ocean");
+    // Locked Y ranges so late-run zoom does not leave the series floating in
+    // empty space or collapse a flat zero onto ±1.
+    let picture = TimeSeriesView::new("Picture error (m)")
+        .with_origin("/metrics/picture_error")
+        .with_defaults(
+            &ScalarAxis::new()
+                .with_range(Range1D::new(0.0, 3_500.0))
+                .with_zoom_lock(true),
+        );
+    let status = TimeSeriesView::new("Status age (s)")
+        .with_origin("/metrics/status_age")
+        .with_defaults(
+            &ScalarAxis::new()
+                .with_range(Range1D::new(0.0, 8_000.0))
+                .with_zoom_lock(true),
+        );
+    let frames = TimeSeriesView::new("Frames this window")
+        .with_origin("/metrics/channel")
+        .with_defaults(
+            &ScalarAxis::new()
+                .with_range(Range1D::new(0.0, 100.0))
+                .with_zoom_lock(true),
+        );
+    let tracking = TimeSeriesView::new("Vehicles tracking")
+        .with_origin("/metrics/tracking")
+        .with_defaults(
+            &ScalarAxis::new()
+                .with_range(Range1D::new(0.0, 4.0))
+                .with_zoom_lock(true),
+        );
     let charts = Vertical::new([
-        TimeSeriesView::new("Picture error (m)")
-            .with_origin("/metrics/picture_error")
-            .into(),
-        TimeSeriesView::new("Status age (s)")
-            .with_origin("/metrics/status_age")
-            .into(),
-        TimeSeriesView::new("Frames this window")
-            .with_origin("/metrics/channel")
-            .into(),
-        TimeSeriesView::new("Vehicles tracking")
-            .with_origin("/metrics/tracking")
-            .into(),
+        picture.into(),
+        status.into(),
+        frames.into(),
+        tracking.into(),
     ]);
     Blueprint::new(Horizontal::new([ocean.into(), charts.into()]).with_column_shares([3.0, 2.0]))
         .with_time_panel(
@@ -303,7 +327,7 @@ struct MetricStyle {
     width: f32,
 }
 
-/// Distinct colors per series; invisible zero/span guides unglue auto Y-range.
+/// Distinct colors per series. Y-axis ranges live on the blueprint `ScalarAxis`.
 const METRIC_STYLES: &[MetricStyle] = &[
     MetricStyle {
         path: "metrics/picture_error/median",
@@ -318,22 +342,10 @@ const METRIC_STYLES: &[MetricStyle] = &[
         width: 2.0,
     },
     MetricStyle {
-        path: "metrics/picture_error/zero",
-        rgb: [20, 24, 32],
-        name: "0",
-        width: 0.0,
-    },
-    MetricStyle {
         path: "metrics/status_age/median",
         rgb: [180, 140, 255],
         name: "status age",
         width: 2.0,
-    },
-    MetricStyle {
-        path: "metrics/status_age/zero",
-        rgb: [20, 24, 32],
-        name: "0",
-        width: 0.0,
     },
     MetricStyle {
         path: "metrics/channel/delivered",
@@ -348,28 +360,10 @@ const METRIC_STYLES: &[MetricStyle] = &[
         width: 2.0,
     },
     MetricStyle {
-        path: "metrics/channel/zero",
-        rgb: [20, 24, 32],
-        name: "0",
-        width: 0.0,
-    },
-    MetricStyle {
         path: "metrics/tracking/count",
         rgb: [255, 210, 60],
         name: "tracking",
         width: 2.0,
-    },
-    MetricStyle {
-        path: "metrics/tracking/zero",
-        rgb: [20, 24, 32],
-        name: "0",
-        width: 0.0,
-    },
-    MetricStyle {
-        path: "metrics/tracking/ceiling",
-        rgb: [20, 24, 32],
-        name: "trackers",
-        width: 0.0,
     },
 ];
 
@@ -417,11 +411,6 @@ fn log_metrics(
         .iter()
         .filter(|v| v.mode == Mode::Tracking)
         .count();
-    let trackers = tick
-        .vehicles
-        .iter()
-        .filter(|v| v.role == shoal_vehicle::Role::Tracker)
-        .count();
     let (delivered, lost) = frame_counts(transmissions, since_ms, tick.time_ms);
 
     logged(rec.log(
@@ -432,16 +421,10 @@ fn log_metrics(
         "metrics/picture_error/p95",
         &rerun::Scalars::single(f64::from(percentile(&mut errors, 0.95))),
     ))?;
-    // Zero floor so auto Y-range is not glued to a 20 m band around 900 m.
-    logged(rec.log(
-        "metrics/picture_error/zero",
-        &rerun::Scalars::single(0.0_f64),
-    ))?;
     logged(rec.log(
         "metrics/status_age/median",
         &rerun::Scalars::single(f64::from(median(&mut ages))),
     ))?;
-    logged(rec.log("metrics/status_age/zero", &rerun::Scalars::single(0.0_f64)))?;
     logged(rec.log(
         "metrics/channel/delivered",
         &rerun::Scalars::single(f64::from(delivered)),
@@ -450,16 +433,9 @@ fn log_metrics(
         "metrics/channel/lost",
         &rerun::Scalars::single(f64::from(lost)),
     ))?;
-    logged(rec.log("metrics/channel/zero", &rerun::Scalars::single(0.0_f64)))?;
     logged(rec.log(
         "metrics/tracking/count",
         &rerun::Scalars::single(f64::from(u32::try_from(tracking).unwrap_or(u32::MAX))),
-    ))?;
-    // Span 0…N trackers so a flat zero is not zoomed to ±1.
-    logged(rec.log("metrics/tracking/zero", &rerun::Scalars::single(0.0_f64)))?;
-    logged(rec.log(
-        "metrics/tracking/ceiling",
-        &rerun::Scalars::single(f64::from(u32::try_from(trackers).unwrap_or(u32::MAX))),
     ))?;
     Ok(())
 }
