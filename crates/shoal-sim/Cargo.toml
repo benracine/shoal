@@ -17,6 +17,8 @@ shoal-vehicle.workspace = true
 shoal-protocol.workspace = true
 libm.workspace = true
 rerun.workspace = true
+arrow.workspace = true
+parquet.workspace = true
 
 [lints]
 workspace = true
