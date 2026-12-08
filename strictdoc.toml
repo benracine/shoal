@@ -1,5 +1,5 @@
 [project]
-title = "shoal"
+title = "Shoal"
 
 # Default screens plus req↔test source links and the matrix a reviewer opens.
 features = [
