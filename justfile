@@ -7,9 +7,13 @@ default:
 sim:
     cargo run --release -p shoal-sim
 
-# Seed sweep → output/sweep.csv (override with SHOAL_SWEEP_SEEDS / SHOAL_SWEEP_OUT)
+# Seed sweep → output/sweep.csv + .parquet (SHOAL_SWEEP_SEEDS / SHOAL_SWEEP_OUT)
 sweep:
     cargo run --release -p shoal-sim --bin sweep
+
+# Aggregate sweep CSV/Parquet into docs/images/strategy-sweep.svg
+chart:
+    python3 scripts/chart_sweep.py
 
 # Serve output/shoal.rrd locally and open it in the matching Rerun web viewer
 view:
