@@ -10,9 +10,11 @@ permissions:
   pages: write
   id-token: write
 
+# Do not cancel in-flight deploys: recording the curated run takes minutes,
+# and early-and-often pushes were killing every Pages build before publish.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   CARGO_TARGET_DIR: ${{ github.workspace }}/target
