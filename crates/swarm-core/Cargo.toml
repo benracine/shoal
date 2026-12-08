@@ -1,0 +1,12 @@
+[package]
+name = "swarm-core"
+description = "Pure simulation model for the plume-tracking vehicle swarm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

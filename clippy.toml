@@ -1,0 +1,28 @@
+msrv = "1.98"
+
+cognitive-complexity-threshold = 10
+too-many-lines-threshold = 60
+too-many-arguments-threshold = 5
+type-complexity-threshold = 150
+excessive-nesting-threshold = 4
+max-fn-params-bools = 1
+max-struct-bools = 2
+max-trait-bounds = 3
+enum-variant-size-threshold = 128
+large-error-threshold = 64
+stack-size-threshold = 256000
+array-size-threshold = 16384
+trivial-copy-size-limit = 16
+pass-by-value-size-limit = 64
+literal-representation-threshold = 16384
+missing-docs-in-crate-items = true
+check-private-items = true
+# Matched against the type's crate-relative display path.
+arithmetic-side-effects-allowed = ["environment::Vec2"]
+
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-print-in-tests = true
+allow-dbg-in-tests = false
