@@ -1,0 +1,63 @@
+# Contributing
+
+## Setup
+
+Requires Rust (pinned in `rust-toolchain.toml`),
+[just](https://just.systems/), Python 3,
+[StrictDoc](https://strictdoc.readthedocs.io/)
+(`uv tool install strictdoc`), and Node (for markdownlint). Optional:
+`cargo-deny`.
+
+Build output goes to `~/.cache/cargo-target/swarm` (set in
+`.cargo/config.toml`) so it stays out of synced folders.
+
+## Everyday commands
+
+```sh
+just sim      # run a scenario, write swarm.rrd
+just view     # open swarm.rrd in the Rerun web viewer
+just test     # run tests
+just lint     # rustfmt, clippy, markdownlint
+just reqs     # check requirements and their test links
+just ci       # everything GitHub Actions runs, in the same order
+```
+
+`scripts/ci.sh` is the single definition of CI; the GitHub workflow calls
+it, so a green `just ci` locally means a green build.
+
+## Code standards
+
+- Clippy runs at near safety-critical strictness: no `unwrap`, `expect`,
+  panics, indexing, `as` casts, or unchecked integer arithmetic. Fix the
+  code; when a suppression is truly needed, use
+  `#[expect(lint, reason = "...")]` on the smallest item.
+- Simulation and protocol code must stay deterministic and free of I/O.
+  See [ARCHITECTURE.md](ARCHITECTURE.md#invariants).
+- A feature is done when its state shows up in Rerun playback.
+
+## Requirements and tests
+
+Requirements live in [`requirements/`](requirements/); see its
+[README](requirements/README.md). A test that verifies a requirement says
+so in its doc comment:
+
+```rust
+/// @relation(R4.1, scope=function)
+#[test]
+fn detects_plume_and_tracks() { /* ... */ }
+```
+
+Mark the requirement `Implemented` in the same commit. `just reqs` fails
+if an implemented requirement has no test, or a test cites one that is
+not implemented.
+
+## Decisions
+
+Significant choices get a short record in [`docs/adr/`](docs/adr/):
+context, decision, alternatives, consequences. Copy the newest one as a
+template.
+
+## Commits
+
+Small commits, each building and passing `just ci`. Subject line in the
+imperative, under 72 characters; the body says why.

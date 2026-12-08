@@ -1,0 +1,27 @@
+# Agent instructions
+
+Read [ARCHITECTURE.md](ARCHITECTURE.md) and
+[CONTRIBUTING.md](CONTRIBUTING.md) first; they apply to agents too.
+
+## Rules
+
+- **Rerun tells the story.** A change is not done until its state appears
+  in playback, with a blueprint a viewer does not have to rearrange.
+- **Stay in scope.** Work from [ROADMAP.md](ROADMAP.md) in order. Do not
+  start anything listed as out of scope in ARCHITECTURE.md.
+- **Run `just ci` before finishing** and fix everything it reports.
+- **Requirements are frozen.** Change `requirements/` only together with
+  the test that verifies the change.
+- **Do not write the ADRs in `docs/adr/`.** The author writes those; you
+  may fix formatting or links.
+- **Do not change** the pinned toolchain, the Rerun version, or the cargo
+  target directory without asking.
+
+## Skills
+
+Project skills in `.cursor/skills/`:
+
+- `rust-swarm-engineering`: lint-clean Rust, determinism, Rerun
+  conventions, test ladder.
+- `writing-incose-requirements`: requirement statements and test links.
+- `numerical-optimization`: estimation, scheduling, tolerances, sweeps.

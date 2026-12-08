@@ -11,8 +11,8 @@ truth. Every message, drop, and stale belief replays in
 [Rerun](https://rerun.io/).
 
 > **Status:** early. The plume sim and its Rerun recording work today. The
-> acoustic channel and the sending strategies are next; see
-> [TODO.md](TODO.md).
+> acoustic channel and the sending strategies are next; see the
+> [roadmap](ROADMAP.md).
 
 ## Watch a run
 
@@ -48,23 +48,16 @@ The ocean is deliberately simple: one steady eddy and one Gaussian plume.
 The channel is the hard part and is modeled with field-reported numbers.
 Satellite links, a shore service, and an operator console are out of scope.
 
-## Layout
+## Read more
 
-| Path | Contents |
-| --- | --- |
-| `crates/` | Rust workspace: pure model crates and the simulator |
-| `requirements/` | StrictDoc requirements, each traced to its tests |
-| `scripts/` | Local CI, traceability check, recording server |
-
-## Build
-
-Requires Rust (pinned in `rust-toolchain.toml`),
-[just](https://just.systems/), Python 3, and Node (for markdownlint).
-
-```sh
-just          # list recipes
-just check    # format, lint, test, requirements
-```
+- [Architecture](ARCHITECTURE.md): how the pieces fit, and what is out of
+  scope
+- [Decision records](docs/adr/): why CRDTs, why a custom simulator, why
+  value per byte
+- [Requirements](requirements/): what the system must do, each traced to
+  its tests
+- [Contributing](CONTRIBUTING.md): setup, commands, standards
+- [Roadmap](ROADMAP.md): what is done and what is next
 
 ## How this was built
 
