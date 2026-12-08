@@ -1,5 +1,7 @@
 /target/
 /.cursor/
+/.agents/
+/skills-lock.json
 *.rrd
 node_modules/
 dist/
