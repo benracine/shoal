@@ -1,4 +1,5 @@
 /target/
+/.cursor/
 *.rrd
 node_modules/
 dist/
