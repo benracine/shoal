@@ -115,7 +115,7 @@ The `sweep` binary writes CSV and Parquet; `scripts/chart_sweep.py` aggregates w
 
 - **Sim and protocol:** Rust, with a hand-written single-threaded discrete-event simulator.
 - **Story and results:** [Rerun](https://rerun.io/); [Arrow](https://arrow.apache.org/) / Parquet and [DataFusion](https://datafusion.apache.org/) for seed-sweep results.
-- **Assurance:** [proptest](https://github.com/proptest-rs/proptest), [cargo-mutants](https://mutants.rs/), and [StrictDoc](https://strictdoc.readthedocs.io/) requirements traced to tests, hazards, and design components.
+- **Assurance:** [proptest](https://github.com/proptest-rs/proptest) property tests and [StrictDoc](https://strictdoc.readthedocs.io/) requirements traced to tests, hazards, and design components.
 
 ## Deferred
 
@@ -123,4 +123,4 @@ Thin footholds already exist where noted. See the [roadmap](roadmap.md) for orde
 
 - **Mission ops UI:** the Pages [mission board](../site/ops.html) is the first cut; a React console over the event log / Parquet comes later (Firefly-style ground software).
 - **Current-aware routing:** [`route`](../crates/shoal-environment/src/route.rs) plans minimum-time paths on the eddy (`just route` / `route_demo`); wiring it into surveyor / dive headings and Rerun is next (Sofar-style route cost).
-- Still cut for now: a satellite gateway with a QUIC shore link, delta CRDTs with version vectors, Merkle-tree sync, Kani proofs, and real ocean data.
+- Still cut for now: a satellite gateway with a QUIC shore link, delta CRDTs with version vectors, Merkle-tree sync, Kani proofs, [cargo-mutants](https://mutants.rs/) on protocol crates, and real ocean data.
