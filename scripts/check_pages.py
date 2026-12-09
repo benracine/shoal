@@ -93,7 +93,8 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'align="center"' not in overview_text, (
         "overview must match sibling docs: prose, not a centered media chain"
     )
-    assert "<h1>Overview</h1>" in overview_text, "overview title must match the doc-nav label"
+    assert ">Overview</h1>" in overview_text, "overview title must match the doc-nav label"
+    assert 'id="the-constraint"' in overview_text, "overview headings need stable deep-link ids"
     assert "The constraint" in overview_text, "overview must open the packing lesson"
     assert "Scope" in overview_text, "overview must state what the simulation isolates"
     assert "Reference run" in overview_text, "overview must describe the reference playback"
@@ -102,7 +103,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert "The question:" not in overview_text, "overview must not use the interviewer question hook"
     assert (docs / "adr" / "index.html").is_file(), "docs/adr index missing"
     hub_text = hub.read_text()
-    assert "<h1>Hub</h1>" in hub_text, "hub title must match the doc-nav label"
+    assert ">Hub</h1>" in hub_text, "hub title must match the doc-nav label"
     assert 'class="path"' in hub_text, "docs hub must keep the numbered reading path"
     assert hub_text.count('class="lede"') == 1, "docs hub must have exactly one lede"
     assert "Read these pages in order" in hub_text, "hub lede must name the reading path"
@@ -127,11 +128,11 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     research_text = research.read_text()
     assert 'class="table-wrap"' in research_text, "research tables need a scroll wrapper"
     assert "<table>" in research_text, "research notes must render as a table"
-    assert "<h1>Research</h1>" in research_text, "research title must match the doc-nav label"
+    assert ">Research</h1>" in research_text, "research title must match the doc-nav label"
     scenario = docs / "scenario.html"
     assert scenario.is_file(), "scenario page missing"
     scenario_text = scenario.read_text()
-    assert "<h1>Scenario</h1>" in scenario_text, "scenario title must match the doc-nav label"
+    assert ">Scenario</h1>" in scenario_text, "scenario title must match the doc-nav label"
     assert "A reference run" in scenario_text, "scenario must narrate the run before the defaults table"
     assert "\u2014" not in scenario_text and "\u2013" not in scenario_text, (
         "scenario must not use em or en dashes"
@@ -141,7 +142,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
         "architecture must open as the system map that closes the lesson"
     )
     adr_index = (docs / "adr" / "index.html").read_text()
-    assert "<h1>Decisions</h1>" in adr_index, "decisions title must match the doc-nav label"
+    assert ">Decisions</h1>" in adr_index, "decisions title must match the doc-nav label"
     arch = architecture.read_text()
     assert 'class="mermaid"' in arch, "architecture diagrams must render as Mermaid"
     assert "mermaid" in arch.lower(), "architecture page must load Mermaid"

@@ -1,6 +1,6 @@
 # Architecture
 
-System map for someone about to change the code. The constraint and reference run live in [overview](overview.md) and [scenario](scenario.md). The *why* behind the big choices lives in [decision records](adr/); the numbers behind the models live in [research notes](research.md); the reading order is in the [docs hub](README.md).
+System map for someone about to change the code. The constraint and reference run live in [overview](overview.md) and [scenario](scenario.md). The *why* behind the big choices lives in [decisions](adr/); the numbers behind the models live in [research](research.md); the reading order is in the [docs hub](README.md).
 
 ## Bird's-eye view
 

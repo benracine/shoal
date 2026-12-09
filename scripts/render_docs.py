@@ -205,7 +205,12 @@ def render_markdown(text: str, src: str) -> str:
             flush_list()
             flush_table()
             level = len(heading.group(1))
-            out.append(f"<h{level}>{inline(heading.group(2), src)}</h{level}>")
+            title = heading.group(2)
+            slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+            out.append(
+                f'<h{level} id="{html.escape(slug, quote=True)}">'
+                f"{inline(title, src)}</h{level}>"
+            )
             continue
         if line.strip().startswith("|"):
             flush_paragraph()
