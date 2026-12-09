@@ -10,13 +10,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# Keep the published tree small and stable. README becomes overview.html;
+# Keep the published tree small and stable. docs/overview.md is the hosted
+# overview (prose); root README.md keeps the GitHub media chain.
 # docs/README.md becomes the hosted hub (index.html) in reading-path order.
 DOCS = [
-    ("README.md", "overview.html", "Overview"),
-    ("docs/scenario.md", "scenario.html", "Reference scenario"),
+    ("docs/overview.md", "overview.html", "Overview"),
+    ("docs/scenario.md", "scenario.html", "Scenario"),
     ("docs/architecture.md", "architecture.html", "Architecture"),
-    ("docs/research.md", "research.html", "Research notes"),
+    ("docs/research.md", "research.html", "Research"),
     ("docs/roadmap.md", "roadmap.html", "Roadmap"),
     ("CONTRIBUTING.md", "contributing.html", "Contributing"),
 ]
@@ -77,7 +78,7 @@ def publish_href(href: str, src: str) -> str:
     if key in PUBLISHED:
         return f"{PUBLISHED[key]}{anchor}"
     if key in ("docs/README.md", "docs"):
-        return f"./{anchor}" if not anchor else f"./{anchor}"
+        return f"./{anchor}"
     if key == "docs/adr" or key.startswith("docs/adr/"):
         return f"adr/{anchor}" if key == "docs/adr" else f"{GITHUB_BLOB}/{key}{anchor}"
     if key == "requirements" or key.startswith("requirements/"):
@@ -272,16 +273,17 @@ def inline(text: str, src: str) -> str:
     return text
 
 
-# In-docs pages share one strip under the site bar (same pattern on every page).
+# In-docs strip follows the hub reading path (Requirements is hosted StrictDoc).
 DOC_NAV = [
-    ("index", "Hub", "./"),
+    ("index", "Hub", "index.html"),
     ("overview", "Overview", "overview.html"),
     ("scenario", "Scenario", "scenario.html"),
     ("architecture", "Architecture", "architecture.html"),
+    ("requirements", "Requirements", "../requirements/"),
     ("research", "Research", "research.html"),
+    ("adr", "Decisions", "adr/"),
     ("roadmap", "Roadmap", "roadmap.html"),
     ("contributing", "Contributing", "contributing.html"),
-    ("adr", "Decisions", "adr/"),
 ]
 
 
@@ -312,11 +314,18 @@ def site_header(*, depth: int, current: str, tag: str) -> str:
 
 def docs_subnav(*, depth: int, page_id: str) -> str:
     """Secondary strip for moving between doc pages; not a second site nav."""
-    prefix = "" if depth == 1 else "../"
     items = []
     for key, label, href in DOC_NAV:
+        if href.startswith(("http://", "https://")):
+            full = href
+        elif href.startswith("../"):
+            # Already rooted at the site level relative to docs/.
+            full = ("../" * (depth - 1)) + href if depth > 1 else href
+        else:
+            prefix = "" if depth == 1 else "../"
+            full = f"{prefix}{href}"
         cur = ' aria-current="page"' if key == page_id else ""
-        items.append(f'<a href="{prefix}{href}"{cur}>{label}</a>')
+        items.append(f'<a href="{full}"{cur}>{label}</a>')
     return f"""<nav class="doc-nav" aria-label="Documentation">
   {" ".join(items)}
 </nav>"""
@@ -370,9 +379,13 @@ def hub_body() -> str:
     md = (ROOT / src).read_text()
     # Drop the H1; the page chrome already titles the hub.
     md = re.sub(r"^# .+\n+", "", md, count=1)
-    body = render_markdown(md, src)
-    return f"""<h1>Docs</h1>
-<p class="lede">One path from the question to the evidence. Use the strip above to jump; the list below is the order for a first read.</p>
+    # First paragraph is the singular lede; do not inject a second intro.
+    parts = re.split(r"\n\s*\n", md.strip(), maxsplit=1)
+    lede = parts[0].strip()
+    rest = parts[1] if len(parts) > 1 else ""
+    body = render_markdown(rest, src) if rest else ""
+    return f"""<h1>Hub</h1>
+<p class="lede">{inline(lede, src)}</p>
 {body}
 """
 
@@ -383,13 +396,28 @@ def adr_index_body() -> str:
         f' <span class="meta">draft</span></li>'
         for name, title in ADRS
     )
-    return f"""<h1>Decision records</h1>
+    return f"""<h1>Decisions</h1>
 <p class="lede">Why CRDTs, why a custom simulator, why value per byte. Drafts live in the repo until the author fills them; open a file on GitHub to read the template and status.</p>
 <ul>
 {items}
 </ul>
-<p class="meta"><a href="../">Back to docs</a></p>
+<p class="meta"><a href="../index.html">Back to the docs hub</a></p>
 """
+
+
+def linked_docs_images() -> set[str]:
+    """Basenames still referenced from published docs markdown (not the README media chain)."""
+    names: set[str] = set()
+    patterns = (
+        re.compile(r"""(?:src|href)=(["'])(?:\./)?images/([^"']+)\1"""),
+        re.compile(r"""!\[[^\]]*\]\((?:\./)?images/([^)]+)\)"""),
+    )
+    for src_name, _, _ in DOCS:
+        text = (ROOT / src_name).read_text()
+        for pat in patterns:
+            for match in pat.finditer(text):
+                names.add(match.group(match.lastindex or 1))
+    return names
 
 
 def main() -> None:
@@ -423,26 +451,34 @@ def main() -> None:
             )
         )
 
+    # Hosted docs only ship images still linked from published markdown.
+    # Root README keeps the full GIF/SVG media chain on GitHub.
     images = ROOT / "docs" / "images"
-    if images.is_dir():
-        dest_images = out_dir / "images"
-        if dest_images.exists():
-            shutil.rmtree(dest_images)
-        shutil.copytree(images, dest_images)
+    dest_images = out_dir / "images"
+    if dest_images.exists():
+        shutil.rmtree(dest_images)
+    needed = linked_docs_images()
+    if needed and images.is_dir():
+        dest_images.mkdir(parents=True, exist_ok=True)
+        for name in sorted(needed):
+            src_img = images / name
+            if not src_img.is_file():
+                raise SystemExit(f"docs page links missing image: {src_img}")
+            shutil.copy2(src_img, dest_images / name)
 
     (out_dir / "index.html").write_text(
-        page("Docs", hub_body(), page_id="index", tag="Docs")
+        page("Hub", hub_body(), page_id="index", tag="Docs")
     )
 
     adr_dir = out_dir / "adr"
     adr_dir.mkdir(parents=True, exist_ok=True)
     (adr_dir / "index.html").write_text(
         page(
-            "Decision records",
+            "Decisions",
             adr_index_body(),
             depth=2,
             page_id="adr",
-            tag="Docs · decision records",
+            tag="Docs · decisions",
         )
     )
     print(f"wrote {len(DOCS)} docs + hub + adr index under {out_dir}")

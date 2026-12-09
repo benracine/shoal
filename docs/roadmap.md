@@ -4,7 +4,7 @@ Two weeks to one result: which sending strategy keeps the fleet's picture closes
 
 Tracked on GitHub: open issues are [next](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aopen+label%3Anext) and [later](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aopen+label%3Alater); the issue audit trail for shipped work is closed under [done](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aclosed+label%3Adone).
 
-What the fleet *is* lives in [architecture](architecture.md) and the [reference scenario](scenario.md). Normative "shall" statements and their tests live in [requirements](https://benracine.github.io/shoal/requirements/). Why the big choices hold belongs in [decision records](adr/) (author-owned). This page is only the queue: next, then later.
+What the fleet *is* lives in [architecture](architecture.md) and the [scenario](scenario.md). Normative "shall" statements and their tests live in [requirements](https://benracine.github.io/shoal/requirements/). Why the big choices hold belongs in [decision records](adr/) (author-owned). This page is only the queue: next, then later.
 
 ## Shipped (baseline)
 
@@ -19,6 +19,6 @@ The reference sim, channel, shared picture, three packing strategies (including 
 See [Architecture · deferred](architecture.md#deferred). Thin footholds already landed where noted.
 
 - [ ] **Depth:** glider yo-yo sensing; one extra byte per observation ([#4](https://github.com/benracine/shoal/issues/4))
-- [ ] **Modem sound:** short pitch-shifted clips of a WHOI Rate‑0 style packet in the Rerun timeline
-- [ ] **Mission ops (React):** grow the Pages [mission board](https://benracine.github.io/shoal/ops.html) into a React console over the event log / Parquet (Firefly-style ground software)
+- [ ] **Modem sound:** short pitch-shifted clips of a WHOI Rate-0 style packet in the Rerun timeline
+- [ ] **Mission ops (React):** grow the Pages [strategy board](https://benracine.github.io/shoal/ops.html) into a React console over the event log / Parquet (Firefly-style ground software)
 - [ ] **Current-aware steering:** wire [`shoal-environment::route`](../crates/shoal-environment/src/route.rs) into surveyor / dive planning and show the path in Rerun (Sofar-style route cost)

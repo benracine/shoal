@@ -1,6 +1,6 @@
 # Architecture
 
-A map of the system for someone about to change it. The *why* behind the big choices lives in [decision records](adr/); the numbers behind the models live in [research notes](research.md); the reading order is in the [docs index](README.md).
+What we built and proved, for someone about to change the code. The lesson so far lives in [overview](overview.md) and [scenario](scenario.md). The *why* behind the big choices lives in [decision records](adr/); the numbers behind the models live in [research notes](research.md); the reading order is in the [docs hub](README.md).
 
 ## Bird's-eye view
 
@@ -83,6 +83,8 @@ sequenceDiagram
 
 ## Core ideas
 
+What the sim proves today: with the same ocean and the same 32-byte budget, packing by value per byte keeps median picture error lowest across the seed sweep. The pieces that make that claim hold are below.
+
 - **The channel is the hard part.** One shared half-duplex acoustic channel with round-robin 10 s slots, 32-byte frames, 0% to 50% frame loss, and limited range. Modeled first and modeled carefully.
 - **Shared state** is a grow-only map of plume observations plus last-writer-wins status per vehicle (position, health). Merges are order-independent, so duplicates and reordering are harmless; the open question is what to send.
 - **Sending strategies** decide what goes in each frame:
@@ -107,7 +109,7 @@ Design-component UIDs in [`requirements/design.sdoc`](../requirements/design.sdo
 - **`shoal-vehicle` (`D-VEH`):** motion, sensing, and steering. Depends on the environment, never the reverse.
 - **`shoal-protocol` (`D-PROTO`):** the shared picture, the frame codec, and the three sending strategies (value-per-byte applies an informed-minority boost). Sans-IO.
 - **`shoal-sim` (`D-SIM`):** the discrete-event driver, the channel, and the only crate that writes Rerun. Examples include `route_demo`.
-- **`site` (`D-SITE`):** hosted viewer, mission board, docs, and StrictDoc export on one origin.
+- **`site` (`D-SITE`):** hosted viewer, strategy board, docs, and StrictDoc export on one origin.
 
 The `sweep` binary writes CSV and Parquet; `scripts/chart_sweep.py` aggregates with DataFusion when available and writes the README chart.
 
@@ -121,6 +123,6 @@ The `sweep` binary writes CSV and Parquet; `scripts/chart_sweep.py` aggregates w
 
 Thin footholds already exist where noted. See the [roadmap](roadmap.md) for ordering.
 
-- **Mission ops UI:** the Pages [mission board](../site/ops.html) is the first cut; a React console over the event log / Parquet comes later (Firefly-style ground software).
+- **Mission ops UI:** the Pages [strategy board](../site/ops.html) is the first cut; a React console over the event log / Parquet comes later (Firefly-style ground software).
 - **Current-aware routing:** [`route`](../crates/shoal-environment/src/route.rs) plans minimum-time paths on the eddy (`just route` / `route_demo`); wiring it into surveyor / dive headings and Rerun is next (Sofar-style route cost).
 - Still cut for now: a satellite gateway with a QUIC shore link, delta CRDTs with version vectors, Merkle-tree sync, Kani proofs, [cargo-mutants](https://mutants.rs/) on protocol crates, and real ocean data.

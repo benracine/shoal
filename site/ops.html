@@ -6,10 +6,10 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>shoal — mission board</title>
+    <title>shoal - strategy board</title>
     <meta
       name="description"
-      content="Operator-facing board: which sending strategy keeps picture error lowest under loss."
+      content="Median picture error under frame loss for value per byte, freshest-first, and round-robin packing."
     />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./ops.css" />
@@ -18,7 +18,7 @@
     <header class="bar">
       <div class="brand">
         <a class="name" href="./">shoal</a>
-        <p class="tag">Mission board · strategy comparison under loss</p>
+        <p class="tag">Strategy board · picture error under frame loss</p>
       </div>
       <nav>
         <a href="./">viewer</a>
@@ -46,7 +46,7 @@
           <span class="ops-s">median of median picture error</span>
         </div>
         <div class="ops-card accent">
-          <span class="ops-k">Leading strategy</span>
+          <span class="ops-k">Lowest error</span>
           <span class="ops-v">Value per byte</span>
           <span class="ops-s">wins at 0% · 10% · 30% · 50% loss</span>
         </div>
@@ -82,18 +82,16 @@
       </section>
 
       <section class="ops-panel muted">
-        <h2>Where this is going</h2>
+        <h2>Notes</h2>
         <p>
-          This board is the first cut of a mission-ops surface: dense state,
-          one question, explainable numbers. Value-per-byte packing now
-          boosts detections from vehicles still in the plume. A React
-          console over the event log is next. Current-aware route planning
-          already lives in
+          Value-per-byte packing boosts detections from vehicles still in
+          the plume. A denser React console over the event log is on the
+          roadmap. Current-aware route planning already lives in
           <span class="mono">shoal-environment::route</span>
           (<span class="mono">just route</span>).
         </p>
         <p class="ops-links">
-          <a href="./">Open the recording</a>
+          <a href="./">Recording</a>
           ·
           <a href="./docs/architecture.html">Architecture</a>
           ·

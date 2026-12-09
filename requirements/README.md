@@ -6,9 +6,9 @@ Browse the hosted tree at [benracine.github.io/shoal/requirements](https://benra
 
 ## What a reviewer opens first
 
-1. **Project index** — L1 documents (R1–R4), plus hazards and design components.
-2. **Traceability matrix** — parent hierarchy, hazard links, design links, and verification files.
-3. **Source coverage** — which Rust and Python files carry `@relation` markers.
+1. **Project index**: L1 documents (R1-R4), plus hazards and design components.
+2. **Traceability matrix**: parent hierarchy, hazard links, design links, and verification files.
+3. **Source coverage**: which Rust and Python files carry `@relation` markers.
 
 ## Traceability (NPR 7150.2D foothold)
 

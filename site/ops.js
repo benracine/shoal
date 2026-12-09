@@ -1,4 +1,4 @@
-/** Mission board: bake the 10-seed sweep into an operator-readable chart. */
+/** Strategy board: bake the seed sweep into a readable comparison chart. */
 
 const SERIES = [
   {

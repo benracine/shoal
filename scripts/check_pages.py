@@ -62,10 +62,10 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert index.is_file(), f"missing {index}"
     text = index.read_text()
     assert f'content="{sdk}"' in text or f'data-rerun-version="{sdk}"' in text
-    assert 'href="./ops.html"' in text, "home nav should link the mission board"
+    assert 'href="./ops.html"' in text, "home nav should link the strategy board"
     for name in ("ops.html", "ops.css", "ops.js", "strategy-sweep.svg"):
         path = dist / name
-        assert path.is_file(), f"missing mission board file {path}"
+        assert path.is_file(), f"missing strategy board file {path}"
     ops = (dist / "ops.html").read_text()
     assert "Value per byte" in ops, "ops board should name the leading strategy"
     assert "strategy-sweep.svg" in ops, "ops board should show the sweep chart"
@@ -84,19 +84,57 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert architecture.is_file(), f"missing {architecture}"
     hub = docs / "index.html"
     assert hub.is_file(), "docs hub missing"
-    assert (docs / "overview.html").is_file(), "docs overview missing"
+    overview = docs / "overview.html"
+    assert overview.is_file(), "docs overview missing"
+    overview_text = overview.read_text()
+    assert "shoal-rerun.gif" not in overview_text, (
+        "overview must not embed the Rerun GIF chain; media stays on the README / viewer"
+    )
+    assert 'align="center"' not in overview_text, (
+        "overview must match sibling docs: prose, not a centered media chain"
+    )
+    assert "<h1>Overview</h1>" in overview_text, "overview title must match the doc-nav label"
+    assert "The constraint" in overview_text, "overview must open the packing lesson"
+    assert "Why this demo exists" in overview_text, "overview must explain use-fit without a hiring pitch"
+    assert "What you watch" in overview_text, "overview must point at playback"
+    assert "The question:" not in overview_text, "overview must not use the interviewer question hook"
     assert (docs / "adr" / "index.html").is_file(), "docs/adr index missing"
     hub_text = hub.read_text()
+    assert "<h1>Hub</h1>" in hub_text, "hub title must match the doc-nav label"
     assert 'class="path"' in hub_text, "docs hub must keep the numbered reading path"
+    assert hub_text.count('class="lede"') == 1, "docs hub must have exactly one lede"
+    assert "Four pages tell the story" in hub_text, "hub lede must name the lesson arc"
+    assert "One path through the project" not in hub_text, (
+        "hub must not keep a second intro that competes with the lede"
+    )
     assert 'href="../style.css"' in hub_text, "docs must use shared site stylesheet"
     assert 'href="../docs.css"' in hub_text, "docs must use shared docs stylesheet"
     assert 'class="bar"' in hub_text, "docs must use the shared top bar"
     assert 'class="doc-nav"' in hub_text, "docs must use one shared in-docs strip"
+    assert 'href="../requirements/"' in hub_text, "docs strip must link hosted requirements"
+    assert "Requirements" in hub_text, "docs strip must name Requirements"
+    assert hub_text.index("Decisions") < hub_text.index("Roadmap"), (
+        "doc-nav order must put Decisions before Roadmap (reading path)"
+    )
     assert 'class="cta"' not in hub_text, "docs hub must not invent a second CTA nav"
     assert (dist / "docs.css").is_file(), "docs.css missing from dist"
     research = docs / "research.html"
     assert research.is_file(), "research page missing"
-    assert "<table>" in research.read_text(), "research notes must render as a table"
+    research_text = research.read_text()
+    assert "<table>" in research_text, "research notes must render as a table"
+    assert "<h1>Research</h1>" in research_text, "research title must match the doc-nav label"
+    scenario = docs / "scenario.html"
+    assert scenario.is_file(), "scenario page missing"
+    scenario_text = scenario.read_text()
+    assert "<h1>Scenario</h1>" in scenario_text, "scenario title must match the doc-nav label"
+    assert "A reference run" in scenario_text, "scenario must narrate the run before the defaults table"
+    assert "\u2014" not in scenario_text and "\u2013" not in scenario_text, (
+        "scenario must not use em or en dashes"
+    )
+    arch_text = architecture.read_text()
+    assert "What we built and proved" in arch_text, "architecture must close the lesson arc"
+    adr_index = (docs / "adr" / "index.html").read_text()
+    assert "<h1>Decisions</h1>" in adr_index, "decisions title must match the doc-nav label"
     arch = architecture.read_text()
     assert 'class="mermaid"' in arch, "architecture diagrams must render as Mermaid"
     assert "mermaid" in arch.lower(), "architecture page must load Mermaid"
@@ -108,8 +146,16 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
         body = html_path.read_text()
         match = broken.search(body)
         assert match is None, f"{html_path} still links {match.group(0)}"
-    hero = docs / "images" / "shoal-hero.svg"
-    assert hero.is_file(), "docs hero image not copied"
+    # Hosted docs only ship images still linked from published markdown; README media stays on GitHub.
+    for name in ("turn-taking.svg", "strategies.svg"):
+        path = docs / "images" / name
+        assert path.is_file(), f"scenario-linked image missing from Pages docs: {path}"
+    assert not (docs / "images" / "shoal-rerun.gif").exists(), (
+        "Rerun GIF must stay on the README media chain, not under hosted docs/"
+    )
+    assert not (docs / "images" / "shoal-hero.svg").exists(), (
+        "hero SVG must stay on the README media chain, not under hosted docs/"
+    )
 
     reqs = dist / "requirements"
     assert reqs.is_dir(), "requirements export missing"
