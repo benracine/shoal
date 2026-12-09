@@ -37,4 +37,4 @@ just chart  # refresh the README chart
 
 ## Read more
 
-More detail lives in docs. Start with the [reference scenario](docs/scenario.md) (fleet mix, channel, strategies), then [architecture](docs/architecture.md), [research notes](docs/research.md), [decision records](docs/adr/), [requirements](https://benracine.github.io/shoal/requirements/), [contributing](CONTRIBUTING.md), and the [roadmap](docs/roadmap.md).
+Follow the [docs reading path](docs/README.md): [scenario](docs/scenario.md) → [architecture](docs/architecture.md) → [requirements](https://benracine.github.io/shoal/requirements/) → [research](docs/research.md) → [decisions](docs/adr/) → [roadmap](docs/roadmap.md) → [contributing](CONTRIBUTING.md).

@@ -11,6 +11,7 @@ on:
       - "scripts/build_site.sh"
       - "scripts/check_pages.py"
       - "scripts/render_docs.py"
+      - "scripts/inject_reqs_chrome.py"
       - "requirements/**"
       - "strictdoc.toml"
       - "README.md"

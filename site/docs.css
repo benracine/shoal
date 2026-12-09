@@ -1,0 +1,166 @@
+/* Prose pages: same tokens/chrome as style.css, reading-width main. */
+
+body.docs {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+body.docs main.doc {
+  flex: 1;
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.35rem 1.25rem 3rem;
+}
+
+body.docs main.doc > h1:first-child {
+  margin-top: 0.15rem;
+}
+
+body.docs a:not(.cta):not(.name) {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+body.docs a:not(.cta):not(.name):hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+body.docs h1,
+body.docs h2,
+body.docs h3,
+body.docs h4 {
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+body.docs h1 {
+  font-size: 1.65rem;
+}
+
+body.docs h2 {
+  font-size: 1.2rem;
+  margin-top: 1.75rem;
+}
+
+body.docs p,
+body.docs li {
+  line-height: 1.55;
+}
+
+body.docs .lede {
+  color: var(--muted);
+  max-width: 40rem;
+}
+
+body.docs .meta {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+body.docs .cta {
+  display: inline-block;
+  margin: 0.75rem 0.6rem 1.25rem 0;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--accent);
+  color: var(--bg);
+  background: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+body.docs .cta:hover {
+  filter: brightness(1.05);
+  text-decoration: none;
+  color: var(--bg);
+}
+
+body.docs .cta-secondary {
+  color: var(--accent);
+  background: transparent;
+}
+
+body.docs .cta-secondary:hover {
+  color: var(--accent-hover);
+}
+
+body.docs ol.path {
+  padding-left: 1.25rem;
+  max-width: 40rem;
+}
+
+body.docs ol.path li {
+  margin: 0.55rem 0;
+}
+
+body.docs ul {
+  padding-left: 1.2rem;
+}
+
+body.docs blockquote {
+  margin: 0.8rem 0;
+  padding-left: 1rem;
+  border-left: 3px solid var(--line);
+  color: var(--muted);
+}
+
+body.docs img {
+  max-width: 100%;
+  height: auto;
+}
+
+body.docs code,
+body.docs pre {
+  font-family: var(--mono);
+}
+
+body.docs code {
+  font-size: 0.92em;
+}
+
+body.docs pre {
+  overflow: auto;
+  padding: 0.85rem 1rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+body.docs .mermaid {
+  margin: 1rem 0;
+  padding: 0.75rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  overflow: auto;
+}
+
+body.docs table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.75rem 0 1.25rem;
+  font-size: 0.95rem;
+}
+
+body.docs th,
+body.docs td {
+  border: 1px solid var(--line);
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+body.docs th {
+  color: var(--muted);
+  font-weight: 600;
+  background: color-mix(in oklab, var(--panel) 80%, transparent);
+}
+
+@media (max-width: 720px) {
+  body.docs main.doc {
+    padding: 1rem 0.85rem 2.5rem;
+  }
+}

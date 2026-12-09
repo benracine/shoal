@@ -29,10 +29,13 @@ body.ops {
   border: 1px solid var(--line);
   background: var(--panel);
   min-width: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .ops-card.accent {
   border-color: color-mix(in oklab, var(--accent) 45%, var(--line));
+  background: color-mix(in oklab, var(--panel) 85%, var(--highlight));
 }
 
 .ops-k {

@@ -82,9 +82,19 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     docs = dist / "docs"
     architecture = docs / "architecture.html"
     assert architecture.is_file(), f"missing {architecture}"
-    assert (docs / "index.html").is_file(), "docs hub missing"
+    hub = docs / "index.html"
+    assert hub.is_file(), "docs hub missing"
     assert (docs / "overview.html").is_file(), "docs overview missing"
     assert (docs / "adr" / "index.html").is_file(), "docs/adr index missing"
+    hub_text = hub.read_text()
+    assert 'class="path"' in hub_text, "docs hub must keep the numbered reading path"
+    assert 'href="../style.css"' in hub_text, "docs must use shared site stylesheet"
+    assert 'href="../docs.css"' in hub_text, "docs must use shared docs stylesheet"
+    assert 'class="bar"' in hub_text, "docs must use the shared top bar"
+    assert (dist / "docs.css").is_file(), "docs.css missing from dist"
+    research = docs / "research.html"
+    assert research.is_file(), "research page missing"
+    assert "<table>" in research.read_text(), "research notes must render as a table"
     arch = architecture.read_text()
     assert 'class="mermaid"' in arch, "architecture diagrams must render as Mermaid"
     assert "mermaid" in arch.lower(), "architecture page must load Mermaid"
@@ -116,7 +126,16 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     )
     custom = list(reqs.rglob("custom.css"))
     assert custom, "StrictDoc dark theme custom.css missing from export"
-    assert "#08090c" in custom[0].read_text(), "dark theme colors not present"
+    custom_text = custom[0].read_text()
+    assert "#08090c" in custom_text, "dark theme colors not present"
+    assert "--accent: #67e8f9" in custom_text or "--accent:#67e8f9" in custom_text, (
+        "requirements theme must share the site accent"
+    )
+    req_index = reqs / "index.html"
+    assert req_index.is_file(), "requirements index missing"
+    req_text = req_index.read_text()
+    assert 'class="shoal-bar"' in req_text, "requirements pages need the shared top bar"
+    assert 'aria-current="page"' in req_text, "requirements nav should mark current page"
 
 
 def main() -> None:

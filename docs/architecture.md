@@ -1,14 +1,12 @@
 # Architecture
 
-A map of the system for someone about to change it. The *why* behind the big choices lives in [decision records](adr/); the numbers behind the models live in [research notes](research.md).
+A map of the system for someone about to change it. The *why* behind the big choices lives in [decision records](adr/); the numbers behind the models live in [research notes](research.md); the reading order is in the [docs index](README.md).
 
 ## Bird's-eye view
 
 Twelve vehicles track a drifting plume. Each keeps its own picture of the plume, built from its own observations plus whatever its peers managed to send over one shared acoustic channel. Each run compares a sending strategy against ground truth and records everything to Rerun.
 
-### Today
-
-One seeded run. Vehicles sense where they are, keep their own picture, and steer by their own estimate. The channel is round-robin 10 s slots. The recording is built from the event log, not from live state.
+Vehicles do not see the truth directly. Each senses the plume where it is, keeps its own copy of the shared state, and steers by its own estimate. The simulator scores each estimate against the truth.
 
 ```mermaid
 flowchart TD
@@ -29,10 +27,6 @@ flowchart TD
     log --> rr
     rr --> rrd[("shoal.rrd")]
 ```
-
-### Target
-
-Vehicles no longer see the truth directly. Each senses the plume where it is, keeps its own copy of the shared state, and steers by its own estimate. The simulator scores each estimate against the truth.
 
 How one observation travels from vehicle A to vehicle B:
 
@@ -63,7 +57,7 @@ How runs become evidence:
 flowchart TD
     run["One seeded run"] --> log[("Event log")]
     log --> rrd["Rerun recording<br/>(the story)"]
-    sweep["Seed sweep in CI"] --> pq[("Parquet")]
+    sweep["Seed sweep"] --> pq[("Parquet")]
     pq --> df["DataFusion SQL"] --> chart["README chart<br/>(the result)"]
 ```
 
@@ -107,10 +101,13 @@ sequenceDiagram
 
 ## Code map
 
-- **`shoal-environment`:** `Vec2`, the eddy, the plume, and current-aware grid routing (`route`).
-- **`shoal-vehicle`:** motion, sensing, and steering. Depends on the environment, never the reverse.
-- **`shoal-protocol`:** the shared picture, the frame codec, and the three sending strategies (value-per-byte applies an informed-minority boost). Sans-IO.
-- **`shoal-sim`:** the discrete-event driver, the channel, and the only crate that writes Rerun. Examples include `route_demo`.
+Design-component UIDs in [`requirements/design.sdoc`](../requirements/design.sdoc) match these crates for the requirements matrix.
+
+- **`shoal-environment` (`D-ENV`):** `Vec2`, the eddy, the plume, and current-aware grid routing (`route`).
+- **`shoal-vehicle` (`D-VEH`):** motion, sensing, and steering. Depends on the environment, never the reverse.
+- **`shoal-protocol` (`D-PROTO`):** the shared picture, the frame codec, and the three sending strategies (value-per-byte applies an informed-minority boost). Sans-IO.
+- **`shoal-sim` (`D-SIM`):** the discrete-event driver, the channel, and the only crate that writes Rerun. Examples include `route_demo`.
+- **`site` (`D-SITE`):** hosted viewer, mission board, docs, and StrictDoc export on one origin.
 
 The `sweep` binary writes CSV and Parquet; `scripts/chart_sweep.py` aggregates with DataFusion when available and writes the README chart.
 
@@ -118,12 +115,12 @@ The `sweep` binary writes CSV and Parquet; `scripts/chart_sweep.py` aggregates w
 
 - **Sim and protocol:** Rust, with a hand-written single-threaded discrete-event simulator.
 - **Story and results:** [Rerun](https://rerun.io/); [Arrow](https://arrow.apache.org/) / Parquet and [DataFusion](https://datafusion.apache.org/) for seed-sweep results.
-- **Assurance:** [proptest](https://github.com/proptest-rs/proptest), [cargo-mutants](https://mutants.rs/), and [StrictDoc](https://strictdoc.readthedocs.io/) requirements traced to tests.
+- **Assurance:** [proptest](https://github.com/proptest-rs/proptest), [cargo-mutants](https://mutants.rs/), and [StrictDoc](https://strictdoc.readthedocs.io/) requirements traced to tests, hazards, and design components.
 
 ## Deferred
 
-Held so the seed-sweep chart ships first. Thin footholds already exist where noted.
+Thin footholds already exist where noted. See the [roadmap](roadmap.md) for ordering.
 
-- **Mission ops UI:** the Pages [mission board](../site/ops.html) is the first cut; a React console over the event log / Parquet comes after the chart (Firefly-style ground software).
+- **Mission ops UI:** the Pages [mission board](../site/ops.html) is the first cut; a React console over the event log / Parquet comes later (Firefly-style ground software).
 - **Current-aware routing:** [`route`](../crates/shoal-environment/src/route.rs) plans minimum-time paths on the eddy (`just route` / `route_demo`); wiring it into surveyor / dive headings and Rerun is next (Sofar-style route cost).
 - Still cut for now: a satellite gateway with a QUIC shore link, delta CRDTs with version vectors, Merkle-tree sync, Kani proofs, and real ocean data.

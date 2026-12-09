@@ -24,13 +24,17 @@ just reqs     # check requirements and their test links
 just ci       # everything GitHub Actions runs, in the same order
 ```
 
-`just docs` is the fast loop for prose. `just site` still builds everything the hosted site needs, including StrictDoc under `/requirements/`. Keep `docs/` (prose, ADRs, research) and `requirements/` (StrictDoc + test links) as separate source trees; they only join in the Pages artifact.
+`just docs` is the fast loop for prose. `just site` still builds everything the hosted site needs, including StrictDoc under `/requirements/`.
 
 `scripts/ci.sh` is the single definition of CI stages. GitHub Actions runs the same script in named jobs: **Housekeeping** (fmt, clippy, deny, markdown) gates **Compile**, **Prove**, **Document**, and **Specify** (requirements trace and the Pages pin check). A green `just ci` locally means a green build.
 
+## Documentation
+
+The docs are part of the product. Start from the [docs reading path](docs/README.md). Keep `docs/` (prose, ADRs, research) and `requirements/` (StrictDoc + test links) as separate source trees; they join in the Pages artifact. For anything larger than a one-line fix, write or update the spec and the requirements it implies before changing code (see [AGENTS.md](AGENTS.md)).
+
 ## Prose
 
-Prefer **plain English** in **complete sentences**. Use a technical term only when a plain word would be wrong or vague—then say the plain meaning next to it the first time (for example, “one speaker at a time (half-duplex)”). Avoid telegram fragments on reader-facing pages (README, hosted docs, site chrome); crate docs and requirements may stay precise.
+Prefer **plain English** in **complete sentences**. Use a technical term only when a plain word would be wrong or vague, then say the plain meaning next to it the first time (for example, “one speaker at a time (half-duplex)”). Avoid telegram fragments on reader-facing pages (README, hosted docs, site chrome); crate docs and requirements may stay precise.
 
 **Soft wrap only.** Write each paragraph (and each list item) as one source line and let the editor or viewer wrap it. Do not hard-wrap prose at a column. Markdownlint keeps `MD013` off for that reason. `python3 scripts/softwrap_md.py` rewrites the tree; `--check` exits non-zero if anything is still hard-wrapped.
 

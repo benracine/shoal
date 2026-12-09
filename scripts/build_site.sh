@@ -23,7 +23,7 @@ fi
 rm -rf site/dist
 mkdir -p site/dist/vendor/web-viewer
 
-cp site/index.html site/main.js site/style.css \
+cp site/index.html site/main.js site/style.css site/docs.css \
     site/ops.html site/ops.css site/ops.js site/strategy-sweep.svg site/dist/
 cp "$RRD" site/dist/shoal.rrd
 printf '%s\n' "$RERUN_VERSION" > site/dist/rerun-version.txt
@@ -45,6 +45,7 @@ if [ -d "$reqs_out/html" ]; then
 else
     cp -R "$reqs_out/." site/dist/requirements/
 fi
+python3 scripts/inject_reqs_chrome.py site/dist/requirements
 
 python3 scripts/check_pages.py site/dist
 echo "site ready under site/dist (Rerun $RERUN_VERSION)"

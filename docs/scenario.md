@@ -56,4 +56,4 @@ The project compares three ways to fill the same 32-byte budget. **Round-robin**
 
 ## Scope
 
-The ocean is a stage: one steady eddy and a patchy plume that is replaced every four hours. The channel is the hard part, and it uses field-reported numbers. A thin [mission board](https://benracine.github.io/shoal/ops.html) is live; a fuller React console and current-aware steering are deferred until the seed-sweep chart ships.
+The ocean is a stage: one steady eddy and a patchy plume that is replaced every four hours. The channel is the hard part, and it uses field-reported numbers. The 100-seed strategy chart and a thin [mission board](https://benracine.github.io/shoal/ops.html) are live; a fuller React console and current-aware steering into dive headings are still deferred ([roadmap](roadmap.md)).

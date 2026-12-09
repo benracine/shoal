@@ -1,11 +1,22 @@
 # Research notes
 
-Field numbers behind the models. The acoustic numbers drive the channel model; the rest apply only if a cut feature returns.
+Field numbers behind the models. Numbers marked **in model** drive the reference scenario and the channel. Numbers marked **deferred** apply only if a cut feature returns. Gaps that still need a primary source are marked **unverified**.
 
-- **Acoustic comms:** 32–256 byte frames, 80 bps to ~5 kbps, 20–50% loss, ~0.67 s/km latency, one shared half-duplex channel (TDMA slots ~10 s), 2–6 km range, energy cost per message. The project’s 80 bps / 32-byte target is the WHOI Micro-Modem [FSK Rate 0](https://acomms.whoi.edu/micro-modem/) packet (FH-FSK, ~3.9 s packet / ~5 s with cycle-init); higher PSK rates on the same modem reach ~5 kbps when the channel allows. Loss comes from noise, multipath echoes, range fading, and motion while a long packet is still in the water—see [How they talk](scenario.md#how-they-talk).
-- **Satellite comms:** Iridium SBD, 340 B up / 270 B down, 10–30 s latency; gliders only receive commands when they surface
-- **Vehicle physics:** gliders 0.25–0.35 m/s, heading changes only at dive boundaries (every 3–6 h), can't beat currents over ~0.4 m/s, position uncertainty grows while submerged
-- **Environment:** plume tens of km long, ~2 km wide, drifting 0.05–0.3 m/s, patchy rather than a smooth blob
-- **Fleet size:** the largest fielded coordinated glider fleets are around 10 vehicles, which sets the 12-vehicle scenario
+| Topic | Number | Status | Notes |
+| --- | --- | --- | --- |
+| Acoustic rate | 80 bps (WHOI Micro-Modem FSK Rate 0) | in model | [WHOI Micro-Modem](https://acomms.whoi.edu/micro-modem/); FH-FSK packet ~3.9 s, ~5 s with cycle-init |
+| Frame size | 32 bytes (modem family 32–256) | in model | Project targets the low end so one turn fits one Rate-0 style packet |
+| Frame loss | 20–50% field; sweep 0 / 10 / 30 / 50% | in model | Loss from noise, multipath, range fading, and motion while a long packet is in the water; see [How they talk](scenario.md#how-they-talk) |
+| Acoustic latency | ~0.67 s/km (sound ~1.5 km/s) | in model | Used for in-water delay on the shared channel |
+| Acoustic range | 2–6 km field; 5 km in scenario | in model | Scenario uses 5 km |
+| Channel access | one shared half-duplex channel; TDMA slots ~10 s | in model | Twelve vehicles → ~2 min between sends |
+| Higher modem rates | up to ~5 kbps PSK on the same modem | deferred | Not used in the reference run |
+| Energy per message | field cost exists | deferred | Not scored in the sim yet |
+| Satellite uplink | Iridium SBD ~340 B up / 270 B down, 10–30 s | deferred | Gliders only receive commands when they surface |
+| Glider speed | 0.25–0.35 m/s through water; scenario 0.3 m/s | in model | Heading changes only at dive boundaries (every 3–6 h) |
+| Currents | vehicles struggle above ~0.4 m/s | in model | Eddy peak 0.2 m/s at 3 km radius |
+| Position uncertainty | grows while submerged | deferred | Not yet a first-class state in the picture |
+| Plume scale | tens of km long, ~2 km wide, drift 0.05–0.3 m/s, patchy | in model | Scenario uses a patchy Gaussian replaced every 4 h |
+| Fleet size | largest fielded coordinated glider fleets ~10 | in model | Scenario uses 12 |
 
-<!-- TODO: add a source link for each remaining number before publishing. -->
+<!-- TODO: attach a primary source link for each row still marked unverified or deferred before treating those rows as publishable claims. -->

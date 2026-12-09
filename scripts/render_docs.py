@@ -11,15 +11,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # Keep the published tree small and stable. README becomes overview.html;
-# docs/index.html is a hub that points at the viewer first.
+# docs/README.md becomes the hosted hub (index.html) in reading-path order.
 DOCS = [
     ("README.md", "overview.html", "Overview"),
+    ("docs/scenario.md", "scenario.html", "Reference scenario"),
     ("docs/architecture.md", "architecture.html", "Architecture"),
+    ("docs/research.md", "research.html", "Research notes"),
     ("docs/roadmap.md", "roadmap.html", "Roadmap"),
     ("CONTRIBUTING.md", "contributing.html", "Contributing"),
-    ("docs/research.md", "research.html", "Research notes"),
-    ("docs/scenario.md", "scenario.html", "Reference scenario"),
 ]
+HUB_SRC = "docs/README.md"
 
 # Repo-relative markdown paths → Pages paths under docs/.
 PUBLISHED = {src: dest for src, dest, _ in DOCS}
@@ -75,12 +76,14 @@ def publish_href(href: str, src: str) -> str:
 
     if key in PUBLISHED:
         return f"{PUBLISHED[key]}{anchor}"
+    if key in ("docs/README.md", "docs"):
+        return f"./{anchor}" if not anchor else f"./{anchor}"
     if key == "docs/adr" or key.startswith("docs/adr/"):
         return f"adr/{anchor}" if key == "docs/adr" else f"{GITHUB_BLOB}/{key}{anchor}"
     if key == "requirements" or key.startswith("requirements/"):
-        # Hosted StrictDoc lives at /requirements/; source stays on GitHub.
+        # Hosted StrictDoc lives at /requirements/; source tree stays on GitHub.
         if key == "requirements" or key.endswith("/"):
-            return f"{GITHUB_TREE}/requirements{anchor}"
+            return f"../requirements/{anchor}"
         return f"{GITHUB_BLOB}/{key}{anchor}"
     # Pages hoists site/* to the site root; published docs live one level down.
     if key.startswith("site/") and not key.startswith("site/dist/"):
@@ -94,14 +97,27 @@ def publish_href(href: str, src: str) -> str:
     return href
 
 
+def split_table_row(line: str) -> list[str]:
+    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    return cells
+
+
+def is_table_separator(line: str) -> bool:
+    if not line.strip().startswith("|"):
+        return False
+    cells = split_table_row(line)
+    return bool(cells) and all(re.fullmatch(r":?-{3,}:?", c or "") for c in cells)
+
+
 def render_markdown(text: str, src: str) -> str:
-    """Tiny markdown subset: headings, lists, paragraphs, code, mermaid, links."""
+    """Tiny markdown subset: headings, lists, tables, paragraphs, code, mermaid, links."""
     lines = text.splitlines()
     out: list[str] = []
     in_code = False
     code_lang = ""
-    in_list = False
+    list_tag: str | None = None
     paragraph: list[str] = []
+    table_rows: list[list[str]] = []
 
     def flush_paragraph() -> None:
         nonlocal paragraph
@@ -111,10 +127,39 @@ def render_markdown(text: str, src: str) -> str:
             paragraph = []
 
     def flush_list() -> None:
-        nonlocal in_list
-        if in_list:
-            out.append("</ul>")
-            in_list = False
+        nonlocal list_tag
+        if list_tag:
+            out.append(f"</{list_tag}>")
+            list_tag = None
+
+    def flush_table() -> None:
+        nonlocal table_rows
+        if not table_rows:
+            return
+        header, *body = table_rows
+        out.append("<table>")
+        out.append("<thead><tr>")
+        for cell in header:
+            out.append(f"<th>{inline(cell, src)}</th>")
+        out.append("</tr></thead>")
+        if body:
+            out.append("<tbody>")
+            for row in body:
+                out.append("<tr>")
+                for cell in row:
+                    out.append(f"<td>{inline(cell, src)}</td>")
+                out.append("</tr>")
+            out.append("</tbody>")
+        out.append("</table>")
+        table_rows = []
+
+    def open_list(tag: str) -> None:
+        nonlocal list_tag
+        if list_tag != tag:
+            flush_list()
+            css = ' class="path"' if tag == "ol" else ""
+            out.append(f"<{tag}{css}>")
+            list_tag = tag
 
     for raw in lines:
         line = raw.rstrip()
@@ -122,6 +167,7 @@ def render_markdown(text: str, src: str) -> str:
         if fence:
             flush_paragraph()
             flush_list()
+            flush_table()
             if in_code:
                 if code_lang == "mermaid":
                     out.append("</div>")
@@ -138,45 +184,61 @@ def render_markdown(text: str, src: str) -> str:
                 in_code = True
             continue
         if in_code:
-            if code_lang == "mermaid":
-                out.append(html.escape(raw))
-            else:
-                out.append(html.escape(raw))
+            out.append(html.escape(raw))
             continue
         if not line.strip():
             flush_paragraph()
             flush_list()
+            flush_table()
             continue
         # Pass through trusted HTML blocks from our own markdown (README images).
         if line.lstrip().startswith("<"):
             flush_paragraph()
             flush_list()
+            flush_table()
             out.append(rewrite_html(line, src))
             continue
         heading = re.match(r"^(#{1,4})\s+(.*)$", line)
         if heading:
             flush_paragraph()
             flush_list()
+            flush_table()
             level = len(heading.group(1))
             out.append(f"<h{level}>{inline(heading.group(2), src)}</h{level}>")
             continue
-        if re.match(r"^[-*]\s+", line):
+        if line.strip().startswith("|"):
             flush_paragraph()
-            if not in_list:
-                out.append("<ul>")
-                in_list = True
-            item = re.sub(r"^[-*]\s+", "", line)
-            out.append(f"<li>{inline(item, src)}</li>")
+            flush_list()
+            if is_table_separator(line):
+                continue
+            table_rows.append(split_table_row(line))
+            continue
+        unordered = re.match(r"^[-*]\s+(.*)$", line)
+        if unordered:
+            flush_paragraph()
+            flush_table()
+            open_list("ul")
+            out.append(f"<li>{inline(unordered.group(1), src)}</li>")
+            continue
+        ordered = re.match(r"^\d+\.\s+(.*)$", line)
+        if ordered:
+            flush_paragraph()
+            flush_table()
+            open_list("ol")
+            out.append(f"<li>{inline(ordered.group(1), src)}</li>")
             continue
         if line.startswith("> "):
             flush_paragraph()
             flush_list()
+            flush_table()
             out.append(f"<blockquote><p>{inline(line[2:], src)}</p></blockquote>")
             continue
+        flush_table()
         paragraph.append(line.strip())
 
     flush_paragraph()
     flush_list()
+    flush_table()
     if in_code:
         out.append("</div>" if code_lang == "mermaid" else "</code></pre>")
     return "\n".join(out)
@@ -210,48 +272,64 @@ def inline(text: str, src: str) -> str:
     return text
 
 
-def page(title: str, body: str, nav: str, *, mermaid: bool = False) -> str:
+def site_header(*, depth: int, current: str, tag: str) -> str:
+    """Same top bar as viewer/ops; depth is how many dirs below site root."""
+    root = "../" * depth
+    links = [
+        ("viewer", f"{root}", "viewer"),
+        ("ops", f"{root}ops.html", "ops"),
+        ("docs", f"{root}docs/", "docs"),
+        ("requirements", f"{root}requirements/", "requirements"),
+        ("code", GITHUB, None),
+    ]
+    nav = []
+    for label, href, key in links:
+        cur = ' aria-current="page"' if key == current else ""
+        nav.append(f'<a href="{href}"{cur}>{label}</a>')
+    return f"""<header class="bar">
+  <div class="brand">
+    <a class="name" href="{root}">shoal</a>
+    <p class="tag">{html.escape(tag)}</p>
+  </div>
+  <nav>
+    {" ".join(nav)}
+  </nav>
+</header>"""
+
+
+def page(
+    title: str,
+    body: str,
+    *,
+    depth: int = 1,
+    current: str = "docs",
+    tag: str = "Docs",
+    mermaid: bool = False,
+) -> str:
+    root = "../" * depth
     mermaid_bits = ""
     if mermaid:
         mermaid_bits = f"""
   <script type="module">
     import mermaid from '{MERMAID_CDN}';
-    mermaid.initialize({{ startOnLoad: true, theme: 'dark' }});
+    mermaid.initialize({{ startOnLoad: true, theme: 'dark', themeVariables: {{
+      darkMode: true, background: '#0e1018', primaryColor: '#12151f',
+      primaryTextColor: '#e8edf4', lineColor: '#8b96a8', tertiaryColor: '#1a2333'
+    }} }});
   </script>
 """
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>{html.escape(title)} · shoal</title>
-  <style>
-    :root {{ color-scheme: dark; --bg:#08090c; --text:#e8edf4; --muted:#8b96a8; --line:#1c2230; --accent:#67e8f9; }}
-    body {{ margin:0; font:16px/1.5 ui-sans-serif,system-ui,sans-serif; background:var(--bg); color:var(--text); }}
-    main {{ max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }}
-    nav {{ display:flex; flex-wrap:wrap; gap:0.75rem 1rem; padding:1rem 1.25rem; border-bottom:1px solid var(--line); }}
-    nav a {{ color:var(--accent); text-decoration:none; }}
-    a {{ color:var(--accent); }}
-    h1,h2,h3,h4 {{ line-height:1.25; }}
-    code, pre {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }}
-    pre {{ overflow:auto; padding:0.85rem 1rem; background:#0e1018; border:1px solid var(--line); }}
-    .mermaid {{ margin: 1rem 0; padding: 0.75rem; background:#0e1018; border:1px solid var(--line); overflow:auto; }}
-    ul {{ padding-left: 1.2rem; }}
-    blockquote {{ margin: 0.8rem 0; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--muted); }}
-    img {{ max-width: 100%; height: auto; }}
-    .lede {{ color: var(--muted); max-width: 40rem; }}
-    .cta {{ display:inline-block; margin: 0.75rem 0.6rem 1.25rem 0; padding: 0.55rem 0.9rem; border:1px solid var(--accent); color:var(--bg); background:var(--accent); text-decoration:none; font-weight:600; }}
-    .cta:hover {{ filter: brightness(1.05); }}
-    .cta-secondary {{ color: var(--accent); background: transparent; }}
-    .meta {{ color: var(--muted); font-size: 0.92rem; }}
-    table {{ border-collapse: collapse; width: 100%; margin: 0.75rem 0 1.25rem; font-size: 0.95rem; }}
-    th, td {{ border: 1px solid var(--line); padding: 0.45rem 0.6rem; text-align: left; vertical-align: top; }}
-    th {{ color: var(--muted); font-weight: 600; }}
-  </style>
+  <link rel="stylesheet" href="{root}style.css" />
+  <link rel="stylesheet" href="{root}docs.css" />
 </head>
-<body>
-  <nav>{nav}</nav>
-  <main>
+<body class="docs">
+{site_header(depth=depth, current=current, tag=tag)}
+  <main class="doc">
 {body}
   </main>{mermaid_bits}
 </body>
@@ -260,19 +338,18 @@ def page(title: str, body: str, nav: str, *, mermaid: bool = False) -> str:
 
 
 def hub_body() -> str:
-    links = "\n".join(
-        f'  <li><a href="{dest}">{html.escape(title)}</a></li>'
-        for _, dest, title in DOCS
-    )
+    """Render docs/README.md as the hosted hub, with CTAs above the path."""
+    src = HUB_SRC
+    md = (ROOT / src).read_text()
+    # Drop the H1; the page chrome already titles the hub.
+    md = re.sub(r"^# .+\n+", "", md, count=1)
+    body = render_markdown(md, src)
     return f"""<h1>Docs</h1>
-<p class="lede">New here? Skim <a href="overview.html">the overview</a>, then open the viewer. The <a href="scenario.html">reference scenario</a> has the fleet mix, channel timing, and packing strategies.</p>
+<p class="lede">One path from the question to the evidence. Open the viewer when you want the story in motion; stay here when you want the numbers and the map.</p>
 <p><a class="cta" href="../">Open the viewer</a>
-<a class="cta cta-secondary" href="overview.html">How it works</a></p>
-<ul>
-{links}
-  <li><a href="adr/">Decision records</a> <span class="meta">(drafts)</span></li>
-  <li><a href="../requirements/">Requirements</a></li>
-</ul>
+<a class="cta cta-secondary" href="overview.html">Overview</a>
+<a class="cta cta-secondary" href="../requirements/">Requirements</a></p>
+{body}
 """
 
 
@@ -294,20 +371,19 @@ def adr_index_body() -> str:
 def main() -> None:
     out_dir = Path(sys.argv[1] if len(sys.argv) > 1 else "site/dist/docs")
     out_dir.mkdir(parents=True, exist_ok=True)
-    nav_links = [
-        '<a href="../">viewer</a>',
-        '<a href="./">docs</a>',
-        '<a href="../requirements/">requirements</a>',
-        f'<a href="{GITHUB}">code</a>',
-    ]
-    nav = " ".join(nav_links)
+    # Docs pages link to ../style.css and ../docs.css (site root / dist root).
+    site_root = out_dir.parent
+    for name in ("style.css", "docs.css"):
+        src_css = ROOT / "site" / name
+        if src_css.is_file():
+            shutil.copy2(src_css, site_root / name)
 
     for src_name, dest_name, title in DOCS:
         src = ROOT / src_name
         body = render_markdown(src.read_text(), src_name)
         needs_mermaid = 'class="mermaid"' in body
         (out_dir / dest_name).write_text(
-            page(title, body, nav, mermaid=needs_mermaid)
+            page(title, body, mermaid=needs_mermaid)
         )
 
     images = ROOT / "docs" / "images"
@@ -317,7 +393,9 @@ def main() -> None:
             shutil.rmtree(dest_images)
         shutil.copytree(images, dest_images)
 
-    (out_dir / "index.html").write_text(page("Docs", hub_body(), nav))
+    (out_dir / "index.html").write_text(
+        page("Docs", hub_body(), tag="Docs · reading path")
+    )
 
     adr_dir = out_dir / "adr"
     adr_dir.mkdir(parents=True, exist_ok=True)
@@ -325,14 +403,8 @@ def main() -> None:
         page(
             "Decision records",
             adr_index_body(),
-            " ".join(
-                [
-                    '<a href="../../">viewer</a>',
-                    '<a href="../">docs</a>',
-                    '<a href="../../requirements/">requirements</a>',
-                    f'<a href="{GITHUB}">code</a>',
-                ]
-            ),
+            depth=2,
+            tag="Docs · decision records",
         )
     )
     print(f"wrote {len(DOCS)} docs + hub + adr index under {out_dir}")
