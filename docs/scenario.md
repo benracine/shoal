@@ -54,4 +54,4 @@ The project compares three ways to fill the same 32-byte budget. **Round-robin**
 
 ## Scope
 
-The channel is the hard part, and it uses field-reported numbers. The 100-seed strategy chart and a thin [strategy board](https://benracine.github.io/shoal/ops.html) are live. A fuller React console and current-aware steering into dive headings are still deferred ([roadmap](roadmap.md)).
+The channel is the hard part, and it uses field-reported numbers. The 100-seed chart on [Results](../site/ops.html) is live. A fuller React console and current-aware steering into dive headings are still deferred ([roadmap](roadmap.md)).

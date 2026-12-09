@@ -22,7 +22,7 @@ A twelve-hour run places four trackers and eight surveyors on a 10 km square oce
 
 ## Result
 
-Across 100 seeds and four frame-loss rates, **value per byte** keeps median picture error lowest. Round-robin is roughly twice as far from the truth. Freshest-first is close but still behind. The sweep chart and packing diagrams live on the [GitHub README](https://github.com/benracine/shoal#shoal) and the [strategy board](https://benracine.github.io/shoal/ops.html).
+Across 100 seeds and four frame-loss rates, **value per byte** keeps median picture error lowest. Round-robin is roughly twice as far from the truth. Freshest-first is close but still behind. Open [Results](../site/ops.html) for the interactive chart; packing diagrams also sit on the [GitHub README](https://github.com/benracine/shoal#shoal).
 
 ## Run
 

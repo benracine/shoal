@@ -14,24 +14,34 @@ BAR = """\
   </div>
   <nav>
     <a href="{site}">viewer</a>
-    <a href="{site}ops.html">ops</a>
-    <a href="{site}docs/">docs</a>
-    <a href="{reqs}" aria-current="page">requirements</a>
+    <a href="{site}docs/" aria-current="page">docs</a>
     <a href="https://github.com/benracine/shoal">code</a>
   </nav>
 </header>
 """
 
+# Prior injects used the same brand tag; replace so IA changes land on rebuild.
+EXISTING_BAR = re.compile(
+    r'<header class="bar">\s*<div class="brand">\s*'
+    r'<a class="name" href="[^"]*">shoal</a>\s*'
+    r'<p class="tag">Requirements · hazards, design, verification</p>\s*'
+    r'</div>\s*<nav>.*?</nav>\s*</header>\s*',
+    flags=re.S,
+)
+
 
 def inject(path: Path, reqs_root: Path) -> bool:
     text = path.read_text()
-    if 'class="bar"' in text and "Requirements · hazards" in text:
-        return False
     rel = path.relative_to(reqs_root)
-    # From requirements/a/b.html → ../../ for site root, ../ for requirements root.
+    # From requirements/a/b.html → ../../ for site root.
     site = "../" * len(rel.parts)
-    reqs = "./" if rel.parent == Path(".") else "../" * len(rel.parent.parts)
-    bar = BAR.format(site=site, reqs=reqs)
+    bar = BAR.format(site=site)
+    if EXISTING_BAR.search(text):
+        updated = EXISTING_BAR.sub(bar + "\n", text, count=1)
+        if updated == text:
+            return False
+        path.write_text(updated)
+        return True
     updated, n = re.subn(
         r"(<body[^>]*>)",
         r"\1\n" + bar,

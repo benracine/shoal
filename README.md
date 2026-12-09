@@ -24,7 +24,7 @@ Across 100 seeds and four frame-loss rates, **value per byte** keeps median pict
 
 ## Run
 
-Viewer and strategy board: [benracine.github.io/shoal](https://benracine.github.io/shoal/).
+Viewer: [benracine.github.io/shoal](https://benracine.github.io/shoal/). Results (packing chart) live under docs.
 
 ```sh
 just sim    # 12 h scenario → output/shoal.rrd
@@ -35,4 +35,4 @@ just chart  # refresh the README chart
 
 ## Read more
 
-Follow the [docs reading path](docs/README.md): [overview](docs/overview.md) → [scenario](docs/scenario.md) → [architecture](docs/architecture.md) → [requirements](https://benracine.github.io/shoal/requirements/) → [research](docs/research.md) → [decisions](docs/adr/) → [roadmap](docs/roadmap.md) → [contributing](CONTRIBUTING.md).
+Follow the [docs reading path](docs/README.md): [principles](docs/principles.md) → [overview](docs/overview.md) → [results](site/ops.html) → [scenario](docs/scenario.md) → [architecture](docs/architecture.md) → [requirements](https://benracine.github.io/shoal/requirements/) → [research](docs/research.md) → [decisions](docs/adr/) → [roadmap](docs/roadmap.md) → [contributing](CONTRIBUTING.md).

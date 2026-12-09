@@ -7,35 +7,60 @@ body.docs {
   flex-direction: column;
 }
 
-.doc-nav {
+/* One sticky map: brand + reading path + muted leave-docs escapes. */
+.docs-chrome {
   position: sticky;
   top: 0;
   z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem 0.85rem;
-  padding: 0.45rem 1rem;
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in oklab, var(--panel) 88%, transparent);
+  align-items: center;
+  gap: 0.55rem 1.1rem;
+  background: color-mix(in oklab, var(--panel) 90%, transparent);
   backdrop-filter: blur(8px);
 }
 
-.doc-nav a {
-  color: var(--muted);
+.docs-chrome .doc-nav {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.85rem;
+  min-width: 0;
+}
+
+.docs-chrome .doc-nav a {
+  color: var(--accent);
   text-decoration: none;
   font-size: 0.84rem;
 }
 
-.doc-nav a:hover {
+.docs-chrome .doc-nav a:hover {
   color: var(--accent-hover);
   text-decoration: underline;
   text-underline-offset: 0.18em;
 }
 
-.doc-nav a[aria-current="page"] {
+.docs-chrome .doc-nav a[aria-current="page"] {
   color: var(--text);
   text-decoration: none;
   box-shadow: inset 0 -0.12rem 0 var(--accent);
+}
+
+.docs-chrome .leave {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.7rem;
+  margin-left: auto;
+}
+
+.docs-chrome .leave a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.78rem;
+}
+
+.docs-chrome .leave a:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 
 body.docs main.doc {
@@ -48,6 +73,61 @@ body.docs main.doc {
 
 body.docs main.doc > h1:first-child {
   margin-top: 0.15rem;
+}
+
+/* Book page-turn: same chapter order as the strip, not a second map. */
+.chapter-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  margin-top: 2.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.chapter-nav .chapter-slot {
+  flex: 1 1 8rem;
+  min-height: 0;
+}
+
+.chapter-nav a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  max-width: 16rem;
+  text-decoration: none;
+}
+
+.chapter-nav .chapter-prev {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.chapter-nav .chapter-next {
+  margin-left: auto;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.chapter-nav .chapter-dir {
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.chapter-nav .chapter-title {
+  color: var(--accent);
+  font-size: 0.95rem;
+  font-weight: 550;
+  line-height: 1.3;
+}
+
+.chapter-nav a:hover .chapter-title {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 
 body.docs a:not(.cta):not(.name) {
@@ -186,13 +266,21 @@ body.docs th {
 }
 
 @media (max-width: 720px) {
-  .doc-nav {
-    gap: 0.35rem 0.65rem;
-    padding: 0.4rem 0.75rem;
+  .docs-chrome {
+    gap: 0.35rem 0.75rem;
   }
 
-  .doc-nav a {
+  .docs-chrome .doc-nav {
+    gap: 0.35rem 0.65rem;
+  }
+
+  .docs-chrome .doc-nav a {
     font-size: 0.8rem;
+  }
+
+  .docs-chrome .leave {
+    width: 100%;
+    margin-left: 0;
   }
 
   body.docs main.doc {

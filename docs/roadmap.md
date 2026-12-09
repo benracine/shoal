@@ -20,5 +20,5 @@ See [Architecture · deferred](architecture.md#deferred). Thin footholds already
 
 - [ ] **Depth:** glider yo-yo sensing; one extra byte per observation ([#4](https://github.com/benracine/shoal/issues/4))
 - [ ] **Modem sound:** short pitch-shifted clips of a WHOI Rate-0 style packet in the Rerun timeline
-- [ ] **Mission ops (React):** grow the Pages [strategy board](https://benracine.github.io/shoal/ops.html) into a React console over the event log / Parquet (Firefly-style ground software)
+- [ ] **Mission ops (React):** grow the Pages [Results](../site/ops.html) board into a React console over the event log / Parquet (Firefly-style ground software)
 - [ ] **Current-aware steering:** wire [`shoal-environment::route`](../crates/shoal-environment/src/route.rs) into surveyor / dive planning and show the path in Rerun (Sofar-style route cost)

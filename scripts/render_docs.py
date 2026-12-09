@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # overview (prose); root README.md keeps the GitHub media chain.
 # docs/README.md becomes the hosted hub (index.html) in reading-path order.
 DOCS = [
+    ("docs/principles.md", "principles.html", "Principles"),
     ("docs/overview.md", "overview.html", "Overview"),
     ("docs/scenario.md", "scenario.html", "Scenario"),
     ("docs/architecture.md", "architecture.html", "Architecture"),
@@ -278,10 +279,13 @@ def inline(text: str, src: str) -> str:
     return text
 
 
-# In-docs strip follows the hub reading path (Requirements is hosted StrictDoc).
+# In-docs strip follows the hub reading path.
+# Results is the packing board at ops.html; Requirements is hosted StrictDoc.
 DOC_NAV = [
     ("index", "Hub", "index.html"),
+    ("principles", "Principles", "principles.html"),
     ("overview", "Overview", "overview.html"),
+    ("results", "Results", "../ops.html"),
     ("scenario", "Scenario", "scenario.html"),
     ("architecture", "Architecture", "architecture.html"),
     ("requirements", "Requirements", "../requirements/"),
@@ -292,47 +296,64 @@ DOC_NAV = [
 ]
 
 
-def site_header(*, depth: int, current: str, tag: str) -> str:
-    """Same top bar as viewer/ops; depth is how many dirs below site root."""
+def nav_href(*, depth: int, href: str) -> str:
+    """Resolve a DOC_NAV href for a page at the given depth under site root."""
+    if href.startswith(("http://", "https://")):
+        return href
+    if href.startswith("../"):
+        return ("../" * (depth - 1)) + href if depth > 1 else href
+    prefix = "" if depth == 1 else "../"
+    return f"{prefix}{href}"
+
+
+def docs_chrome(*, depth: int, page_id: str) -> str:
+    """One sticky map for docs: brand, reading path, leave escapes."""
     root = "../" * depth
-    links = [
-        ("viewer", f"{root}", "viewer"),
-        ("ops", f"{root}ops.html", "ops"),
-        ("docs", f"{root}docs/", "docs"),
-        ("requirements", f"{root}requirements/", "requirements"),
-        ("code", GITHUB, None),
-    ]
-    nav = []
-    for label, href, key in links:
-        cur = ' aria-current="page"' if key == current else ""
-        nav.append(f'<a href="{href}"{cur}>{label}</a>')
-    return f"""<header class="bar">
+    items = []
+    for key, label, href in DOC_NAV:
+        full = nav_href(depth=depth, href=href)
+        cur = ' aria-current="page"' if key == page_id else ""
+        items.append(f'<a href="{full}"{cur}>{label}</a>')
+    return f"""<header class="bar docs-chrome">
   <div class="brand">
     <a class="name" href="{root}">shoal</a>
-    <p class="tag">{html.escape(tag)}</p>
   </div>
-  <nav>
-    {" ".join(nav)}
+  <nav class="doc-nav" aria-label="Documentation">
+    {" ".join(items)}
+  </nav>
+  <nav class="leave" aria-label="Leave docs">
+    <a href="{root}">viewer</a>
+    <a href="{GITHUB}">code</a>
   </nav>
 </header>"""
 
 
-def docs_subnav(*, depth: int, page_id: str) -> str:
-    """Secondary strip for moving between doc pages; not a second site nav."""
-    items = []
-    for key, label, href in DOC_NAV:
-        if href.startswith(("http://", "https://")):
-            full = href
-        elif href.startswith("../"):
-            # Already rooted at the site level relative to docs/.
-            full = ("../" * (depth - 1)) + href if depth > 1 else href
-        else:
-            prefix = "" if depth == 1 else "../"
-            full = f"{prefix}{href}"
-        cur = ' aria-current="page"' if key == page_id else ""
-        items.append(f'<a href="{full}"{cur}>{label}</a>')
-    return f"""<nav class="doc-nav" aria-label="Documentation">
-  {" ".join(items)}
+def chapter_pager(*, depth: int, page_id: str) -> str:
+    """Prev/next page-turn at the end of a chapter (same order as DOC_NAV)."""
+    keys = [key for key, _, _ in DOC_NAV]
+    try:
+        i = keys.index(page_id)
+    except ValueError:
+        return ""
+    prev_html = '<span class="chapter-slot"></span>'
+    next_html = '<span class="chapter-slot"></span>'
+    if i > 0:
+        p_key, p_label, p_href = DOC_NAV[i - 1]
+        prev_html = (
+            f'<a class="chapter-prev" href="{nav_href(depth=depth, href=p_href)}">'
+            f'<span class="chapter-dir">Previous</span>'
+            f'<span class="chapter-title">{html.escape(p_label)}</span></a>'
+        )
+    if i + 1 < len(DOC_NAV):
+        n_key, n_label, n_href = DOC_NAV[i + 1]
+        next_html = (
+            f'<a class="chapter-next" href="{nav_href(depth=depth, href=n_href)}">'
+            f'<span class="chapter-dir">Next</span>'
+            f'<span class="chapter-title">{html.escape(n_label)}</span></a>'
+        )
+    return f"""<nav class="chapter-nav" aria-label="Chapter">
+  {prev_html}
+  {next_html}
 </nav>"""
 
 
@@ -341,9 +362,7 @@ def page(
     body: str,
     *,
     depth: int = 1,
-    current: str = "docs",
     page_id: str = "index",
-    tag: str = "Docs",
     mermaid: bool = False,
 ) -> str:
     root = "../" * depth
@@ -368,10 +387,10 @@ def page(
   <link rel="stylesheet" href="{root}docs.css" />
 </head>
 <body class="docs">
-{site_header(depth=depth, current=current, tag=tag)}
-{docs_subnav(depth=depth, page_id=page_id)}
+{docs_chrome(depth=depth, page_id=page_id)}
   <main class="doc">
 {body}
+{chapter_pager(depth=depth, page_id=page_id)}
   </main>{mermaid_bits}
 </body>
 </html>
@@ -436,6 +455,7 @@ def main() -> None:
             shutil.copy2(src_css, site_root / name)
 
     page_ids = {
+        "principles.html": "principles",
         "overview.html": "overview",
         "scenario.html": "scenario",
         "architecture.html": "architecture",
@@ -471,20 +491,12 @@ def main() -> None:
                 raise SystemExit(f"docs page links missing image: {src_img}")
             shutil.copy2(src_img, dest_images / name)
 
-    (out_dir / "index.html").write_text(
-        page("Hub", hub_body(), page_id="index", tag="Docs")
-    )
+    (out_dir / "index.html").write_text(page("Hub", hub_body(), page_id="index"))
 
     adr_dir = out_dir / "adr"
     adr_dir.mkdir(parents=True, exist_ok=True)
     (adr_dir / "index.html").write_text(
-        page(
-            "Decisions",
-            adr_index_body(),
-            depth=2,
-            page_id="adr",
-            tag="Docs · decisions",
-        )
+        page("Decisions", adr_index_body(), depth=2, page_id="adr")
     )
     print(f"wrote {len(DOCS)} docs + hub + adr index under {out_dir}")
 

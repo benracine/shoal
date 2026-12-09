@@ -62,13 +62,24 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert index.is_file(), f"missing {index}"
     text = index.read_text()
     assert f'content="{sdk}"' in text or f'data-rerun-version="{sdk}"' in text
-    assert 'href="./ops.html"' in text, "home nav should link the strategy board"
+    home_nav = re.search(r"<header class=\"bar\">(.*?)</header>", text, flags=re.S)
+    assert home_nav, "viewer must have a top bar"
+    home_nav_text = home_nav.group(1)
+    assert ">viewer<" in home_nav_text and ">docs<" in home_nav_text and ">code<" in home_nav_text
+    assert ">ops<" not in home_nav_text, "ops must not be a top-level peer"
+    assert ">requirements<" not in home_nav_text, "requirements must not be a top-level peer"
+    assert 'href="./ops.html"' not in home_nav_text, "Results is reached via docs, not the viewer bar"
     for name in ("ops.html", "ops.css", "ops.js", "strategy-sweep.svg"):
         path = dist / name
-        assert path.is_file(), f"missing strategy board file {path}"
+        assert path.is_file(), f"missing Results board file {path}"
     ops = (dist / "ops.html").read_text()
-    assert "Value per byte" in ops, "ops board should name the leading strategy"
-    assert "strategy-sweep.svg" in ops, "ops board should show the sweep chart"
+    assert 'class="bar docs-chrome"' in ops, "Results must share the docs chrome strip"
+    assert ">Results</h1>" in ops, "Results title must match the doc-nav label"
+    assert 'aria-current="page">Results</a>' in ops, "Results must mark itself current in doc-nav"
+    assert 'class="chapter-nav"' in ops, "Results must offer chapter page-turns"
+    assert "Value per byte" in ops, "Results board should name the leading strategy"
+    assert "strategy-sweep.svg" in ops, "Results board should show the sweep chart"
+    assert ">ops<" not in ops, "cryptic ops label must not appear in Results chrome"
     rrd = dist / "shoal.rrd"
     assert rrd.is_file() and rrd.stat().st_size > 0, f"missing recording at {rrd}"
     viewer = dist / "vendor" / "web-viewer"
@@ -93,6 +104,13 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'align="center"' not in overview_text, (
         "overview must match sibling docs: prose, not a centered media chain"
     )
+    principles = docs / "principles.html"
+    assert principles.is_file(), "principles page missing"
+    principles_text = principles.read_text()
+    assert ">Principles</h1>" in principles_text, "principles title must match the doc-nav label"
+    assert "Spec before code" in principles_text, "principles must state spec-before-code"
+    assert "Rerun tells the story" in principles_text, "principles must state Rerun-as-done"
+    assert 'class="mermaid"' in principles_text, "principles lifecycle diagram must be Mermaid"
     assert ">Overview</h1>" in overview_text, "overview title must match the doc-nav label"
     assert 'id="the-constraint"' in overview_text, "overview headings need stable deep-link ids"
     assert "The constraint" in overview_text, "overview must open the packing lesson"
@@ -106,7 +124,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert ">Hub</h1>" in hub_text, "hub title must match the doc-nav label"
     assert 'class="path"' in hub_text, "docs hub must keep the numbered reading path"
     assert hub_text.count('class="lede"') == 1, "docs hub must have exactly one lede"
-    assert "Read these pages in order" in hub_text, "hub lede must name the reading path"
+    assert "in order the first time" in hub_text, "hub lede must name the reading path"
     assert "Four pages tell the story" not in hub_text, "hub must not use story/pitch framing"
     assert "One path through the project" not in hub_text, (
         "hub must not keep a second intro that competes with the lede"
@@ -114,14 +132,55 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert "why the demo exists" not in hub_text, "hub must not pitch why a demo exists"
     assert 'href="../style.css"' in hub_text, "docs must use shared site stylesheet"
     assert 'href="../docs.css"' in hub_text, "docs must use shared docs stylesheet"
-    assert 'class="bar"' in hub_text, "docs must use the shared top bar"
-    assert 'class="doc-nav"' in hub_text, "docs must use one shared in-docs strip"
-    assert 'href="../requirements/"' in hub_text, "docs strip must link hosted requirements"
-    assert "Requirements" in hub_text, "docs strip must name Requirements"
-    assert hub_text.index("Decisions") < hub_text.index("Roadmap"), (
+    assert 'class="bar docs-chrome"' in hub_text, "docs must use one sticky chrome strip"
+    assert hub_text.count('class="bar') == 1, "docs must not stack a second top bar"
+    chrome = re.search(
+        r'<header class="bar docs-chrome">(.*?)</header>', hub_text, flags=re.S
+    )
+    assert chrome, "docs hub must render docs-chrome"
+    chrome_text = chrome.group(1)
+    assert 'class="doc-nav"' in chrome_text, "docs chrome must include the reading-path nav"
+    assert 'aria-label="Leave docs"' in chrome_text, "docs chrome must offer leave escapes"
+    assert 'href="../requirements/"' in chrome_text, "docs strip must link hosted requirements"
+    assert chrome_text.count('href="../requirements/"') == 1, (
+        "Requirements must appear once in docs chrome"
+    )
+    assert ">Requirements<" in chrome_text, "docs strip must name Requirements"
+    assert ">Principles<" in chrome_text and "principles.html" in chrome_text, (
+        "docs strip must include Principles"
+    )
+    assert 'href="../ops.html"' in chrome_text and ">Results<" in chrome_text, (
+        "docs strip must include Results (packing board)"
+    )
+    assert (
+        chrome_text.index(">Principles<")
+        < chrome_text.index(">Overview<")
+        < chrome_text.index(">Results<")
+        < chrome_text.index(">Scenario<")
+        < chrome_text.index(">Architecture<")
+    ), "reading path must run Principles → Overview → Results → Scenario → Architecture"
+    leave = re.search(
+        r'aria-label="Leave docs">(.*?)</nav>', chrome_text, flags=re.S
+    )
+    assert leave, "docs chrome must include a Leave docs nav"
+    leave_text = leave.group(1)
+    assert ">viewer<" in leave_text and ">code<" in leave_text
+    assert ">ops<" not in leave_text
+    assert "requirements" not in leave_text.lower()
+    assert ">docs<" not in leave_text
+    assert chrome_text.index("Decisions") < chrome_text.index("Roadmap"), (
         "doc-nav order must put Decisions before Roadmap (reading path)"
     )
     assert 'class="cta"' not in hub_text, "docs hub must not invent a second CTA nav"
+    assert "strip at the top" in hub_text, "hub lede must point at the single top strip"
+    assert "Why this order" in hub_text, "hub must explain the chapter order"
+    assert 'class="chapter-nav"' in hub_text, "hub must offer chapter page-turns"
+    assert 'class="chapter-next"' in hub_text and "Principles" in hub_text, (
+        "hub next chapter must be Principles"
+    )
+    assert ">Results<" in hub_text and 'href="../ops.html"' in hub_text, (
+        "hub path must name Results once toward the packing board"
+    )
     assert (dist / "docs.css").is_file(), "docs.css missing from dist"
     research = docs / "research.html"
     assert research.is_file(), "research page missing"
@@ -191,7 +250,17 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert req_index.is_file(), "requirements index missing"
     req_text = req_index.read_text()
     assert 'class="bar"' in req_text, "requirements pages need the shared top bar"
-    assert 'aria-current="page"' in req_text, "requirements nav should mark current page"
+    req_nav = re.search(r"<header class=\"bar\">(.*?)</header>", req_text, flags=re.S)
+    assert req_nav, "requirements must have the injected top bar"
+    req_nav_text = req_nav.group(1)
+    assert ">viewer<" in req_nav_text and ">docs<" in req_nav_text and ">code<" in req_nav_text
+    assert 'aria-current="page">docs</a>' in req_nav_text, (
+        "requirements live under docs; mark docs current"
+    )
+    assert ">ops<" not in req_nav_text
+    assert ">requirements<" not in req_nav_text, (
+        "requirements must not reappear as a top-level peer on its own pages"
+    )
 
 
 def main() -> None:

@@ -6,25 +6,35 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>shoal - strategy board</title>
+    <title>Results · shoal</title>
     <meta
       name="description"
       content="Median picture error under frame loss for value per byte, freshest-first, and round-robin packing."
     />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./docs.css" />
     <link rel="stylesheet" href="./ops.css" />
   </head>
   <body class="ops">
-    <header class="bar">
+    <header class="bar docs-chrome">
       <div class="brand">
         <a class="name" href="./">shoal</a>
-        <p class="tag">Strategy board · picture error under frame loss</p>
       </div>
-      <nav>
+      <nav class="doc-nav" aria-label="Documentation">
+        <a href="./docs/">Hub</a>
+        <a href="./docs/principles.html">Principles</a>
+        <a href="./docs/overview.html">Overview</a>
+        <a href="./ops.html" aria-current="page">Results</a>
+        <a href="./docs/scenario.html">Scenario</a>
+        <a href="./docs/architecture.html">Architecture</a>
+        <a href="./requirements/">Requirements</a>
+        <a href="./docs/research.html">Research</a>
+        <a href="./docs/adr/">Decisions</a>
+        <a href="./docs/roadmap.html">Roadmap</a>
+        <a href="./docs/contributing.html">Contributing</a>
+      </nav>
+      <nav class="leave" aria-label="Leave docs">
         <a href="./">viewer</a>
-        <a href="./ops.html" aria-current="page">ops</a>
-        <a href="./docs/">docs</a>
-        <a href="./requirements/">requirements</a>
         <a href="https://github.com/benracine/shoal">code</a>
       </nav>
     </header>
@@ -54,10 +64,10 @@
 
       <section class="ops-panel">
         <div class="ops-panel-h">
-          <h1>Picture error vs frame loss</h1>
+          <h1>Results</h1>
           <p>
-            Lower is better. Same 12-hour scenario; only the packing rule and
-            the loss rate change.
+            Picture error vs frame loss. Lower is better. Same 12-hour scenario;
+            only the packing rule and the loss rate change.
           </p>
         </div>
         <div class="ops-chart">
@@ -90,14 +100,17 @@
           <span class="mono">shoal-environment::route</span>
           (<span class="mono">just route</span>).
         </p>
-        <p class="ops-links">
-          <a href="./">Recording</a>
-          ·
-          <a href="./docs/architecture.html">Architecture</a>
-          ·
-          <a href="./docs/roadmap.html">Roadmap</a>
-        </p>
       </section>
+      <nav class="chapter-nav" aria-label="Chapter">
+        <a class="chapter-prev" href="./docs/overview.html">
+          <span class="chapter-dir">Previous</span>
+          <span class="chapter-title">Overview</span>
+        </a>
+        <a class="chapter-next" href="./docs/scenario.html">
+          <span class="chapter-dir">Next</span>
+          <span class="chapter-title">Scenario</span>
+        </a>
+      </nav>
     </main>
     <script type="module" src="./ops.js"></script>
   </body>
