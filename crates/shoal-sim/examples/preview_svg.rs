@@ -28,9 +28,10 @@ const FRAME_COUNT: usize = 24;
     reason = "example progress and errors"
 )]
 fn main() -> ExitCode {
-    let out = std::env::args()
-        .nth(1)
-        .map_or_else(|| PathBuf::from("docs/images/shoal-preview.svg"), PathBuf::from);
+    let out = std::env::args().nth(1).map_or_else(
+        || PathBuf::from("docs/images/shoal-preview.svg"),
+        PathBuf::from,
+    );
     let mut config = Config::new(1, Strategy::ValuePerByte, 0.3);
     config.duration_s = 2 * 3_600;
     let executed = run(&config);
