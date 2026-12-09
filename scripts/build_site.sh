@@ -33,6 +33,8 @@ cp "$VIEWER_SRC/index.js" "$VIEWER_SRC/re_viewer.js" "$VIEWER_SRC/re_viewer_bg.w
     site/dist/vendor/web-viewer/
 
 python3 scripts/render_docs.py site/dist/docs
+# Results board body is hand-authored; chrome / meta / pager come from DOC_NAV.
+python3 scripts/inject_ops_chrome.py site/dist/ops.html
 
 reqs_out="$(mktemp -d)"
 trap 'rm -rf "$reqs_out"' EXIT

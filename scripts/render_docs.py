@@ -315,17 +315,46 @@ def nav_href_from_site(site: str, href: str) -> str:
     return f"{site}docs/{href}"
 
 
+def chapter_jump(*, page_id: str, href_for) -> str:
+    """Compact prev / here / next for narrow strips (same order as DOC_NAV)."""
+    i = chapter_index(page_id)
+    if i is None:
+        return ""
+    prev_html = '<span class="doc-jump-slot" aria-hidden="true"></span>'
+    next_html = '<span class="doc-jump-slot" aria-hidden="true"></span>'
+    _key, cur_label, _href = DOC_NAV[i]
+    if i > 0:
+        _p_key, p_label, p_href = DOC_NAV[i - 1]
+        prev_html = (
+            f'<a class="doc-jump-prev" href="{href_for(p_href)}">'
+            f"{html.escape(p_label)}</a>"
+        )
+    if i + 1 < len(DOC_NAV):
+        _n_key, n_label, n_href = DOC_NAV[i + 1]
+        next_html = (
+            f'<a class="doc-jump-next" href="{href_for(n_href)}">'
+            f"{html.escape(n_label)}</a>"
+        )
+    return f"""<nav class="doc-jump" aria-label="Nearby chapters">
+  {prev_html}
+  <span class="doc-jump-here" aria-current="page">{html.escape(cur_label)}</span>
+  {next_html}
+</nav>"""
+
+
 def docs_chrome(*, page_id: str, root: str, href_for) -> str:
     """One sticky map for docs: brand, reading path, leave escapes.
 
     `root` is the href to the site root (viewer). `href_for` resolves DOC_NAV
-    entries for the calling page.
+    entries for the calling page. Narrow viewports also get a compact
+    prev/here/next jump from the same DOC_NAV order.
     """
     items = []
     for key, label, href in DOC_NAV:
         full = href_for(href)
         cur = ' aria-current="page"' if key == page_id else ""
         items.append(f'<a href="{full}"{cur}>{html.escape(label)}</a>')
+    jump = chapter_jump(page_id=page_id, href_for=href_for)
     return f"""<header class="bar docs-chrome">
   <div class="brand">
     <a class="name" href="{root}">shoal</a>
@@ -333,6 +362,7 @@ def docs_chrome(*, page_id: str, root: str, href_for) -> str:
   <nav class="doc-nav" aria-label="Documentation">
     {" ".join(items)}
   </nav>
+  {jump}
   <nav class="leave" aria-label="Leave docs">
     <a href="{root}">viewer</a>
     <a href="{GITHUB}">code</a>

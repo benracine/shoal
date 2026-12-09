@@ -16,30 +16,12 @@
     <link rel="stylesheet" href="./ops.css" />
   </head>
   <body class="ops">
-    <header class="bar docs-chrome">
-      <div class="brand">
-        <a class="name" href="./">shoal</a>
-      </div>
-      <nav class="doc-nav" aria-label="Documentation">
-        <a href="./docs/">Hub</a>
-        <a href="./docs/principles.html">Principles</a>
-        <a href="./docs/overview.html">Overview</a>
-        <a href="./ops.html" aria-current="page">Results</a>
-        <a href="./docs/scenario.html">Scenario</a>
-        <a href="./docs/architecture.html">Architecture</a>
-        <a href="./requirements/">Requirements</a>
-        <a href="./docs/research.html">Research</a>
-        <a href="./docs/adr/">Decisions</a>
-        <a href="./docs/roadmap.html">Roadmap</a>
-        <a href="./docs/contributing.html">Contributing</a>
-      </nav>
-      <nav class="leave" aria-label="Leave docs">
-        <a href="./">viewer</a>
-        <a href="https://github.com/benracine/shoal">code</a>
-      </nav>
-    </header>
+    <!-- Book chrome, Chapter N of M, and page-turns are injected at site build
+         from DOC_NAV (scripts/inject_ops_chrome.py). Stub header keeps the
+         file openable before inject. -->
+    <header class="bar docs-chrome"></header>
     <main class="ops-main">
-      <p class="chapter-meta">Chapter 4 of 11</p>
+      <p class="chapter-meta"></p>
       <section class="ops-strip" aria-label="Run context">
         <div class="ops-card">
           <span class="ops-k">Fleet</span>
@@ -102,16 +84,7 @@
           (<span class="mono">just route</span>).
         </p>
       </section>
-      <nav class="chapter-nav" aria-label="Chapter">
-        <a class="chapter-prev" href="./docs/overview.html">
-          <span class="chapter-dir">Previous</span>
-          <span class="chapter-title">Overview</span>
-        </a>
-        <a class="chapter-next" href="./docs/scenario.html">
-          <span class="chapter-dir">Next</span>
-          <span class="chapter-title">Scenario</span>
-        </a>
-      </nav>
+      <nav class="chapter-nav" aria-label="Chapter"></nav>
     </main>
     <script type="module" src="./ops.js"></script>
   </body>

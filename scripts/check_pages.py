@@ -76,10 +76,31 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'class="bar docs-chrome"' in ops, "Results must share the docs chrome strip"
     assert ">Results</h1>" in ops, "Results title must match the doc-nav label"
     assert 'aria-current="page">Results</a>' in ops, "Results must mark itself current in doc-nav"
+    assert 'class="chapter-meta"' in ops and "Chapter 4 of" in ops, (
+        "Results must mark chapter position from DOC_NAV"
+    )
     assert 'class="chapter-nav"' in ops, "Results must offer chapter page-turns"
+    assert 'class="chapter-prev"' in ops and "Overview" in ops, (
+        "Results previous chapter must be Overview"
+    )
+    assert 'class="chapter-next"' in ops and "Scenario" in ops, (
+        "Results next chapter must be Scenario"
+    )
+    assert 'class="doc-jump"' in ops and 'aria-label="Nearby chapters"' in ops, (
+        "Results chrome must include the narrow nearby-chapter jump"
+    )
+    assert 'class="doc-jump-prev"' in ops and 'class="doc-jump-next"' in ops, (
+        "Results nearby jump must name Overview and Scenario neighbors"
+    )
     assert "Value per byte" in ops, "Results board should name the leading strategy"
     assert "strategy-sweep.svg" in ops, "Results board should show the sweep chart"
     assert ">ops<" not in ops, "cryptic ops label must not appear in Results chrome"
+    # Source board must not hand-maintain the reading-path bar (inject fills it).
+    ops_src = (ROOT / "site" / "ops.html").read_text()
+    assert "inject_ops_chrome" in ops_src, "Results source must point at DOC_NAV inject"
+    assert ops_src.count('href="./docs/') == 0, (
+        "Results source must not hand-maintain docs chapter hrefs"
+    )
     rrd = dist / "shoal.rrd"
     assert rrd.is_file() and rrd.stat().st_size > 0, f"missing recording at {rrd}"
     viewer = dist / "vendor" / "web-viewer"
@@ -180,6 +201,12 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'class="chapter-nav"' in hub_text, "hub must offer chapter page-turns"
     assert 'class="chapter-next"' in hub_text and "Principles" in hub_text, (
         "hub next chapter must be Principles"
+    )
+    assert 'class="doc-jump"' in hub_text and 'aria-label="Nearby chapters"' in hub_text, (
+        "docs chrome must include the narrow nearby-chapter jump"
+    )
+    assert 'class="doc-jump-here"' in hub_text and ">Hub<" in hub_text, (
+        "hub nearby jump must mark Hub as here"
     )
     assert ">Results<" in hub_text and 'href="../ops.html"' in hub_text, (
         "hub path must name Results once toward the packing board"
@@ -284,6 +311,9 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'class="chapter-next"' in req_text and "Research" in req_text, (
         "requirements next chapter must be Research"
     )
+    assert 'class="doc-jump"' in req_text, (
+        "requirements chrome must include the narrow nearby-chapter jump"
+    )
     # Nested StrictDoc pages must resolve site-root links (not docs-relative ones).
     # Folder name follows the checkout directory (swarm locally, shoal on GitHub).
     nested = next(
@@ -302,9 +332,12 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
         f"nested requirements pages must climb to the site root for doc-nav ({nested})"
     )
     assert 'class="chapter-nav"' in nested_text
-    assert "nowrap" in (ROOT / "site" / "docs.css").read_text(), (
-        "narrow docs strip must scroll as one rail (nowrap)"
-    )
+    docs_css = (ROOT / "site" / "docs.css").read_text()
+    assert "nowrap" in docs_css, "narrow docs strip must scroll as one rail (nowrap)"
+    assert ".doc-jump" in docs_css, "narrow docs strip must style the nearby-chapter jump"
+    assert "layout_header" in (ROOT / "requirements" / "dark.css").read_text() or (
+        "header__project_name" in (ROOT / "requirements" / "dark.css").read_text()
+    ), "requirements theme should soften StrictDoc header under the book strip"
     assert "Back to the docs hub" not in (docs / "adr" / "index.html").read_text(), (
         "Decisions must not add a second door under the chapter pager"
     )

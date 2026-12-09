@@ -180,6 +180,10 @@ body {
   text-underline-offset: 0.18em;
 }
 
+.docs-chrome .doc-jump {
+  display: none;
+}
+
 @media (max-width: 900px) {
   .docs-chrome .doc-nav {
     flex-wrap: nowrap;
@@ -196,9 +200,61 @@ body {
     font-size: 0.8rem;
   }
 
+  .docs-chrome .doc-jump {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    width: 100%;
+    order: 3;
+    padding: 0.15rem 0 0.05rem;
+    border-top: 1px solid color-mix(in oklab, var(--line) 80%, transparent);
+  }
+
+  .docs-chrome .doc-jump-prev,
+  .docs-chrome .doc-jump-next,
+  .docs-chrome .doc-jump-here {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 0.78rem;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-decoration: none;
+  }
+
+  .docs-chrome .doc-jump-prev {
+    color: var(--accent);
+    text-align: left;
+  }
+
+  .docs-chrome .doc-jump-next {
+    color: var(--accent);
+    text-align: right;
+  }
+
+  .docs-chrome .doc-jump-here {
+    color: var(--text);
+    text-align: center;
+    font-weight: 550;
+  }
+
+  .docs-chrome .doc-jump-slot {
+    flex: 1 1 0;
+  }
+
+  .docs-chrome .doc-jump-prev:hover,
+  .docs-chrome .doc-jump-next:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
   .docs-chrome .leave {
     width: 100%;
     margin-left: 0;
+    order: 4;
   }
 }
 
@@ -245,8 +301,29 @@ th {
   color: inherit;
 }
 
+/* Soften StrictDoc's own header/tree under the book strip (small CSS only). */
+.layout_header .header,
 .header,
-.sdoc-header,
+.sdoc-header {
+  background: color-mix(in oklab, var(--panel) 70%, transparent) !important;
+  border-color: color-mix(in oklab, var(--line) 75%, transparent) !important;
+  box-shadow: none !important;
+}
+
+.header__project_name,
+.pagetype {
+  color: var(--muted) !important;
+  font-weight: 500 !important;
+}
+
+.layout_nav .nav_button {
+  opacity: 0.72;
+}
+
+.layout_nav .nav_button[aria-current="page"] {
+  opacity: 1;
+}
+
 .tree,
 .std-tree {
   background: var(--panel) !important;
