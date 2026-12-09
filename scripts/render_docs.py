@@ -272,6 +272,19 @@ def inline(text: str, src: str) -> str:
     return text
 
 
+# In-docs pages share one strip under the site bar (same pattern on every page).
+DOC_NAV = [
+    ("index", "Hub", "./"),
+    ("overview", "Overview", "overview.html"),
+    ("scenario", "Scenario", "scenario.html"),
+    ("architecture", "Architecture", "architecture.html"),
+    ("research", "Research", "research.html"),
+    ("roadmap", "Roadmap", "roadmap.html"),
+    ("contributing", "Contributing", "contributing.html"),
+    ("adr", "Decisions", "adr/"),
+]
+
+
 def site_header(*, depth: int, current: str, tag: str) -> str:
     """Same top bar as viewer/ops; depth is how many dirs below site root."""
     root = "../" * depth
@@ -297,12 +310,25 @@ def site_header(*, depth: int, current: str, tag: str) -> str:
 </header>"""
 
 
+def docs_subnav(*, depth: int, page_id: str) -> str:
+    """Secondary strip for moving between doc pages; not a second site nav."""
+    prefix = "" if depth == 1 else "../"
+    items = []
+    for key, label, href in DOC_NAV:
+        cur = ' aria-current="page"' if key == page_id else ""
+        items.append(f'<a href="{prefix}{href}"{cur}>{label}</a>')
+    return f"""<nav class="doc-nav" aria-label="Documentation">
+  {" ".join(items)}
+</nav>"""
+
+
 def page(
     title: str,
     body: str,
     *,
     depth: int = 1,
     current: str = "docs",
+    page_id: str = "index",
     tag: str = "Docs",
     mermaid: bool = False,
 ) -> str:
@@ -329,6 +355,7 @@ def page(
 </head>
 <body class="docs">
 {site_header(depth=depth, current=current, tag=tag)}
+{docs_subnav(depth=depth, page_id=page_id)}
   <main class="doc">
 {body}
   </main>{mermaid_bits}
@@ -338,17 +365,14 @@ def page(
 
 
 def hub_body() -> str:
-    """Render docs/README.md as the hosted hub, with CTAs above the path."""
+    """Render docs/README.md as the hosted hub body (chrome owns navigation)."""
     src = HUB_SRC
     md = (ROOT / src).read_text()
     # Drop the H1; the page chrome already titles the hub.
     md = re.sub(r"^# .+\n+", "", md, count=1)
     body = render_markdown(md, src)
     return f"""<h1>Docs</h1>
-<p class="lede">One path from the question to the evidence. Open the viewer when you want the story in motion; stay here when you want the numbers and the map.</p>
-<p><a class="cta" href="../">Open the viewer</a>
-<a class="cta cta-secondary" href="overview.html">Overview</a>
-<a class="cta cta-secondary" href="../requirements/">Requirements</a></p>
+<p class="lede">One path from the question to the evidence. Use the strip above to jump; the list below is the order for a first read.</p>
 {body}
 """
 
@@ -378,12 +402,25 @@ def main() -> None:
         if src_css.is_file():
             shutil.copy2(src_css, site_root / name)
 
+    page_ids = {
+        "overview.html": "overview",
+        "scenario.html": "scenario",
+        "architecture.html": "architecture",
+        "research.html": "research",
+        "roadmap.html": "roadmap",
+        "contributing.html": "contributing",
+    }
     for src_name, dest_name, title in DOCS:
         src = ROOT / src_name
         body = render_markdown(src.read_text(), src_name)
         needs_mermaid = 'class="mermaid"' in body
         (out_dir / dest_name).write_text(
-            page(title, body, mermaid=needs_mermaid)
+            page(
+                title,
+                body,
+                page_id=page_ids[dest_name],
+                mermaid=needs_mermaid,
+            )
         )
 
     images = ROOT / "docs" / "images"
@@ -394,7 +431,7 @@ def main() -> None:
         shutil.copytree(images, dest_images)
 
     (out_dir / "index.html").write_text(
-        page("Docs", hub_body(), tag="Docs · reading path")
+        page("Docs", hub_body(), page_id="index", tag="Docs")
     )
 
     adr_dir = out_dir / "adr"
@@ -404,6 +441,7 @@ def main() -> None:
             "Decision records",
             adr_index_body(),
             depth=2,
+            page_id="adr",
             tag="Docs · decision records",
         )
     )

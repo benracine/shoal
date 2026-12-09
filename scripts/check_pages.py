@@ -91,6 +91,8 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'href="../style.css"' in hub_text, "docs must use shared site stylesheet"
     assert 'href="../docs.css"' in hub_text, "docs must use shared docs stylesheet"
     assert 'class="bar"' in hub_text, "docs must use the shared top bar"
+    assert 'class="doc-nav"' in hub_text, "docs must use one shared in-docs strip"
+    assert 'class="cta"' not in hub_text, "docs hub must not invent a second CTA nav"
     assert (dist / "docs.css").is_file(), "docs.css missing from dist"
     research = docs / "research.html"
     assert research.is_file(), "research page missing"

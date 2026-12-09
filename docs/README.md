@@ -1,6 +1,6 @@
 # Docs
 
-One path through the project. Follow it in order the first time; after that, jump by need.
+One path through the project. Follow it in order the first time; after that, use the strip under the site bar.
 
 1. **[Overview](../README.md)** — the question, the 100-seed result, and how to run a recording.
 2. **[Reference scenario](scenario.md)** — fleet mix, channel timing, packing strategies, and what each glider does every step.
@@ -10,5 +10,3 @@ One path through the project. Follow it in order the first time; after that, jum
 6. **[Decision records](adr/)** — why CRDT merge, why a custom simulator, why value per byte (drafts until the author fills them).
 7. **[Roadmap](roadmap.md)** — what is done, what is next, what is deferred.
 8. **[Contributing](../CONTRIBUTING.md)** — setup, `just` recipes, prose and clippy rules.
-
-Live site: [viewer](https://benracine.github.io/shoal/), [mission board](https://benracine.github.io/shoal/ops.html), [requirements](https://benracine.github.io/shoal/requirements/).
