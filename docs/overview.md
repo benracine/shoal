@@ -1,6 +1,6 @@
 # Overview
 
-The packing problem on an 80 bps channel, the 100-seed result, and how to run a recording. Fleet mix and timing live in the [scenario](scenario.md). The system map is in [architecture](architecture.md). Playback stays on the [hosted site](https://benracine.github.io/shoal/).
+The packing problem on an 80 bps channel, the 100-seed result, and how to run a recording. Fleet mix and timing live in the [scenario](scenario.md); the system map in [architecture](architecture.md).
 
 ## The constraint
 

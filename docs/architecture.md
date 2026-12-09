@@ -1,6 +1,6 @@
 # Architecture
 
-System map for someone about to change the code. The constraint and reference run live in [overview](overview.md) and [scenario](scenario.md). The *why* behind the big choices lives in [decisions](adr/); the numbers behind the models live in [research](research.md); the reading order is in the [docs hub](README.md).
+System map for someone about to change the code. The packing lesson lives in [overview](overview.md) and [scenario](scenario.md); field numbers in [research](research.md); the big choices in [decisions](adr/).
 
 ## Bird's-eye view
 

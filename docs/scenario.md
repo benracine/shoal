@@ -1,6 +1,6 @@
 # Scenario
 
-What happens in a reference run, and what the ocean and channel force. Defaults match `just sim` (`Config::new` in `shoal-sim`). The seed sweep keeps these fixed and varies frame loss across 0%, 10%, 30%, and 50%. Field sources for the acoustic numbers live in [research notes](research.md).
+What happens in a reference run, and what the ocean and channel force. Defaults match `just sim` (`Config::new` in `shoal-sim`). Field sources for the acoustic numbers live in [research notes](research.md).
 
 ## A reference run
 
@@ -54,4 +54,4 @@ The project compares three ways to fill the same 32-byte budget. **Round-robin**
 
 ## Scope
 
-The channel is the hard part, and it uses field-reported numbers. The 100-seed chart on [Results](../site/ops.html) is live. A fuller React console and current-aware steering into dive headings are still deferred ([roadmap](roadmap.md)).
+The channel is the hard part, and it uses field-reported numbers. A fuller React console and current-aware steering into dive headings stay deferred.

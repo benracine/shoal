@@ -1,8 +1,8 @@
 # Hub
 
-This is the table of contents. Read the chapters in order the first time. After that, use the strip at the top or the Previous/Next links at the end of each page.
+Read the chapters in order the first time. After that, use the strip at the top or Previous/Next at the end of each page.
 
-**Why this order.** First the engineering loop ([Principles](principles.md)), so the rest of the site makes sense as evidence and constraints rather than a pile of pages. Then the packing lesson itself: the problem ([Overview](overview.md)), the measured answer ([Results](../site/ops.html)), the ocean and channel that force it ([Scenario](scenario.md)), and the crates that implement it ([Architecture](architecture.md)). After that lesson, the normative and background pages stay in appendix order: what must hold, where the numbers came from, why the big choices, what is next, how to contribute.
+**Why this order.** First the engineering loop ([Principles](principles.md)). Then the packing lesson: the problem ([Overview](overview.md)), the measured answer ([Results](../site/ops.html)), the ocean and channel ([Scenario](scenario.md)), and the crates ([Architecture](architecture.md)). After that, appendix order: what must hold, where the numbers came from, why the big choices, what is next, how to contribute.
 
 1. **[Principles](principles.md)**: how we specify, build, prove, and defer work.
 2. **[Overview](overview.md)**: the 80 bps packing problem, the 100-seed result, and how to run a recording.

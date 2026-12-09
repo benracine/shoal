@@ -36,66 +36,170 @@ body {
   font-family: var(--sans) !important;
 }
 
-/* Shared top chrome injected by scripts/inject_reqs_chrome.py (same .bar as docs/viewer). */
-.bar {
+/* Same sticky docs-chrome + chapter page-turns as hosted prose (injected). */
+.docs-chrome {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
+  gap: 0.55rem 1.1rem;
   padding: 0.55rem 1rem;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in oklab, var(--panel) 92%, transparent);
+  background: color-mix(in oklab, var(--panel) 90%, transparent);
+  backdrop-filter: blur(8px);
   position: sticky;
   top: 0;
   z-index: 40;
 }
 
-.bar .brand {
+.docs-chrome .brand {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.35rem 0.75rem;
+  min-width: 0;
 }
 
-.bar .name {
+.docs-chrome .name {
   color: var(--text);
   font-size: 1.15rem;
   font-weight: 650;
   letter-spacing: 0.02em;
   text-decoration: none;
+  line-height: 1.2;
 }
 
-.bar .tag {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.88rem;
-}
-
-.bar nav {
+.docs-chrome .doc-nav {
   display: flex;
+  flex: 1 1 14rem;
   flex-wrap: wrap;
-  gap: 0.55rem 0.9rem;
+  gap: 0.45rem 0.85rem;
+  min-width: 0;
   background: transparent !important;
   border: 0 !important;
 }
 
-.bar nav a {
+.docs-chrome .doc-nav a {
   color: var(--accent);
   text-decoration: none;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
 }
 
-.bar nav a:hover {
+.docs-chrome .doc-nav a:hover {
   color: var(--accent-hover);
   text-decoration: underline;
-  text-underline-offset: 0.2em;
+  text-underline-offset: 0.18em;
 }
 
-.bar nav a[aria-current="page"] {
+.docs-chrome .doc-nav a[aria-current="page"] {
   color: var(--text);
   text-decoration: none;
   box-shadow: inset 0 -0.12rem 0 var(--accent);
+}
+
+.docs-chrome .leave {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.7rem;
+  margin-left: auto;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.docs-chrome .leave a {
+  color: var(--muted);
+  text-decoration: none;
+  font-size: 0.78rem;
+}
+
+.docs-chrome .leave a:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.chapter-meta {
+  margin: 0.65rem 1rem 0.35rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.chapter-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  margin: 1.5rem 1rem 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.chapter-nav .chapter-slot {
+  flex: 1 1 8rem;
+  min-height: 0;
+}
+
+.chapter-nav a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  max-width: 16rem;
+  text-decoration: none;
+}
+
+.chapter-nav .chapter-prev {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.chapter-nav .chapter-next {
+  margin-left: auto;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.chapter-nav .chapter-dir {
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.chapter-nav .chapter-title {
+  color: var(--accent);
+  font-size: 0.95rem;
+  font-weight: 550;
+  line-height: 1.3;
+}
+
+.chapter-nav a:hover .chapter-title {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+@media (max-width: 900px) {
+  .docs-chrome .doc-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    padding-bottom: 0.15rem;
+  }
+
+  .docs-chrome .doc-nav a {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 0.8rem;
+  }
+
+  .docs-chrome .leave {
+    width: 100%;
+    margin-left: 0;
+  }
 }
 
 a {

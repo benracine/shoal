@@ -297,7 +297,7 @@ DOC_NAV = [
 
 
 def nav_href(*, depth: int, href: str) -> str:
-    """Resolve a DOC_NAV href for a page at the given depth under site root."""
+    """Resolve a DOC_NAV href for a page under docs/ (depth levels below site root)."""
     if href.startswith(("http://", "https://")):
         return href
     if href.startswith("../"):
@@ -306,14 +306,26 @@ def nav_href(*, depth: int, href: str) -> str:
     return f"{prefix}{href}"
 
 
-def docs_chrome(*, depth: int, page_id: str) -> str:
-    """One sticky map for docs: brand, reading path, leave escapes."""
-    root = "../" * depth
+def nav_href_from_site(site: str, href: str) -> str:
+    """Resolve a DOC_NAV href given a prefix to the site root (e.g. '../')."""
+    if href.startswith(("http://", "https://")):
+        return href
+    if href.startswith("../"):
+        return f"{site}{href[3:]}"
+    return f"{site}docs/{href}"
+
+
+def docs_chrome(*, page_id: str, root: str, href_for) -> str:
+    """One sticky map for docs: brand, reading path, leave escapes.
+
+    `root` is the href to the site root (viewer). `href_for` resolves DOC_NAV
+    entries for the calling page.
+    """
     items = []
     for key, label, href in DOC_NAV:
-        full = nav_href(depth=depth, href=href)
+        full = href_for(href)
         cur = ' aria-current="page"' if key == page_id else ""
-        items.append(f'<a href="{full}"{cur}>{label}</a>')
+        items.append(f'<a href="{full}"{cur}>{html.escape(label)}</a>')
     return f"""<header class="bar docs-chrome">
   <div class="brand">
     <a class="name" href="{root}">shoal</a>
@@ -326,6 +338,24 @@ def docs_chrome(*, depth: int, page_id: str) -> str:
     <a href="{GITHUB}">code</a>
   </nav>
 </header>"""
+
+
+def docs_chrome_from_docs(*, depth: int, page_id: str) -> str:
+    """Chrome for a page living under docs/ (or adr/)."""
+    return docs_chrome(
+        page_id=page_id,
+        root="../" * depth,
+        href_for=lambda href: nav_href(depth=depth, href=href),
+    )
+
+
+def docs_chrome_from_site(*, site: str, page_id: str) -> str:
+    """Chrome for a page outside docs/ (Results, Requirements) given site-root prefix."""
+    return docs_chrome(
+        page_id=page_id,
+        root=site,
+        href_for=lambda href: nav_href_from_site(site, href),
+    )
 
 
 def chapter_index(page_id: str) -> int | None:
@@ -347,7 +377,7 @@ def chapter_meta(*, page_id: str) -> str:
     )
 
 
-def chapter_pager(*, depth: int, page_id: str) -> str:
+def chapter_pager(*, page_id: str, href_for) -> str:
     """Prev/next page-turn at the end of a chapter (same order as DOC_NAV)."""
     i = chapter_index(page_id)
     if i is None:
@@ -357,14 +387,14 @@ def chapter_pager(*, depth: int, page_id: str) -> str:
     if i > 0:
         _p_key, p_label, p_href = DOC_NAV[i - 1]
         prev_html = (
-            f'<a class="chapter-prev" href="{nav_href(depth=depth, href=p_href)}">'
+            f'<a class="chapter-prev" href="{href_for(p_href)}">'
             f'<span class="chapter-dir">Previous</span>'
             f'<span class="chapter-title">{html.escape(p_label)}</span></a>'
         )
     if i + 1 < len(DOC_NAV):
         _n_key, n_label, n_href = DOC_NAV[i + 1]
         next_html = (
-            f'<a class="chapter-next" href="{nav_href(depth=depth, href=n_href)}">'
+            f'<a class="chapter-next" href="{href_for(n_href)}">'
             f'<span class="chapter-dir">Next</span>'
             f'<span class="chapter-title">{html.escape(n_label)}</span></a>'
         )
@@ -372,6 +402,20 @@ def chapter_pager(*, depth: int, page_id: str) -> str:
   {prev_html}
   {next_html}
 </nav>"""
+
+
+def chapter_pager_from_docs(*, depth: int, page_id: str) -> str:
+    return chapter_pager(
+        page_id=page_id,
+        href_for=lambda href: nav_href(depth=depth, href=href),
+    )
+
+
+def chapter_pager_from_site(*, site: str, page_id: str) -> str:
+    return chapter_pager(
+        page_id=page_id,
+        href_for=lambda href: nav_href_from_site(site, href),
+    )
 
 
 def page(
@@ -404,11 +448,11 @@ def page(
   <link rel="stylesheet" href="{root}docs.css" />
 </head>
 <body class="docs">
-{docs_chrome(depth=depth, page_id=page_id)}
+{docs_chrome_from_docs(depth=depth, page_id=page_id)}
   <main class="doc">
 {chapter_meta(page_id=page_id)}
 {body}
-{chapter_pager(depth=depth, page_id=page_id)}
+{chapter_pager_from_docs(depth=depth, page_id=page_id)}
   </main>{mermaid_bits}
 </body>
 </html>
@@ -439,11 +483,10 @@ def adr_index_body() -> str:
         for name, title in ADRS
     )
     return f"""<h1 id="decisions">Decisions</h1>
-<p class="lede">Why CRDTs, why a custom simulator, why value per byte. Drafts live in the repo until the author fills them; open a file on GitHub to read the template and status.</p>
+<p class="lede">Why CRDT merge, why a custom simulator, why value per byte. Drafts live in the repo until the author fills them; open a file on GitHub for the template and status.</p>
 <ul>
 {items}
 </ul>
-<p class="meta"><a href="../index.html">Back to the docs hub</a></p>
 """
 
 

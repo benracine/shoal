@@ -293,16 +293,25 @@ body.docs th {
   background: color-mix(in oklab, var(--panel) 80%, transparent);
 }
 
-@media (max-width: 720px) {
+/* Narrow: one scrollable chapter rail, not an 11-link wrap explosion. */
+@media (max-width: 900px) {
   .docs-chrome {
     gap: 0.35rem 0.75rem;
   }
 
   .docs-chrome .doc-nav {
-    gap: 0.35rem 0.65rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    gap: 0.35rem 0.75rem;
+    padding-bottom: 0.15rem;
   }
 
   .docs-chrome .doc-nav a {
+    flex: 0 0 auto;
+    white-space: nowrap;
     font-size: 0.8rem;
   }
 

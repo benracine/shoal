@@ -1,6 +1,6 @@
 # Contributing
 
-How to set up the repo, run the usual commands, and match the prose and code rules. Start from the [docs hub](docs/README.md); the engineering loop is spelled out in [Principles](docs/principles.md).
+How to set up the repo, run the usual commands, and match the prose and code rules. The engineering loop is in [Principles](docs/principles.md).
 
 ## Setup
 

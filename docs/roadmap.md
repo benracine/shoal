@@ -1,10 +1,6 @@
 # Roadmap
 
-What is next after the shipped baseline, and what stays deferred. The open question is which sending strategy keeps the fleet's picture closest to the truth on an 80 bps acoustic channel. The handoff is in the sim. The 100-seed chart and the Rerun GIF live on the README.
-
-Tracked on GitHub: open issues are [next](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aopen+label%3Anext) and [later](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aopen+label%3Alater); the issue audit trail for shipped work is closed under [done](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aclosed+label%3Adone).
-
-What the fleet *is* lives in [architecture](architecture.md) and the [scenario](scenario.md). Normative "shall" statements and their tests live in [requirements](../requirements/). Why the big choices hold belongs in [decisions](adr/) (author-owned). This page is only the queue: next, then later.
+What is next after the shipped baseline, and what stays deferred. Tracked on GitHub as [next](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aopen+label%3Anext), [later](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aopen+label%3Alater), and closed [done](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aclosed+label%3Adone). The fleet itself lives in [architecture](architecture.md) and [scenario](scenario.md); normative "shall" statements in [requirements](../requirements/).
 
 ## Shipped (baseline)
 

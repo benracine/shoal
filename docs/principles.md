@@ -1,6 +1,6 @@
 # Principles
 
-How this project is built and checked. The packing lesson starts in [Overview](overview.md). Setup commands live in [Contributing](../CONTRIBUTING.md).
+How we specify, build, prove, and defer. The packing lesson starts in [Overview](overview.md).
 
 ## The loop
 

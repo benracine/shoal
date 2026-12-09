@@ -252,17 +252,51 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     req_index = reqs / "index.html"
     assert req_index.is_file(), "requirements index missing"
     req_text = req_index.read_text()
-    assert 'class="bar"' in req_text, "requirements pages need the shared top bar"
-    req_nav = re.search(r"<header class=\"bar\">(.*?)</header>", req_text, flags=re.S)
-    assert req_nav, "requirements must have the injected top bar"
-    req_nav_text = req_nav.group(1)
-    assert ">viewer<" in req_nav_text and ">docs<" in req_nav_text and ">code<" in req_nav_text
-    assert 'aria-current="page">docs</a>' in req_nav_text, (
-        "requirements live under docs; mark docs current"
+    assert 'class="bar docs-chrome"' in req_text, (
+        "requirements must share the docs chrome strip"
     )
-    assert ">ops<" not in req_nav_text
-    assert ">requirements<" not in req_nav_text, (
-        "requirements must not reappear as a top-level peer on its own pages"
+    req_chrome = re.search(
+        r'<header class="bar docs-chrome">(.*?)</header>', req_text, flags=re.S
+    )
+    assert req_chrome, "requirements must have the injected docs chrome"
+    req_chrome_text = req_chrome.group(1)
+    assert 'class="doc-nav"' in req_chrome_text, "requirements chrome must include doc-nav"
+    assert 'aria-current="page">Requirements</a>' in req_chrome_text, (
+        "requirements must mark itself current in doc-nav"
+    )
+    assert 'aria-label="Leave docs"' in req_chrome_text
+    leave = re.search(
+        r'aria-label="Leave docs">(.*?)</nav>', req_chrome_text, flags=re.S
+    )
+    assert leave, "requirements chrome must offer leave escapes"
+    leave_text = leave.group(1)
+    assert ">viewer<" in leave_text and ">code<" in leave_text
+    assert ">docs<" not in leave_text
+    assert ">ops<" not in req_chrome_text
+    assert ">requirements<" not in leave_text.lower()
+    assert 'class="chapter-meta"' in req_text and "Chapter 7 of" in req_text, (
+        "requirements must mark chapter position"
+    )
+    assert 'class="chapter-nav"' in req_text, "requirements must offer chapter page-turns"
+    assert 'class="chapter-prev"' in req_text and "Architecture" in req_text, (
+        "requirements previous chapter must be Architecture"
+    )
+    assert 'class="chapter-next"' in req_text and "Research" in req_text, (
+        "requirements next chapter must be Research"
+    )
+    # Nested StrictDoc pages must resolve site-root links (not docs-relative ones).
+    nested = next(reqs.glob("swarm/requirements/*.html"), None)
+    assert nested is not None, "expected nested StrictDoc HTML under swarm/requirements/"
+    nested_text = nested.read_text()
+    assert 'href="../../../docs/' in nested_text or 'href="../../../ops.html"' in nested_text, (
+        "nested requirements pages must climb to the site root for doc-nav"
+    )
+    assert 'class="chapter-nav"' in nested_text
+    assert "nowrap" in (ROOT / "site" / "docs.css").read_text(), (
+        "narrow docs strip must scroll as one rail (nowrap)"
+    )
+    assert "Back to the docs hub" not in (docs / "adr" / "index.html").read_text(), (
+        "Decisions must not add a second door under the chapter pager"
     )
 
 
