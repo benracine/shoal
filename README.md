@@ -2,13 +2,37 @@
 
 ## What we are trying to do
 
-This project asks how a fleet of underwater gliders can find a drifting chemical plume when they cannot use radio. Seawater blocks radio, so the vehicles share one underwater sound link that runs at about **80 bits per second**. Only one glider may speak at a time, each turn carries only a short sentence, and up to half of the messages never arrive.
+This project asks how a fleet of underwater gliders can find a drifting chemical plume when they cannot use radio. Seawater blocks radio, so the vehicles share one underwater sound link that runs at about **[80 bits per second](https://acomms.whoi.edu/micro-modem/)** (WHOI Micro-Modem Rate 0). Only one glider may speak at a time, each turn carries only a short sentence, and up to half of the messages never arrive.
 
 The mix of jobs is fixed **before launch**—who surveys and who chases—but after that there is **no control room and no leader in the water**. Nobody assigns tasks live, and nobody holds the true map. Each glider builds its own idea of where the plume is from what its sensor just measured and from whatever snippets of peer data made it through. The question this project measures is:
 
 > When it is finally my turn to speak, **what 32 bytes do I send** so the others still find the plume?
 
 A **shoal** of fish moves as one with no leader; each fish reacts only to the neighbors it can sense. Once the gliders are submerged, this project asks the same of them, except that their jobs were handed out in the mission plan rather than elected on the fly.
+
+## Reference scenario
+
+Defaults for `just sim` (`Config::new` in `shoal-sim`). The seed sweep keeps these fixed and varies frame loss across 0%, 10%, 30%, and 50%. Field sources for the acoustic row live in [research notes](docs/research.md).
+
+| Parameter | Value |
+| --- | --- |
+| Fleet | 12 vehicles (4 trackers, 8 surveyors) |
+| Run length | 12 h |
+| Domain | 10 km × 10 km |
+| Glider speed | 0.3 m/s through water |
+| Tracker dive | 3 h between heading changes |
+| Acoustic link | [80 bps](https://acomms.whoi.edu/micro-modem/), half-duplex (WHOI Rate 0) |
+| Frame | 32 bytes, up to 4 observations + status + CRC-16 |
+| Turn taking | 10 s slots, round-robin (~2 min between sends) |
+| Acoustic range | 5 km |
+| Frame loss | set per run (0–50%); 2% bit corruption when in range |
+| Sound speed | 1.5 km/s (~0.67 s/km) |
+| Sensing step | every 20 s |
+| Position grid | ~39 m cells (256 × 256 over the domain) |
+| Eddy | peak 0.2 m/s at 3 km radius, Rankine-like |
+| Plume | patchy Gaussian; replaced every 4 h, ≥ 4 km from the old source |
+| Observation weight | e-fold ~30 min; ignored after 3 h |
+| Strategies compared | round-robin, freshest-first, value per byte |
 
 <p align="center">
   <img src="docs/images/shoal-preview.svg" alt="Animated preview of twelve gliders and a drifting plume from an early value-per-byte run" width="720" />
@@ -24,7 +48,7 @@ After launch, both kinds sense only where they are, keep a local copy of the fle
 
 ## How they talk
 
-The fleet shares one channel, and only one glider may transmit at a time (half-duplex, with numbers in the WHOI Rate‑0 style). Turns last about ten seconds and rotate in a fixed order, so with twelve vehicles each glider waits about **two minutes** between sends. Each turn carries **32 bytes**—about one short sentence—with the sender’s position and a few coarse plume readings.
+The fleet shares one channel, and only one glider may transmit at a time (half-duplex, with numbers in the [WHOI Rate‑0](https://acomms.whoi.edu/micro-modem/) style). Turns last about ten seconds and rotate in a fixed order, so with twelve vehicles each glider waits about **two minutes** between sends. Each turn carries **32 bytes**—about one short sentence—with the sender’s position and a few coarse plume readings.
 
 Many messages fail. Field reports lose **20–50%** of frames to noise, echoes, and distance, and copies or late arrivals are normal. Each glider folds what it hears into its own picture rather than voting on a single shared truth. Arrival order does not matter; **choosing what to put in those 32 bytes** does.
 
@@ -72,6 +96,7 @@ The ocean is a stage: one steady eddy and a patchy plume that is replaced every 
 ## Read more
 
 - [Architecture](ARCHITECTURE.md) explains how the pieces fit and what is deferred.
+- [Research notes](docs/research.md) list the field numbers behind the models (including the acoustic rate).
 - [Decision records](docs/adr/) capture why merge-friendly shared state, why a custom simulator, and why value per byte.
 - [Requirements](https://benracine.github.io/shoal/requirements/) state what the system must do, each tied to its tests ([source](https://github.com/benracine/shoal/tree/main/requirements)).
 - [Contributing](CONTRIBUTING.md) covers setup, commands, and standards.

@@ -17,7 +17,13 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md) and [CONTRIBUTING.md](CONTRIBUTING.md) f
 
 ## Skills
 
-Project skills live in [`skills/`](skills/) (installable via `npx skills add benracine/shoal`). Cursor also loads them through symlinks under `.cursor/skills/`.
+[`skills/`](skills/) is the only place to edit project skills. Other tools discover them through local symlinks; do not copy them and do not run `npx skills add benracine/shoal` inside this repo.
+
+After clone (or whenever a skill is added under `skills/`), run `just link-skills`. That points `.agents/skills/<name>` at `skills/<name>`. `.agents/` and `.cursor/` stay gitignored.
+
+Third-party skills install into `.agents/skills/` via the skills CLI as usual. Prefer `npx skills add … -g` when a skill is not specific to this repo.
+
+Consumers of these skills (other repos) install with `npx skills add benracine/shoal`.
 
 - `rust-swarm-engineering`: lint-clean Rust, determinism, Rerun conventions, test ladder.
 - `writing-incose-requirements`: requirement statements and test links.

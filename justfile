@@ -37,6 +37,20 @@ lint:
 # Rewrite Markdown so each paragraph is one source line (viewer wraps)
 softwrap:
     python3 scripts/softwrap_md.py
+
+# Point .agents/skills at skills/ so agents see the committed copies (no drift)
+link-skills:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    mkdir -p .agents/skills
+    for skill in skills/*; do
+      name="$(basename "$skill")"
+      [[ -d "$skill" ]] || continue
+      target=".agents/skills/$name"
+      rm -rf "$target"
+      ln -s "../../skills/$name" "$target"
+      echo "linked $target -> ../../skills/$name"
+    done
 # Validate StrictDoc requirements and requirement <-> test traceability
 reqs:
     scripts/ci.sh reqs
