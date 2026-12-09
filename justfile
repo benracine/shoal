@@ -19,9 +19,13 @@ chart:
 route:
     cargo run -p shoal-sim --example route_demo --locked
 
-# Animated early-run SVG preview (GIF foothold for #3)
+# Animated early-run SVG preview
 preview:
     cargo run -p shoal-sim --example preview_svg --locked -- docs/images/shoal-preview.svg
+
+# Offline ocean GIF from the same early-run path as `preview` (needs ffmpeg)
+gif:
+    cargo run -p shoal-sim --example preview_gif --locked -- docs/images/shoal-preview.gif
 
 # Serve output/shoal.rrd locally and open it in the matching Rerun web viewer
 view:
@@ -67,7 +71,11 @@ ci *stages:
 ci-list:
     scripts/ci.sh --list
 
-# Build the GitHub Pages artifact from output/shoal.rrd
+# Render markdown docs (+ ADR hub) without needing a recording or npm
+docs:
+    python3 scripts/render_docs.py site/dist/docs
+
+# Build the GitHub Pages artifact from output/shoal.rrd (viewer + docs + requirements)
 site:
     scripts/build_site.sh output/shoal.rrd
 

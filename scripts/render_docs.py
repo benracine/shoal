@@ -18,6 +18,7 @@ DOCS = [
     ("ROADMAP.md", "roadmap.html", "Roadmap"),
     ("CONTRIBUTING.md", "contributing.html", "Contributing"),
     ("docs/research.md", "research.html", "Research notes"),
+    ("docs/scenario.md", "scenario.html", "Reference scenario"),
 ]
 
 # Repo-relative markdown paths → Pages paths under docs/.

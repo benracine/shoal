@@ -15,13 +15,17 @@ just sweep    # seed sweep → output/sweep.csv + .parquet
 just chart    # aggregate sweep into docs/images/strategy-sweep.svg
 just route    # current-aware path demo across the eddy
 just preview  # refresh docs/images/shoal-preview.svg from a short run
+just gif      # refresh docs/images/shoal-preview.gif (ffmpeg; ocean-only fallback)
 just softwrap # one source line per paragraph (viewer wraps)
-just site     # build the GitHub Pages artifact into site/dist
+just docs     # render markdown docs into site/dist/docs (no recording needed)
+just site     # build the full Pages artifact: viewer + docs + requirements
 just test     # run tests
 just lint     # rustfmt, clippy, markdownlint
 just reqs     # check requirements and their test links
 just ci       # everything GitHub Actions runs, in the same order
 ```
+
+`just docs` is the fast loop for prose. `just site` still builds everything the hosted site needs, including StrictDoc under `/requirements/`. Keep `docs/` (prose, ADRs, research) and `requirements/` (StrictDoc + test links) as separate source trees; they only join in the Pages artifact.
 
 `scripts/ci.sh` is the single definition of CI stages. GitHub Actions runs the same script in named jobs: **Housekeeping** (fmt, clippy, deny, markdown) gates **Compile**, **Prove**, **Document**, and **Specify** (requirements trace and the Pages pin check). A green `just ci` locally means a green build.
 
