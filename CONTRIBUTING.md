@@ -15,7 +15,6 @@ just sweep    # seed sweep → output/sweep.csv + .parquet
 just chart    # aggregate sweep into docs/images/strategy-sweep.svg
 just route    # current-aware path demo across the eddy
 just preview  # refresh docs/images/shoal-preview.svg from a short run
-just gif      # refresh docs/images/shoal-preview.gif (ffmpeg; ocean-only fallback)
 just softwrap # one source line per paragraph (viewer wraps)
 just docs     # render markdown docs into site/dist/docs (no recording needed)
 just site     # build the full Pages artifact: viewer + docs + requirements

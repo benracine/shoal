@@ -23,10 +23,6 @@ route:
 preview:
     cargo run -p shoal-sim --example preview_svg --locked -- docs/images/shoal-preview.svg
 
-# Offline ocean GIF from the same early-run path as `preview` (needs ffmpeg)
-gif:
-    cargo run -p shoal-sim --example preview_gif --locked -- docs/images/shoal-preview.gif
-
 # Serve output/shoal.rrd locally and open it in the matching Rerun web viewer
 view:
     python3 scripts/serve_rrd.py {{rerun_version}} output/shoal.rrd

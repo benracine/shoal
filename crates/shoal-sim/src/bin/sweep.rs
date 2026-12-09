@@ -33,7 +33,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     let seeds = env::var("SHOAL_SWEEP_SEEDS")
         .ok()
         .and_then(|s| s.parse::<u64>().ok())
-        .unwrap_or(3);
+        .unwrap_or(100);
     let csv_path = env::var("SHOAL_SWEEP_OUT").unwrap_or_else(|_| OUT_CSV.to_owned());
     let parquet_path = env::var("SHOAL_SWEEP_PARQUET").unwrap_or_else(|_| {
         csv_path

@@ -1,6 +1,6 @@
 # Roadmap
 
-Two weeks to one result: which sending strategy keeps the fleet's picture closest to the truth on an 80 bps acoustic channel. The handoff is in the sim. The ten-seed chart is in the README; scale the sweep and ship the GIF next.
+Two weeks to one result: which sending strategy keeps the fleet's picture closest to the truth on an 80 bps acoustic channel. The handoff is in the sim. The Rerun GIF is in the README; finish the 100-seed chart next if the sweep is still running.
 
 Tracked on GitHub: open issues are [next](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aopen+label%3Anext) and [later](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aopen+label%3Alater); shipped work is closed under [done](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aclosed+label%3Adone).
 
@@ -20,11 +20,11 @@ Tracked on GitHub: open issues are [next](https://github.com/benracine/shoal/iss
 - [x] **Patchy plume:** several rises, not one smooth blob ([#16](https://github.com/benracine/shoal/issues/16))
 - [x] **Pages:** hosted recording with embedded Rerun 0.45 ([#17](https://github.com/benracine/shoal/issues/17)) — [benracine.github.io/shoal](https://benracine.github.io/shoal/). The workflow only rebuilds when sim/site/requirements change, so README-only pushes do not restart the recording.
 - [x] **Result:** seed sweep writes CSV/Parquet; chart in the README ([#1](https://github.com/benracine/shoal/issues/1)) — ten-seed chart shipped; scale to 100 seeds for R1.2/R3.2 Analysis
+- [x] **First five minutes:** README leads with a captured Rerun GIF; SVG preview via `just preview` ([#3](https://github.com/benracine/shoal/issues/3))
 
 ## Next
 
 - [ ] **Decision records:** fill in the three ADR drafts ([#2](https://github.com/benracine/shoal/issues/2))
-- [ ] **First five minutes:** README leads with an animated SVG preview (`just preview`); still want a captured Rerun GIF ([#3](https://github.com/benracine/shoal/issues/3))
 - [ ] **Scale the sweep:** 100 seeds for the Analysis claims in R1.2 / R3.2
 
 ## Later, maybe

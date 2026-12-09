@@ -619,14 +619,14 @@ fn log_story_beats(rec: &rerun::RecordingStream, run: &Run) -> Result<(), Record
 
     for tick in &run.ticks {
         rec.set_time("sim_time", sim_time(tick.time_ms));
-        if let Some(prev) = prev_center {
-            if prev.distance(tick.plume_center) >= HANDOFF_JUMP_M {
-                story(
-                    rec,
-                    "Plume replaced — new source far from the corpse",
-                    rerun::Color::from_rgb(255, 90, 90),
-                )?;
-            }
+        if let Some(prev) = prev_center
+            && prev.distance(tick.plume_center) >= HANDOFF_JUMP_M
+        {
+            story(
+                rec,
+                "Plume replaced — new source far from the corpse",
+                rerun::Color::from_rgb(255, 90, 90),
+            )?;
         }
         prev_center = Some(tick.plume_center);
 
@@ -638,21 +638,20 @@ fn log_story_beats(rec: &rerun::RecordingStream, run: &Run) -> Result<(), Record
                     rerun::Color::from_rgb(80, 255, 140),
                 )?;
             }
-            if vehicle.role == Role::Tracker {
-                let turned = matches!(
+            let turned = vehicle.role == Role::Tracker
+                && matches!(
                     (prev_mode.get(&i).copied(), vehicle.mode),
                     (Some(Mode::Searching | Mode::Tracking), Mode::Converging)
                 );
-                if turned {
-                    story(
-                        rec,
-                        &format!(
-                            "{} steers toward its plume estimate",
-                            role_label(i, vehicle.role)
-                        ),
-                        rerun::Color::from_rgb(120, 180, 255),
-                    )?;
-                }
+            if turned {
+                story(
+                    rec,
+                    &format!(
+                        "{} steers toward its plume estimate",
+                        role_label(i, vehicle.role)
+                    ),
+                    rerun::Color::from_rgb(120, 180, 255),
+                )?;
             }
             let _prior = prev_mode.insert(i, vehicle.mode);
         }
@@ -732,7 +731,7 @@ fn link_color(outcome: Outcome) -> rerun::Color {
 }
 
 /// Tracker dots stay larger than surveyors so the mission mix reads at a glance.
-fn role_radius(role: Role) -> f32 {
+const fn role_radius(role: Role) -> f32 {
     match role {
         Role::Tracker => 2.4,
         Role::Surveyor => 1.3,

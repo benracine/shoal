@@ -1,8 +1,7 @@
 //! Writes an animated SVG of early sim time for the README / Pages preview.
 //!
-//! Compact stand-in for the first-five-minutes GIF: subsampled positions from
-//! a two-hour value-per-byte run, SMIL-cycled so the Pages site can show motion
-//! before a captured Rerun GIF lands.
+//! Animated SVG preview: subsampled positions from a two-hour value-per-byte
+//! run, SMIL-cycled so the Pages site can show motion without a binary GIF.
 
 use core::fmt::Write as _;
 use std::fs;
