@@ -71,8 +71,20 @@ body.docs main.doc {
   padding: 1.35rem 1.25rem 3rem;
 }
 
+body.docs main.doc > .chapter-meta + h1 {
+  margin-top: 0.2rem;
+}
+
 body.docs main.doc > h1:first-child {
   margin-top: 0.15rem;
+}
+
+.chapter-meta {
+  margin: 0 0 0.15rem;
+  color: var(--muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 /* Book page-turn: same chapter order as the strip, not a second map. */
@@ -174,12 +186,28 @@ body.docs .meta {
 }
 
 body.docs ol.path {
-  padding-left: 1.25rem;
+  list-style: none;
+  padding-left: 0;
   max-width: 40rem;
+  counter-reset: chapter;
 }
 
 body.docs ol.path li {
-  margin: 0.55rem 0;
+  position: relative;
+  margin: 0.7rem 0;
+  padding-left: 2.4rem;
+  counter-increment: chapter;
+}
+
+body.docs ol.path li::before {
+  content: counter(chapter, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 0.05rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 
 body.docs ul {

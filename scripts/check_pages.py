@@ -174,6 +174,9 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'class="cta"' not in hub_text, "docs hub must not invent a second CTA nav"
     assert "strip at the top" in hub_text, "hub lede must point at the single top strip"
     assert "Why this order" in hub_text, "hub must explain the chapter order"
+    assert 'class="chapter-meta"' in hub_text and "Chapter 1 of" in hub_text, (
+        "hub must mark chapter position"
+    )
     assert 'class="chapter-nav"' in hub_text, "hub must offer chapter page-turns"
     assert 'class="chapter-next"' in hub_text and "Principles" in hub_text, (
         "hub next chapter must be Principles"

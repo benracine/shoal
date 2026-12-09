@@ -328,24 +328,41 @@ def docs_chrome(*, depth: int, page_id: str) -> str:
 </header>"""
 
 
-def chapter_pager(*, depth: int, page_id: str) -> str:
-    """Prev/next page-turn at the end of a chapter (same order as DOC_NAV)."""
+def chapter_index(page_id: str) -> int | None:
     keys = [key for key, _, _ in DOC_NAV]
     try:
-        i = keys.index(page_id)
+        return keys.index(page_id)
     except ValueError:
+        return None
+
+
+def chapter_meta(*, page_id: str) -> str:
+    """Quiet 'you are here' marker above the chapter title."""
+    i = chapter_index(page_id)
+    if i is None:
+        return ""
+    n = len(DOC_NAV)
+    return (
+        f'<p class="chapter-meta">Chapter {i + 1} of {n}</p>'
+    )
+
+
+def chapter_pager(*, depth: int, page_id: str) -> str:
+    """Prev/next page-turn at the end of a chapter (same order as DOC_NAV)."""
+    i = chapter_index(page_id)
+    if i is None:
         return ""
     prev_html = '<span class="chapter-slot"></span>'
     next_html = '<span class="chapter-slot"></span>'
     if i > 0:
-        p_key, p_label, p_href = DOC_NAV[i - 1]
+        _p_key, p_label, p_href = DOC_NAV[i - 1]
         prev_html = (
             f'<a class="chapter-prev" href="{nav_href(depth=depth, href=p_href)}">'
             f'<span class="chapter-dir">Previous</span>'
             f'<span class="chapter-title">{html.escape(p_label)}</span></a>'
         )
     if i + 1 < len(DOC_NAV):
-        n_key, n_label, n_href = DOC_NAV[i + 1]
+        _n_key, n_label, n_href = DOC_NAV[i + 1]
         next_html = (
             f'<a class="chapter-next" href="{nav_href(depth=depth, href=n_href)}">'
             f'<span class="chapter-dir">Next</span>'
@@ -389,6 +406,7 @@ def page(
 <body class="docs">
 {docs_chrome(depth=depth, page_id=page_id)}
   <main class="doc">
+{chapter_meta(page_id=page_id)}
 {body}
 {chapter_pager(depth=depth, page_id=page_id)}
   </main>{mermaid_bits}

@@ -59,7 +59,7 @@ Hub names that order in plain English and states why. Tone stays plain product a
 
 ## Page rhythm
 
-Each prose page opens with an H1 that matches its doc-nav label, then one short purpose paragraph with cross-links to sibling homes for facts. Section headings stay parallel where the topic allows. Prefer plain English complete sentences. Soft-wrap only. Avoid hire-manager / interviewer framing and "The question:" block-quote hooks.
+Each prose page opens with a quiet `Chapter N of M` marker, an H1 that matches its doc-nav label, then one short purpose paragraph with cross-links to sibling homes for facts. Section headings stay parallel where the topic allows. Prefer plain English complete sentences. Soft-wrap only. Avoid hire-manager / interviewer framing and "The question:" block-quote hooks. Each chapter ends with Previous/Next page-turns in DOC_NAV order.
 
 ## Visual chrome
 
