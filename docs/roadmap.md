@@ -1,10 +1,10 @@
 # Roadmap
 
-Two weeks to one result: which sending strategy keeps the fleet's picture closest to the truth on an 80 bps acoustic channel. The handoff is in the sim. The 100-seed chart and the Rerun GIF are in the README.
+What is next after the shipped baseline, and what stays deferred. The open question is which sending strategy keeps the fleet's picture closest to the truth on an 80 bps acoustic channel. The handoff is in the sim. The 100-seed chart and the Rerun GIF live on the README.
 
 Tracked on GitHub: open issues are [next](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aopen+label%3Anext) and [later](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aopen+label%3Alater); the issue audit trail for shipped work is closed under [done](https://github.com/benracine/shoal/issues?q=is%3Aissue+is%3Aclosed+label%3Adone).
 
-What the fleet *is* lives in [architecture](architecture.md) and the [scenario](scenario.md). Normative "shall" statements and their tests live in [requirements](https://benracine.github.io/shoal/requirements/). Why the big choices hold belongs in [decision records](adr/) (author-owned). This page is only the queue: next, then later.
+What the fleet *is* lives in [architecture](architecture.md) and the [scenario](scenario.md). Normative "shall" statements and their tests live in [requirements](../requirements/). Why the big choices hold belongs in [decisions](adr/) (author-owned). This page is only the queue: next, then later.
 
 ## Shipped (baseline)
 
@@ -12,7 +12,7 @@ The reference sim, channel, shared picture, three packing strategies (including 
 
 ## Next
 
-- [ ] **Decision records:** fill in the three ADR drafts ([#2](https://github.com/benracine/shoal/issues/2))
+- [ ] **Decisions:** fill in the three ADR drafts ([#2](https://github.com/benracine/shoal/issues/2))
 
 ## Later, maybe
 

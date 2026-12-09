@@ -138,7 +138,7 @@ def render_markdown(text: str, src: str) -> str:
         if not table_rows:
             return
         header, *body = table_rows
-        out.append("<table>")
+        out.append('<div class="table-wrap"><table>')
         out.append("<thead><tr>")
         for cell in header:
             out.append(f"<th>{inline(cell, src)}</th>")
@@ -151,7 +151,7 @@ def render_markdown(text: str, src: str) -> str:
                     out.append(f"<td>{inline(cell, src)}</td>")
                 out.append("</tr>")
             out.append("</tbody>")
-        out.append("</table>")
+        out.append("</table></div>")
         table_rows = []
 
     def open_list(tag: str) -> None:

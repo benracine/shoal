@@ -1,6 +1,6 @@
 # Research
 
-Field numbers behind the models. Numbers marked **in model** drive the reference scenario and the channel. Numbers marked **deferred** apply only if a cut feature returns. Gaps that still need a primary source are marked **unverified**.
+Field numbers behind the models. Scenario defaults that use these numbers live in the [scenario](scenario.md); the packing lesson is in the [overview](overview.md). Numbers marked **in model** drive the reference run and the channel. Numbers marked **deferred** apply only if a cut feature returns. Gaps that still need a primary source are marked **unverified**.
 
 | Topic | Number | Status | Notes |
 | --- | --- | --- | --- |

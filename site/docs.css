@@ -8,12 +8,16 @@ body.docs {
 }
 
 .doc-nav {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem 0.85rem;
   padding: 0.45rem 1rem;
   border-bottom: 1px solid var(--line);
-  background: color-mix(in oklab, var(--panel) 70%, transparent);
+  background: color-mix(in oklab, var(--panel) 88%, transparent);
+  backdrop-filter: blur(8px);
 }
 
 .doc-nav a {
@@ -119,8 +123,12 @@ body.docs pre {
   font-family: var(--mono);
 }
 
-body.docs code {
+body.docs :not(pre) > code {
   font-size: 0.92em;
+  padding: 0.1em 0.35em;
+  border-radius: 0.25rem;
+  background: color-mix(in oklab, var(--panel) 85%, var(--highlight));
+  border: 1px solid var(--line);
 }
 
 body.docs pre {
@@ -128,20 +136,38 @@ body.docs pre {
   padding: 0.85rem 1rem;
   background: var(--panel);
   border: 1px solid var(--line);
+  border-radius: 0.35rem;
+}
+
+body.docs pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.88rem;
+  line-height: 1.45;
 }
 
 body.docs .mermaid {
   margin: 1rem 0;
-  padding: 0.75rem;
+  padding: 0.85rem 0.75rem;
   background: var(--panel);
   border: 1px solid var(--line);
+  border-radius: 0.35rem;
   overflow: auto;
+}
+
+body.docs .table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 0.75rem 0 1.25rem;
+  -webkit-overflow-scrolling: touch;
 }
 
 body.docs table {
   border-collapse: collapse;
   width: 100%;
-  margin: 0.75rem 0 1.25rem;
+  min-width: 28rem;
+  margin: 0;
   font-size: 0.95rem;
 }
 

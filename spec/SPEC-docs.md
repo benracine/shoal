@@ -56,7 +56,7 @@ Each prose page opens with an H1 that matches its doc-nav label, then one short 
 
 ## Visual chrome
 
-Shared `style.css` tokens plus `docs.css` for reading width, tables, code, and Mermaid panels. Mermaid uses the dark theme variables that match `--bg` / `--panel` / `--text`. Requirements pages keep the injected top bar so the handoff from docs feels like one site.
+Shared `style.css` tokens plus `docs.css` for reading width, tables, code, and Mermaid panels. Doc-nav stays sticky under the site bar. Wide tables sit in a horizontal scroll wrapper. Inline code and Mermaid panels use the same panel/line tokens as the rest of the site. Mermaid uses the dark theme variables that match `--bg` / `--panel` / `--text`. Hosted docs copy only images still linked from published markdown (README GIF/hero stay on GitHub). Requirements pages keep the injected top bar so the handoff from docs feels like one site.
 
 ## Boundaries
 

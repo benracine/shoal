@@ -121,6 +121,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     research = docs / "research.html"
     assert research.is_file(), "research page missing"
     research_text = research.read_text()
+    assert 'class="table-wrap"' in research_text, "research tables need a scroll wrapper"
     assert "<table>" in research_text, "research notes must render as a table"
     assert "<h1>Research</h1>" in research_text, "research title must match the doc-nav label"
     scenario = docs / "scenario.html"
