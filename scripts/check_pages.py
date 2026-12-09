@@ -285,11 +285,21 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
         "requirements next chapter must be Research"
     )
     # Nested StrictDoc pages must resolve site-root links (not docs-relative ones).
-    nested = next(reqs.glob("swarm/requirements/*.html"), None)
-    assert nested is not None, "expected nested StrictDoc HTML under swarm/requirements/"
+    # Folder name follows the checkout directory (swarm locally, shoal on GitHub).
+    nested = next(
+        (
+            p
+            for p in reqs.rglob("*.html")
+            if len(p.relative_to(reqs).parts) >= 3 and "_static" not in p.parts
+        ),
+        None,
+    )
+    assert nested is not None, "expected nested StrictDoc HTML under requirements/"
     nested_text = nested.read_text()
-    assert 'href="../../../docs/' in nested_text or 'href="../../../ops.html"' in nested_text, (
-        "nested requirements pages must climb to the site root for doc-nav"
+    depth = len(nested.relative_to(reqs).parts)
+    climb = "../" * depth
+    assert f'href="{climb}docs/' in nested_text or f'href="{climb}ops.html"' in nested_text, (
+        f"nested requirements pages must climb to the site root for doc-nav ({nested})"
     )
     assert 'class="chapter-nav"' in nested_text
     assert "nowrap" in (ROOT / "site" / "docs.css").read_text(), (
