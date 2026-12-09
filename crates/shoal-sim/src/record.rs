@@ -297,7 +297,11 @@ fn log_estimates(rec: &rerun::RecordingStream, tick: &Tick, cell: f32) -> Result
 /// # Errors
 ///
 /// [`RecordError::Log`] if the recording rejects the log call.
-fn log_error_bands(rec: &rerun::RecordingStream, tick: &Tick, cell: f32) -> Result<(), RecordError> {
+fn log_error_bands(
+    rec: &rerun::RecordingStream,
+    tick: &Tick,
+    cell: f32,
+) -> Result<(), RecordError> {
     let truth = view_xy(to_view(tick.plume_center, cell));
     let strips: Vec<Vec<[f32; 2]>> = tick
         .vehicles
@@ -664,11 +668,7 @@ fn log_story_beats(rec: &rerun::RecordingStream, run: &Run) -> Result<(), Record
 /// # Errors
 ///
 /// [`RecordError::Log`] if the recording rejects the log call.
-fn story(
-    rec: &rerun::RecordingStream,
-    text: &str,
-    color: rerun::Color,
-) -> Result<(), RecordError> {
+fn story(rec: &rerun::RecordingStream, text: &str, color: rerun::Color) -> Result<(), RecordError> {
     logged(
         rec.log(
             "story/beats",
