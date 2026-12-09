@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # docs/index.html is a hiring-manager hub that points at the viewer first.
 DOCS = [
     ("README.md", "overview.html", "Overview"),
-    ("ARCHITECTURE.md", "architecture.html", "Architecture"),
-    ("ROADMAP.md", "roadmap.html", "Roadmap"),
+    ("docs/architecture.md", "architecture.html", "Architecture"),
+    ("docs/roadmap.md", "roadmap.html", "Roadmap"),
     ("CONTRIBUTING.md", "contributing.html", "Contributing"),
     ("docs/research.md", "research.html", "Research notes"),
     ("docs/scenario.md", "scenario.html", "Reference scenario"),
@@ -82,8 +82,14 @@ def publish_href(href: str, src: str) -> str:
         if key == "requirements" or key.endswith("/"):
             return f"{GITHUB_TREE}/requirements{anchor}"
         return f"{GITHUB_BLOB}/{key}{anchor}"
+    # Pages hoists site/* to the site root; published docs live one level down.
+    if key.startswith("site/") and not key.startswith("site/dist/"):
+        return f"../{key.removeprefix('site/')}{anchor}"
     if key.endswith(".md"):
         # Unpublished markdown: send readers to GitHub rather than a 404.
+        return f"{GITHUB_BLOB}/{key}{anchor}"
+    # Source files (crates, scripts) are not copied onto Pages.
+    if (ROOT / key).is_file():
         return f"{GITHUB_BLOB}/{key}{anchor}"
     return href
 

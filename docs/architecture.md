@@ -1,6 +1,6 @@
 # Architecture
 
-A map of the system for someone about to change it. The *why* behind the big choices lives in [decision records](docs/adr/); the numbers behind the models live in [research notes](docs/research.md).
+A map of the system for someone about to change it. The *why* behind the big choices lives in [decision records](adr/); the numbers behind the models live in [research notes](research.md).
 
 ## Bird's-eye view
 
@@ -124,6 +124,6 @@ The `sweep` binary writes CSV and Parquet; `scripts/chart_sweep.py` aggregates w
 
 Held so the seed-sweep chart ships first. Thin footholds already exist where noted.
 
-- **Mission ops UI:** the Pages [mission board](site/ops.html) is the first cut; a React console over the event log / Parquet comes after the chart (Firefly-style ground software).
-- **Current-aware routing:** [`route`](crates/shoal-environment/src/route.rs) plans minimum-time paths on the eddy (`just route` / `route_demo`); wiring it into surveyor / dive headings and Rerun is next (Sofar-style route cost).
+- **Mission ops UI:** the Pages [mission board](../site/ops.html) is the first cut; a React console over the event log / Parquet comes after the chart (Firefly-style ground software).
+- **Current-aware routing:** [`route`](../crates/shoal-environment/src/route.rs) plans minimum-time paths on the eddy (`just route` / `route_demo`); wiring it into surveyor / dive headings and Rerun is next (Sofar-style route cost).
 - Still cut for now: a satellite gateway with a QUIC shore link, delta CRDTs with version vectors, Merkle-tree sync, Kani proofs, and real ocean data.

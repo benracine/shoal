@@ -20,7 +20,7 @@ shoal-protocol = { path = "crates/shoal-protocol" }
 rerun = { version = "0.45.0", default-features = false, features = ["sdk"] }
 libm = "0.2.16"
 proptest = { version = "1.12.0", default-features = false, features = ["std"] }
-# Seed-sweep results (ARCHITECTURE.md); keep versions pinned together.
+# Seed-sweep results (docs/architecture.md); keep versions pinned together.
 arrow = { version = "60.2.0", default-features = false }
 parquet = { version = "60.2.0", default-features = false, features = ["arrow", "snap"] }
 

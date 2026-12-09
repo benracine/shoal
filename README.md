@@ -37,4 +37,4 @@ just chart  # refresh the README chart
 
 ## Read more
 
-Depth lives in docs so this page stays the pitch. Start with the [reference scenario](docs/scenario.md) (fleet mix, channel, strategies), then [architecture](ARCHITECTURE.md), [research notes](docs/research.md), [decision records](docs/adr/), [requirements](https://benracine.github.io/shoal/requirements/), [contributing](CONTRIBUTING.md), and the [roadmap](ROADMAP.md).
+Depth lives in docs so this page stays the pitch. Start with the [reference scenario](docs/scenario.md) (fleet mix, channel, strategies), then [architecture](docs/architecture.md), [research notes](docs/research.md), [decision records](docs/adr/), [requirements](https://benracine.github.io/shoal/requirements/), [contributing](CONTRIBUTING.md), and the [roadmap](docs/roadmap.md).

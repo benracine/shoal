@@ -90,7 +90,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert "mermaid" in arch.lower(), "architecture page must load Mermaid"
     # Published pages must not point at raw .md paths that 404 on Pages.
     broken = re.compile(
-        r'href="(?:\./)?(?:ARCHITECTURE|ROADMAP|CONTRIBUTING|README)\.md(?:#[^"]*)?"'
+        r'href="(?:\./)?(?:docs/)?(?:ARCHITECTURE|ROADMAP|architecture|roadmap|CONTRIBUTING|README)\.md(?:#[^"]*)?"'
     )
     for html_path in list(docs.glob("*.html")) + list((docs / "adr").glob("*.html")):
         body = html_path.read_text()

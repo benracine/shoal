@@ -37,7 +37,7 @@ Prefer **plain English** in **complete sentences**. Use a technical term only wh
 ## Code standards
 
 - Clippy runs at near safety-critical strictness: no `unwrap`, `expect`, panics, indexing, `as` casts, or unchecked integer arithmetic. Fix the code; when a suppression is truly needed, use `#[expect(lint, reason = "...")]` on the smallest item.
-- Simulation and protocol code must stay deterministic and free of I/O. See [Architecture · invariants](ARCHITECTURE.md#invariants).
+- Simulation and protocol code must stay deterministic and free of I/O. See [Architecture · invariants](docs/architecture.md#invariants).
 - A feature is done when its state shows up in Rerun playback.
 
 ## Diagrams

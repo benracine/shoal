@@ -14,8 +14,6 @@ on:
       - "requirements/**"
       - "strictdoc.toml"
       - "README.md"
-      - "ARCHITECTURE.md"
-      - "ROADMAP.md"
       - "CONTRIBUTING.md"
       - "docs/**"
       - "Cargo.toml"
