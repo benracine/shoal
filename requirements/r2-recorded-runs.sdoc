@@ -26,6 +26,9 @@ VERIFICATION: Test
 RELATIONS:
 - TYPE: Parent
   VALUE: R2
+- TYPE: Parent
+  VALUE: D-SIM
+  ROLE: Design
 
 [REQUIREMENT]
 UID: R2.2
@@ -39,6 +42,9 @@ VERIFICATION: Test
 RELATIONS:
 - TYPE: Parent
   VALUE: R2
+- TYPE: Parent
+  VALUE: D-SIM
+  ROLE: Design
 
 [REQUIREMENT]
 UID: R2.3
@@ -52,3 +58,6 @@ VERIFICATION: Inspection
 RELATIONS:
 - TYPE: Parent
   VALUE: R2
+- TYPE: Parent
+  VALUE: D-SITE
+  ROLE: Design

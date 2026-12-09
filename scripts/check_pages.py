@@ -108,6 +108,12 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert "crates/shoal-vehicle" in matrix_text, (
         "matrix should link Rust tests (bidirectional File column)"
     )
+    assert "H-STALE" in matrix_text or "Hazard" in matrix_text, (
+        "matrix should expose hazard links (7150.2D foothold)"
+    )
+    assert "D-PROTO" in matrix_text or "Design" in matrix_text, (
+        "matrix should expose design links (7150.2D foothold)"
+    )
     custom = list(reqs.rglob("custom.css"))
     assert custom, "StrictDoc dark theme custom.css missing from export"
     assert "#08090c" in custom[0].read_text(), "dark theme colors not present"

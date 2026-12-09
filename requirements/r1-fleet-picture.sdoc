@@ -38,6 +38,9 @@ VERIFICATION: Test
 RELATIONS:
 - TYPE: Parent
   VALUE: R1.1
+- TYPE: Parent
+  VALUE: D-PROTO
+  ROLE: Design
 
 [REQUIREMENT]
 UID: R1.1.2
@@ -45,12 +48,18 @@ LEVEL: L3
 STATUS: Implemented
 TITLE: Stale status rejected
 STATEMENT: If a vehicle receives a status for another vehicle with a timestamp at or before the timestamp it holds for that vehicle, then the vehicle shall keep the held status.
-RATIONALE: Hazard: a delayed message overwrites newer status, and the fleet acts on a position that is hours old.
+RATIONALE: A delayed message must not overwrite newer status, or the fleet acts on a position that is hours old.
 PRIORITY: P0
 VERIFICATION: Test
 RELATIONS:
 - TYPE: Parent
   VALUE: R1.1
+- TYPE: Parent
+  VALUE: H-STALE
+  ROLE: Hazard
+- TYPE: Parent
+  VALUE: D-PROTO
+  ROLE: Design
 
 [REQUIREMENT]
 UID: R1.2
@@ -64,6 +73,9 @@ VERIFICATION: Analysis
 RELATIONS:
 - TYPE: Parent
   VALUE: R1
+- TYPE: Parent
+  VALUE: D-SIM
+  ROLE: Design
 
 [REQUIREMENT]
 UID: R1.3
@@ -77,6 +89,9 @@ VERIFICATION: Test
 RELATIONS:
 - TYPE: Parent
   VALUE: R1
+- TYPE: Parent
+  VALUE: D-PROTO
+  ROLE: Design
 
 [REQUIREMENT]
 UID: R1.4
@@ -84,9 +99,15 @@ LEVEL: L2
 STATUS: Implemented
 TITLE: Corrupt frames discarded
 STATEMENT: If a received frame fails its integrity check, then the receiving vehicle shall discard the frame and record it as dropped.
-RATIONALE: Hazard: a bit error decodes into a false observation that then propagates fleet-wide and never leaves a grow-only map.
+RATIONALE: A bit error must not become a false observation that then propagates fleet-wide and never leaves a grow-only map.
 PRIORITY: P1
 VERIFICATION: Test
 RELATIONS:
 - TYPE: Parent
   VALUE: R1
+- TYPE: Parent
+  VALUE: H-CORRUPT
+  ROLE: Hazard
+- TYPE: Parent
+  VALUE: D-PROTO
+  ROLE: Design

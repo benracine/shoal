@@ -31,4 +31,36 @@ ELEMENTS:
     REQUIRED: False
   RELATIONS:
   - TYPE: Parent
+  - TYPE: Parent
+    ROLE: Hazard
+  - TYPE: Parent
+    ROLE: Design
   - TYPE: File
+- TAG: HAZARD
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: RATIONALE
+    TYPE: String
+    REQUIRED: True
+- TAG: DESIGN
+  FIELDS:
+  - TITLE: UID
+    TYPE: String
+    REQUIRED: True
+  - TITLE: TITLE
+    TYPE: String
+    REQUIRED: True
+  - TITLE: STATEMENT
+    TYPE: String
+    REQUIRED: True
+  - TITLE: COMPONENT
+    TYPE: String
+    REQUIRED: True

@@ -4,10 +4,15 @@ Tree rules: L1 cites a SOURCE and has no parent; every other requirement has
 a parent exactly one level up; only leaves name a VERIFICATION method; a
 parent is Implemented only when all of its children are.
 
+NPR 7150.2D foothold: every leaf cites exactly one Design component; every
+hazard-mitigating leaf cites a Hazard; Hazard and Design UIDs must exist.
+
 Test links: a test cites a leaf with `@relation(<UID>, scope=function)` in
 its doc comment, directly above the test. Each Implemented leaf has at least
 one citing test; each citation names an existing, Implemented leaf.
 """
+
+from __future__ import annotations
 
 import re
 import sys
@@ -20,26 +25,77 @@ MARKER = re.compile(r"^\s*(?:///|#)\s*@relation\(([^,)\s]+)")
 TEST_ATTR = re.compile(r"#\[(test|kani::proof)\]|proptest!")
 PY_TEST = re.compile(r"^def test_")
 LOOKAHEAD_LINES = 6
+RELATION = re.compile(
+    r"- TYPE: (Parent|File)\n"
+    r"(?:  VALUE: ([^\n]+)\n)?"
+    r"(?:  ROLE: ([^\n]+)\n)?",
+)
 
 
-def field(block, name):
+def field(block: str, name: str) -> str | None:
     m = re.search(rf"^{name}: (.+)", block, re.M)
     return m.group(1).strip() if m else None
 
 
-def load_requirements():
-    reqs = {}
+def parse_relations(block: str) -> list[tuple[str, str | None, str | None]]:
+    """Returns (type, role, value) triples from a node block."""
+    return [
+        (m.group(1), m.group(3), m.group(2)) for m in RELATION.finditer(block)
+    ]
+
+
+def load_nodes():
+    """Loads REQUIREMENT, HAZARD, and DESIGN nodes from requirements/."""
+    reqs: dict[str, dict] = {}
+    hazards: set[str] = set()
+    designs: set[str] = set()
     for path in sorted((ROOT / "requirements").glob("*.sdoc")):
-        for block in path.read_text().split("[REQUIREMENT]")[1:]:
-            uid = field(block, "UID")
-            reqs[uid] = {
-                "level": LEVELS[field(block, "LEVEL")],
-                "status": field(block, "STATUS"),
-                "source": field(block, "SOURCE"),
-                "verification": field(block, "VERIFICATION"),
-                "parent": field(block, "  VALUE"),
-            }
-    return reqs
+        text = path.read_text()
+        for kind, store in (
+            ("REQUIREMENT", reqs),
+            ("HAZARD", None),
+            ("DESIGN", None),
+        ):
+            parts = text.split(f"[{kind}]")[1:]
+            for block in parts:
+                uid = field(block, "UID")
+                if uid is None:
+                    continue
+                if kind == "HAZARD":
+                    hazards.add(uid)
+                    continue
+                if kind == "DESIGN":
+                    designs.add(uid)
+                    continue
+                rels = parse_relations(block)
+                parent = next(
+                    (
+                        value
+                        for typ, role, value in rels
+                        if typ == "Parent" and role is None and value
+                    ),
+                    None,
+                )
+                hazard_ids = [
+                    value
+                    for typ, role, value in rels
+                    if typ == "Parent" and role == "Hazard" and value
+                ]
+                design_ids = [
+                    value
+                    for typ, role, value in rels
+                    if typ == "Parent" and role == "Design" and value
+                ]
+                store[uid] = {
+                    "level": LEVELS[field(block, "LEVEL")],
+                    "status": field(block, "STATUS"),
+                    "source": field(block, "SOURCE"),
+                    "verification": field(block, "VERIFICATION"),
+                    "parent": parent,
+                    "hazards": hazard_ids,
+                    "designs": design_ids,
+                }
+    return reqs, hazards, designs
 
 
 def collect_markers(path, errors, is_test_line):
@@ -75,7 +131,7 @@ def load_citations(errors):
     return cited
 
 
-def check_tree(reqs, parents, errors):
+def check_tree(reqs, parents, hazards, designs, errors):
     for uid, r in reqs.items():
         if r["level"] == 1:
             if r["parent"]:
@@ -92,6 +148,24 @@ def check_tree(reqs, parents, errors):
             errors.append(f"{uid}: leaf names no VERIFICATION method")
         if not is_leaf and r["verification"]:
             errors.append(f"{uid}: only leaves name a VERIFICATION method")
+
+        if is_leaf:
+            if len(r["designs"]) != 1:
+                errors.append(
+                    f"{uid}: leaf must cite exactly one Design component"
+                )
+            else:
+                design = r["designs"][0]
+                if design not in designs:
+                    errors.append(f"{uid}: unknown Design {design}")
+            for hazard in r["hazards"]:
+                if hazard not in hazards:
+                    errors.append(f"{uid}: unknown Hazard {hazard}")
+        else:
+            if r["designs"]:
+                errors.append(f"{uid}: only leaves cite Design")
+            if r["hazards"]:
+                errors.append(f"{uid}: only leaves cite Hazard")
 
     for uid, r in reqs.items():
         if r["parent"] in reqs and r["status"] != "Implemented":
@@ -117,11 +191,11 @@ def check_links(reqs, parents, cited, errors):
 
 
 def main():
-    reqs = load_requirements()
+    reqs, hazards, designs = load_nodes()
     parents = {r["parent"] for r in reqs.values() if r["parent"]}
     errors = []
     cited = load_citations(errors)
-    check_tree(reqs, parents, errors)
+    check_tree(reqs, parents, hazards, designs, errors)
     check_links(reqs, parents, cited, errors)
 
     if errors:
@@ -131,9 +205,12 @@ def main():
     leaves = [uid for uid in reqs if uid not in parents]
     done = [uid for uid in leaves if reqs[uid]["status"] == "Implemented"]
     tests = sum(len(w) for w in cited.values())
+    hazard_links = sum(len(reqs[uid]["hazards"]) for uid in leaves)
     print(
         f"trace OK: {len(reqs)} requirements, {len(leaves)} leaves, "
-        f"{len(done)} implemented and verified by {tests} tests"
+        f"{len(done)} implemented and verified by {tests} tests; "
+        f"{len(hazards)} hazards, {len(designs)} design components, "
+        f"{hazard_links} hazard mitigations"
     )
 
 

@@ -1,0 +1,23 @@
+[DOCUMENT]
+TITLE: Hazards
+
+[GRAMMAR]
+IMPORT_FROM_FILE: requirements.sgra
+
+[HAZARD]
+UID: H-STALE
+TITLE: Stale status overwrites fresher state
+STATEMENT: A delayed status message arrives with a timestamp at or before the timestamp the receiver already holds, and the receiver replaces its fresher status with the older one.
+RATIONALE: The fleet then steers on a position that is hours old. Maps to NPR 7150.2D software-related system hazard tracing (SWE-052).
+
+[HAZARD]
+UID: H-CORRUPT
+TITLE: Corrupt frame accepted as observation
+STATEMENT: A frame with a failed integrity check is decoded into an observation and merged into the grow-only shared picture.
+RATIONALE: A false observation never leaves a grow-only map and can pull the fleet away from the plume.
+
+[HAZARD]
+UID: H-OUT-OF-AREA
+TITLE: Vehicle leaves the operating area
+STATEMENT: A vehicle's position leaves the operating area, so it drops out of the acoustic graph and out of the analysis without a recorded fault.
+RATIONALE: Silent loss of a vehicle skews picture-error and coverage metrics and breaks the shared channel schedule.

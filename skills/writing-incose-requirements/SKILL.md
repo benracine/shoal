@@ -61,7 +61,7 @@ Write the acceptance criterion so a test can assert it directly. If you cannot i
 
 ## StrictDoc layout
 
-Grammar fields per requirement: `UID`, `LEVEL`, `STATUS` (Proposed or Implemented), `TITLE`, `STATEMENT`, `RATIONALE`, `PRIORITY` (P0 to P2), `SOURCE` (L1 only), `VERIFICATION` (Test, Analysis, Inspection, Demonstration; leaves only), and a `Parent` relation (L2 and L3). The grammar lives in `requirements/requirements.sgra`.
+Grammar fields per requirement: `UID`, `LEVEL`, `STATUS` (Proposed or Implemented), `TITLE`, `STATEMENT`, `RATIONALE`, `PRIORITY` (P0 to P2), `SOURCE` (L1 only), `VERIFICATION` (Test, Analysis, Inspection, Demonstration; leaves only), a hierarchy `Parent` relation (L2 and L3), and on leaves a `Parent` + `ROLE: Design` (and `ROLE: Hazard` when the leaf mitigates one). Hazards and design components are separate `HAZARD` / `DESIGN` nodes in `hazards.sdoc` and `design.sdoc`. The grammar lives in `requirements/requirements.sgra`.
 
 A leaf becomes Implemented in the same change that adds its citing test. A parent is Implemented only when all of its children are.
 
@@ -73,7 +73,7 @@ Trace leaves to tests from the test side with a StrictDoc marker in the test's d
 fn partitioned_fleet_converges_after_heal() { /* ... */ }
 ```
 
-`scripts/check_trace.py` fails CI when an Implemented leaf has no test, a test cites an unknown, non-leaf, or Proposed UID, a marker is not directly above a test, or a parent is not exactly one level up.
+`scripts/check_trace.py` fails CI when an Implemented leaf has no test, a test cites an unknown, non-leaf, or Proposed UID, a marker is not directly above a test, a parent is not exactly one level up, a leaf lacks exactly one Design link, or a Hazard / Design UID is missing.
 
 ## Workflow
 

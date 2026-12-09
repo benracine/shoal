@@ -1,0 +1,35 @@
+[DOCUMENT]
+TITLE: Design components
+
+[GRAMMAR]
+IMPORT_FROM_FILE: requirements.sgra
+
+[DESIGN]
+UID: D-ENV
+TITLE: Environment model
+STATEMENT: The environment crate owns the eddy current, the patchy plume, and current-aware grid routing.
+COMPONENT: crates/shoal-environment
+
+[DESIGN]
+UID: D-VEH
+TITLE: Vehicle motion and sensing
+STATEMENT: The vehicle crate owns motion, sensing, and dive or survey heading selection. It depends on the environment, never the reverse.
+COMPONENT: crates/shoal-vehicle
+
+[DESIGN]
+UID: D-PROTO
+TITLE: Shared picture and acoustic codec
+STATEMENT: The protocol crate owns the observation map, status registers, frame codec, and sending strategies. It is sans-IO.
+COMPONENT: crates/shoal-protocol
+
+[DESIGN]
+UID: D-SIM
+TITLE: Discrete-event simulator
+STATEMENT: The simulator crate owns the event loop, the acoustic channel, recording to Rerun, and the seed-sweep pipeline.
+COMPONENT: crates/shoal-sim
+
+[DESIGN]
+UID: D-SITE
+TITLE: Hosted mission pages
+STATEMENT: The Pages site embeds the matching Rerun viewer, the docs tree, and the StrictDoc export on one origin.
+COMPONENT: site

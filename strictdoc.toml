@@ -33,9 +33,12 @@ exclude_source_paths = [
   ".git/**",
 ]
 
-# Matrix columns: parent hierarchy and file/test links from @relation markers.
+# Matrix columns map to NPR 7150.2D SWE-052 links where we have a foothold:
+# hierarchy (higher-level ↔ software), Hazard, Design, File (verification).
 traceability_matrix_relation_columns = [
   "Parent",
+  "Parent[Hazard]",
+  "Parent[Design]",
   "File",
 ]
 
