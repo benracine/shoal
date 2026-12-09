@@ -13,7 +13,10 @@ fn main() {
                 "path {} waypoints, {time_s:.0} s through the eddy",
                 waypoints.len()
             );
-            for wp in waypoints.iter().step_by(waypoints.len().saturating_div(5).max(1)) {
+            for wp in waypoints
+                .iter()
+                .step_by(waypoints.len().saturating_div(5).max(1))
+            {
                 println!(
                     "  cell ({}, {}) at ({:.0}, {:.0}) m  t={:.0} s",
                     wp.cell.i, wp.cell.j, wp.position.x, wp.position.y, wp.time_s

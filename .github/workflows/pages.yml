@@ -65,7 +65,7 @@ jobs:
       - name: Compile shoal-sim (release)
         run: cargo build --release --locked -p shoal-sim
       - name: Record the curated scenario
-        run: cargo run --release --locked -p shoal-sim
+        run: cargo run --release --locked -p shoal-sim --bin shoal-sim
       - name: Build the static site
         run: scripts/build_site.sh output/shoal.rrd
       - uses: actions/upload-pages-artifact@v3

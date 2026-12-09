@@ -309,10 +309,9 @@ impl Node {
 
     /// Whether `origin` recorded a detection at `now` (still in the plume).
     fn origin_sensing(&self, origin: VehicleId, now: Stamp) -> bool {
-        self.picture.observations().contains_key(&ObsKey {
-            origin,
-            stamp: now,
-        })
+        self.picture
+            .observations()
+            .contains_key(&ObsKey { origin, stamp: now })
     }
 }
 
