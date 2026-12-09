@@ -259,7 +259,7 @@ def hub_body() -> str:
         for _, dest, title in DOCS
     )
     return f"""<h1>Docs</h1>
-<p class="lede">New here? Read <a href="overview.html">how it works</a> (the goal, two glider jobs, how they talk, what each must do), then open the viewer. Everything else is the map.</p>
+<p class="lede">New here? Skim <a href="overview.html">the overview</a> (the pitch hiring managers see on GitHub), then open the viewer. The <a href="scenario.html">reference scenario</a> has the fleet mix, channel timing, and packing strategies.</p>
 <p><a class="cta" href="../">Open the viewer</a>
 <a class="cta cta-secondary" href="overview.html">How it works</a></p>
 <ul>
