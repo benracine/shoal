@@ -36,8 +36,8 @@ body {
   font-family: var(--sans) !important;
 }
 
-/* Shared top chrome injected by scripts/inject_reqs_chrome.py */
-.shoal-bar {
+/* Shared top chrome injected by scripts/inject_reqs_chrome.py (same .bar as docs/viewer). */
+.bar {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1.5rem;
@@ -51,14 +51,14 @@ body {
   z-index: 40;
 }
 
-.shoal-bar .brand {
+.bar .brand {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.35rem 0.75rem;
 }
 
-.shoal-bar .name {
+.bar .name {
   color: var(--text);
   font-size: 1.15rem;
   font-weight: 650;
@@ -66,13 +66,13 @@ body {
   text-decoration: none;
 }
 
-.shoal-bar .tag {
+.bar .tag {
   margin: 0;
   color: var(--muted);
   font-size: 0.88rem;
 }
 
-.shoal-bar nav {
+.bar nav {
   display: flex;
   flex-wrap: wrap;
   gap: 0.55rem 0.9rem;
@@ -80,19 +80,19 @@ body {
   border: 0 !important;
 }
 
-.shoal-bar nav a {
+.bar nav a {
   color: var(--accent);
   text-decoration: none;
   font-size: 0.88rem;
 }
 
-.shoal-bar nav a:hover {
+.bar nav a:hover {
   color: var(--accent-hover);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
-.shoal-bar nav a[aria-current="page"] {
+.bar nav a[aria-current="page"] {
   color: var(--text);
   text-decoration: underline;
   text-underline-offset: 0.2em;

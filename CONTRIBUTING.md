@@ -1,5 +1,7 @@
 # Contributing
 
+How to set up the repo, run the usual commands, and match the prose and code rules. The reading path starts at the [docs hub](docs/README.md).
+
 ## Setup
 
 Requires Rust (pinned in `rust-toolchain.toml`), [just](https://just.systems/), Python 3, [StrictDoc](https://strictdoc.readthedocs.io/) (`uv tool install strictdoc`), and Node (for markdownlint). Optional: `cargo-deny`.

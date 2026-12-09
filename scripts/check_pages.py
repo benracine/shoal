@@ -95,18 +95,22 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     )
     assert "<h1>Overview</h1>" in overview_text, "overview title must match the doc-nav label"
     assert "The constraint" in overview_text, "overview must open the packing lesson"
-    assert "Why this demo exists" in overview_text, "overview must explain use-fit without a hiring pitch"
-    assert "What you watch" in overview_text, "overview must point at playback"
+    assert "Scope" in overview_text, "overview must state what the simulation isolates"
+    assert "Reference run" in overview_text, "overview must describe the reference playback"
+    assert "Why this demo exists" not in overview_text, "overview must not pitch why a demo exists"
+    assert "What you watch" not in overview_text, "overview must not use soft-sell watch framing"
     assert "The question:" not in overview_text, "overview must not use the interviewer question hook"
     assert (docs / "adr" / "index.html").is_file(), "docs/adr index missing"
     hub_text = hub.read_text()
     assert "<h1>Hub</h1>" in hub_text, "hub title must match the doc-nav label"
     assert 'class="path"' in hub_text, "docs hub must keep the numbered reading path"
     assert hub_text.count('class="lede"') == 1, "docs hub must have exactly one lede"
-    assert "Four pages tell the story" in hub_text, "hub lede must name the lesson arc"
+    assert "Read these pages in order" in hub_text, "hub lede must name the reading path"
+    assert "Four pages tell the story" not in hub_text, "hub must not use story/pitch framing"
     assert "One path through the project" not in hub_text, (
         "hub must not keep a second intro that competes with the lede"
     )
+    assert "why the demo exists" not in hub_text, "hub must not pitch why a demo exists"
     assert 'href="../style.css"' in hub_text, "docs must use shared site stylesheet"
     assert 'href="../docs.css"' in hub_text, "docs must use shared docs stylesheet"
     assert 'class="bar"' in hub_text, "docs must use the shared top bar"
@@ -133,7 +137,9 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
         "scenario must not use em or en dashes"
     )
     arch_text = architecture.read_text()
-    assert "What we built and proved" in arch_text, "architecture must close the lesson arc"
+    assert "System map for someone about to change" in arch_text, (
+        "architecture must open as the system map that closes the lesson"
+    )
     adr_index = (docs / "adr" / "index.html").read_text()
     assert "<h1>Decisions</h1>" in adr_index, "decisions title must match the doc-nav label"
     arch = architecture.read_text()
@@ -183,7 +189,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     req_index = reqs / "index.html"
     assert req_index.is_file(), "requirements index missing"
     req_text = req_index.read_text()
-    assert 'class="shoal-bar"' in req_text, "requirements pages need the shared top bar"
+    assert 'class="bar"' in req_text, "requirements pages need the shared top bar"
     assert 'aria-current="page"' in req_text, "requirements nav should mark current page"
 
 

@@ -4,7 +4,7 @@
 
 Make shoal's documentation the thing a careful reader trusts first: one clear path from the simulation to the evidence, every claim owned in one place, hosted pages that feel like the product rather than a dump of markdown.
 
-Success: after Hub → Overview → Scenario, a tired smart non-specialist can explain the 80 bps packing problem, what a run shows, and what the ocean and channel force, without jargon panic. After Architecture they can point at what was built and proved. They can also answer where requirements and hazards are verified.
+Success: after Hub → Overview → Scenario, a tired smart non-specialist can explain the 80 bps packing problem, what a run shows, and what the ocean and channel force, without jargon panic. After Architecture they can point at the crates, invariants, and frame path. They can also answer where requirements and hazards are verified.
 
 ## Commands
 
@@ -44,11 +44,11 @@ spec/SPEC-docs.md         → this document
 
 Hub → Overview → Scenario → Architecture reads as one short lesson. Later pages are reference after that lesson.
 
-1. **Overview:** the problem (80 bps, no boss underwater), why the demo exists (distributed autonomy and plume estimation under constrained acoustic comms), what you watch in playback, the 100-seed packing result, how to run.
+1. **Overview:** the constraint (80 bps, no central controller underwater), scope (what packing problem the simulation isolates), the reference run, the 100-seed packing result, how to run.
 2. **Scenario:** what happens in the reference run; what the plume, eddy, motion, and channel force; the three packing strategies. Physics claims must match `shoal-environment`, `shoal-vehicle`, and the sim channel, with field numbers owned in research notes.
-3. **Architecture:** what we built and proved (crates, invariants, frame path from sender to peer picture), for someone about to change code.
+3. **Architecture:** crates, invariants, and the frame path from sender to peer picture, for someone about to change code.
 
-Hub names that order in plain English. Tone stays explanatory and warm-clear: not slang, not academic fog, not a hiring pitch. Gloss a technical term on first use.
+Hub names that order in plain English. Tone stays plain product and engineering voice: not slang, not academic fog, not a hiring pitch, LinkedIn note, or cold-email visit. Gloss a technical term on first use.
 
 ## Page rhythm
 

@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 BAR = """\
-<header class="shoal-bar">
+<header class="bar">
   <div class="brand">
     <a class="name" href="{site}">shoal</a>
     <p class="tag">Requirements · hazards, design, verification</p>
@@ -25,7 +25,7 @@ BAR = """\
 
 def inject(path: Path, reqs_root: Path) -> bool:
     text = path.read_text()
-    if 'class="shoal-bar"' in text:
+    if 'class="bar"' in text and "Requirements · hazards" in text:
         return False
     rel = path.relative_to(reqs_root)
     # From requirements/a/b.html → ../../ for site root, ../ for requirements root.
@@ -53,7 +53,7 @@ def main() -> None:
     for path in sorted(root.rglob("*.html")):
         if inject(path, root):
             changed += 1
-    print(f"injected shoal bar into {changed} requirements pages under {root}")
+    print(f"injected site bar into {changed} requirements pages under {root}")
 
 
 if __name__ == "__main__":
