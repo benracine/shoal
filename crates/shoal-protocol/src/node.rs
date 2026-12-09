@@ -323,7 +323,7 @@ const SAME_ORIGIN_DISCOUNT: f32 = 0.25;
 ///
 /// Couzin-style informed-minority prior: a detection from a vehicle that is
 /// sensing the plume now outranks equal-weight silence from a vehicle that
-/// is not. Applied inside [`Node::value`].
+/// is not. Applied by the value-per-byte scorer when packing a frame.
 pub const INFORMED_MINORITY_BOOST: f32 = 1.5;
 
 /// Scales a packing score when the origin is presently detecting the plume.
@@ -596,6 +596,13 @@ mod tests {
         );
     }
 
+    /// Inserts `obs` and marks it heard by `origin` (self-knowledge).
+    fn remember(n: &mut Node, origin: u8, stamp: Stamp, obs: Obs, label: &str) {
+        let key = ObsKey { origin, stamp };
+        assert!(n.insert(key, obs), "{label}");
+        n.mark(key, origin);
+    }
+
     #[test]
     fn value_per_byte_prefers_origins_still_sensing() {
         let mut n = Node::new(0, 3, Strategy::ValuePerByte, GRID);
@@ -610,57 +617,9 @@ mod tests {
             level: 10,
         };
         // Peer 1 left the plume; peer 2 is still sensing at compose time.
-        assert!(
-            n.insert(
-                ObsKey {
-                    origin: 1,
-                    stamp: Stamp(0),
-                },
-                cold,
-            ),
-            "peer 1 cold sample"
-        );
-        n.mark(
-            ObsKey {
-                origin: 1,
-                stamp: Stamp(0),
-            },
-            1,
-        );
-        assert!(
-            n.insert(
-                ObsKey {
-                    origin: 2,
-                    stamp: Stamp(0),
-                },
-                hot,
-            ),
-            "peer 2 older sample"
-        );
-        n.mark(
-            ObsKey {
-                origin: 2,
-                stamp: Stamp(0),
-            },
-            2,
-        );
-        assert!(
-            n.insert(
-                ObsKey {
-                    origin: 2,
-                    stamp: Stamp(6),
-                },
-                hot,
-            ),
-            "peer 2 still sensing"
-        );
-        n.mark(
-            ObsKey {
-                origin: 2,
-                stamp: Stamp(6),
-            },
-            2,
-        );
+        remember(&mut n, 1, Stamp(0), cold, "peer 1 cold sample");
+        remember(&mut n, 2, Stamp(0), hot, "peer 2 older sample");
+        remember(&mut n, 2, Stamp(6), hot, "peer 2 still sensing");
         let origins: Vec<u8> = n
             .compose(Stamp(6))
             .obs
