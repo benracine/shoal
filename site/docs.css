@@ -186,7 +186,20 @@ body.docs th {
 }
 
 @media (max-width: 720px) {
+  .doc-nav {
+    gap: 0.35rem 0.65rem;
+    padding: 0.4rem 0.75rem;
+  }
+
+  .doc-nav a {
+    font-size: 0.8rem;
+  }
+
   body.docs main.doc {
     padding: 1rem 0.85rem 2.5rem;
+  }
+
+  body.docs h1 {
+    font-size: 1.45rem;
   }
 }

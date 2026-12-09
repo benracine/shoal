@@ -389,7 +389,7 @@ def hub_body() -> str:
     lede = parts[0].strip()
     rest = parts[1] if len(parts) > 1 else ""
     body = render_markdown(rest, src) if rest else ""
-    return f"""<h1>Hub</h1>
+    return f"""<h1 id="hub">Hub</h1>
 <p class="lede">{inline(lede, src)}</p>
 {body}
 """
@@ -401,7 +401,7 @@ def adr_index_body() -> str:
         f' <span class="meta">draft</span></li>'
         for name, title in ADRS
     )
-    return f"""<h1>Decisions</h1>
+    return f"""<h1 id="decisions">Decisions</h1>
 <p class="lede">Why CRDTs, why a custom simulator, why value per byte. Drafts live in the repo until the author fills them; open a file on GitHub to read the template and status.</p>
 <ul>
 {items}
