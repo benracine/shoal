@@ -5,10 +5,15 @@
   --color-bg-contrast: #0e1018;
   --color-bg-secondary: #12151f;
   --color-fg-main: #e8edf4;
+  --color-fg-contrast: #e8edf4;
   --color-fg-secondary: #8b96a8;
   --color-fg-accent: #67e8f9;
   --color-border: #1c2230;
   --color-highlight: #1a2333;
+  /* StrictDoc defaults --color-hover to --color-fg-contrast (black on light UI). */
+  --color-link: var(--color-fg-accent);
+  --color-hover: #a5f3fc;
+  --color-fg-hover: #a5f3fc;
 }
 
 html,
@@ -18,7 +23,27 @@ body {
 }
 
 a {
-  color: var(--color-fg-accent);
+  color: var(--color-link);
+}
+
+a:hover,
+a:focus-visible {
+  color: var(--color-hover);
+}
+
+/* Project index / coverage rows use a light-theme hover wash; keep text readable. */
+.project_tree-file[href]:hover,
+.project_coverage-file:hover,
+.project_coverage-file-link[href]:hover {
+  background: var(--color-highlight) !important;
+}
+
+.project_tree-file[href]:hover .project_tree-file-icon,
+.project_tree-file[href]:hover .project_tree-file-title,
+.project_tree-file[href]:hover .project_tree-file-details,
+.project_coverage-file-link[href]:hover .project_coverage-file-icon,
+.project_coverage-file-link[href]:hover .project_coverage-file-title {
+  color: var(--color-hover) !important;
 }
 
 /* Common StrictDoc chrome */

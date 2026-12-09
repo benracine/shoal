@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # Keep the published tree small and stable. README becomes overview.html;
-# docs/index.html is a hiring-manager hub that points at the viewer first.
+# docs/index.html is a hub that points at the viewer first.
 DOCS = [
     ("README.md", "overview.html", "Overview"),
     ("docs/architecture.md", "architecture.html", "Architecture"),
@@ -265,7 +265,7 @@ def hub_body() -> str:
         for _, dest, title in DOCS
     )
     return f"""<h1>Docs</h1>
-<p class="lede">New here? Skim <a href="overview.html">the overview</a> (the pitch hiring managers see on GitHub), then open the viewer. The <a href="scenario.html">reference scenario</a> has the fleet mix, channel timing, and packing strategies.</p>
+<p class="lede">New here? Skim <a href="overview.html">the overview</a>, then open the viewer. The <a href="scenario.html">reference scenario</a> has the fleet mix, channel timing, and packing strategies.</p>
 <p><a class="cta" href="../">Open the viewer</a>
 <a class="cta cta-secondary" href="overview.html">How it works</a></p>
 <ul>

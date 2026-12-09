@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     # Sim/site/requirements rebuild the recording. Doc sources also rebuild so
-    # the hosted /docs/ tree cannot drift from the markdown a hiring manager reads.
+    # the hosted /docs/ tree cannot drift from the markdown in the repo.
     paths:
       - "crates/**"
       - "site/**"
