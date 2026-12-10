@@ -14,6 +14,8 @@ Shoal tests how twelve simulated underwater gliders share measurements of a drif
 
 ## Reference
 
+- [Glossary](glossary.md): short definitions of the terms used in Shoal.
+- [Subject index](subject-index.md): find where a topic is explained or tested.
 - [Architecture](architecture.md): how a measurement moves through the Rust code.
 - [Rust API](https://benracine.github.io/shoal/rustdoc/): crate reference, source, and search.
 - [Principles](principles.md) and [Requirements](../requirements/): development rules and the requirements linked to tests.

@@ -20,6 +20,8 @@ DOCS = [
     ("docs/reconnect.md", "reconnect.html", "When the fleet reconnects"),
     ("docs/architecture.md", "architecture.html", "Architecture"),
     ("docs/research.md", "research.html", "Research"),
+    ("docs/glossary.md", "glossary.html", "Glossary"),
+    ("docs/subject-index.md", "subject-index.html", "Subject index"),
     ("docs/roadmap.md", "roadmap.html", "Roadmap"),
     ("CONTRIBUTING.md", "contributing.html", "Contributing"),
 ]
@@ -335,7 +337,12 @@ def docs_chrome(*, page_id: str, root: str, href_for) -> str:
 
     picker = ""
     if section == "docs":
-        chapters = [*DOC_NAV, ("reconnect", "Reconnect experiment", "reconnect.html")]
+        chapters = [
+            *DOC_NAV,
+            ("reconnect", "Reconnect experiment", "reconnect.html"),
+            ("glossary", "Glossary", "glossary.html"),
+            ("subject-index", "Subject index", "subject-index.html"),
+        ]
         items = []
         for key, label, href in chapters:
             current = ' aria-current="page"' if key == page_id else ""
@@ -597,6 +604,8 @@ def main() -> None:
         "reconnect.html": "reconnect",
         "architecture.html": "architecture",
         "research.html": "research",
+        "glossary.html": "glossary",
+        "subject-index.html": "subject-index",
         "roadmap.html": "roadmap",
         "contributing.html": "contributing",
     }

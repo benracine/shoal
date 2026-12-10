@@ -346,6 +346,8 @@ CHAPTERS = (
     ("Decisions", "docs/adr/"), ("Roadmap", "docs/roadmap.html"),
     ("Contributing", "docs/contributing.html"),
     ("Reconnect experiment", "docs/reconnect.html"),
+    ("Glossary", "docs/glossary.html"),
+    ("Subject index", "docs/subject-index.html"),
 )
 
 
@@ -417,6 +419,24 @@ def test_built_navigation(dist: Path) -> None:
 
     assert (dist / "navigation.css").is_file()
 
+
+def test_reference_pages(dist: Path) -> None:
+    """Keep both references out of the reading sequence and check deep links."""
+    for file, title in (("glossary.html", "Glossary"), ("subject-index.html", "Subject index")):
+        hub = (dist / "docs" / "index.html").read_text()
+        assert f'<a href="{file}">{title}</a>' in hub, f"Docs Home lost the {title} link"
+        route = f"docs/{file}"
+        body = (dist / route).read_text().split('<main class="doc">', 1)[1]
+        assert 'class="chapter-nav"' not in body
+        assert re.search(rf'<h1[^>]*>{title}</h1>', body)
+        for href in re.findall(r'<a href="([^"]+)">', body):
+            if urlsplit(href).scheme:
+                continue
+            dest = resolve_local_link(dist, route, href)
+            frag = urlsplit(href).fragment
+            if frag:
+                assert f'id="{frag}"' in (dist / dest).read_text(), f"{route}: broken link {href}"
+
 def main() -> None:
     test_site_source_pins_matching_viewer()
     check_replay_fallback((ROOT / "site" / "index.html").read_text())
@@ -425,6 +445,7 @@ def main() -> None:
         dist = Path(sys.argv[1])
         test_built_site_hosts_recording_and_pin(dist)
         test_built_navigation(dist)
+        test_reference_pages(dist)
         print(f"dist OK: {dist}")
 
 
