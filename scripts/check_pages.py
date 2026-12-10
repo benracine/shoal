@@ -156,9 +156,12 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert principles.is_file(), "principles page missing"
     principles_text = principles.read_text()
     assert ">Principles</h1>" in principles_text, "principles title must match the doc-nav label"
-    assert "Spec before code" in principles_text, "principles must state spec-before-code"
-    assert "default Rerun layout" in principles_text, "principles must require visible playback"
-    assert 'class="mermaid"' in principles_text, "principles lifecycle diagram must be Mermaid"
+    assert "traceability matrix" in principles_text and "R4.1" in principles_text, (
+        "Principles must explain traceability with a concrete example"
+    )
+    assert "Spec before code" not in principles_text, (
+        "reader-facing Principles must not contain agent workflow"
+    )
     assert ">Overview</h1>" in overview_text, "overview title must match the doc-nav label"
     assert 'id="the-constraint"' in overview_text, "overview headings need stable deep-link ids"
     assert "The constraint" in overview_text, "overview must open the packing lesson"
