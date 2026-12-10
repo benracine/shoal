@@ -345,6 +345,7 @@ CHAPTERS = (
     ("Requirements", "requirements/"), ("Research", "docs/research.html"),
     ("Decisions", "docs/adr/"), ("Roadmap", "docs/roadmap.html"),
     ("Contributing", "docs/contributing.html"),
+    ("Shoal in five minutes", "docs/walkthrough.html"),
     ("Plume source change", "docs/passive-plume.html"),
     ("Reconnect experiment", "docs/reconnect.html"),
     ("Navigation drift", "docs/navigation-drift.html"),
@@ -474,6 +475,22 @@ def test_passive_plume_page(dist: Path) -> None:
         if asset.is_file():
             assert asset.stat().st_size > 0, f"empty plume experiment artifact {name}"
 
+
+def test_reviewer_walkthrough(dist: Path) -> None:
+    """Both recorded answers are discoverable and the local run is opt-in."""
+    page = (dist / "docs" / "walkthrough.html").read_text()
+    for landing, prefix in ((dist / "index.html", "./docs/"), (dist / "docs" / "index.html", "")):
+        assert f'href="{prefix}walkthrough.html">Shoal in five minutes</a>' in landing.read_text()
+    assert 'href="../reconnect-viewer.html?t=2400"' in page
+    assert 'href="navigation-drift.html#what-happened"' in page
+    assert 'href="http://127.0.0.1:8787/?preset=interview"' in page
+    assert 'class="chapter-nav"' not in page
+    for name in ("navigation-drift.svg", "navigation-drift.rrd", "navigation-drift-samples.csv"):
+        asset = dist / name
+        assert (f'"../{name}"' in page) == asset.is_file()
+        if asset.is_file():
+            assert asset.stat().st_size > 0
+
 def main() -> None:
     test_site_source_pins_matching_viewer()
     check_replay_fallback((ROOT / "site" / "index.html").read_text())
@@ -485,6 +502,7 @@ def main() -> None:
         test_reference_pages(dist)
         test_optional_bevy_preview(dist)
         test_passive_plume_page(dist)
+        test_reviewer_walkthrough(dist)
         print(f"dist OK: {dist}")
 
 

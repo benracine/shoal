@@ -48,6 +48,11 @@ if [ -n "${SHOAL_PASSIVE_PLUME_DIR:-}" ]; then
     cp "$SHOAL_PASSIVE_PLUME_DIR/passive-plume.rrd" site/dist/
     cp "$SHOAL_PASSIVE_PLUME_DIR/probes.csv" site/dist/passive-plume-probes.csv
 fi
+if [ -n "${SHOAL_NAVIGATION_DRIFT_DIR:-}" ]; then
+    cp "$SHOAL_NAVIGATION_DRIFT_DIR/navigation-drift.rrd" site/dist/
+    cp "$SHOAL_NAVIGATION_DRIFT_DIR/samples.csv" site/dist/navigation-drift-samples.csv
+    python3 scripts/chart_navigation_drift.py site/dist/navigation-drift-samples.csv site/dist/navigation-drift.svg
+fi
 python3 scripts/render_docs.py site/dist/docs site/dist/index.html site/dist/reconnect-viewer.html site/dist/rustdoc
 # Results board body is hand-authored; chrome / meta / pager come from DOC_NAV.
 python3 scripts/inject_ops_chrome.py site/dist/ops.html
