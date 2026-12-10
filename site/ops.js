@@ -4,7 +4,7 @@ const SERIES = [
   {
     id: "value_per_byte",
     label: "Value per byte",
-    color: "#67e8f9",
+    color: "#6abcc9",
     // median-of-medians picture error (m) at loss 0, 0.1, 0.3, 0.5
     values: [1138, 1137, 1145, 1154],
   },
@@ -80,22 +80,22 @@ function renderChart() {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="presentation">`,
   );
   parts.push(
-    `<rect x="0" y="0" width="${W}" height="${H}" fill="#0e1018"/>`,
+    `<rect x="0" y="0" width="${W}" height="${H}" fill="#12181f"/>`,
   );
 
   for (let tick = 0; tick <= yMax; tick += 500) {
     const y = yAt(tick);
     parts.push(
-      `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="#1c2230"/>`,
+      `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="#222b36"/>`,
     );
     parts.push(
-      `<text x="${pad.l - 8}" y="${y + 4}" text-anchor="end" fill="#8b96a8" font-size="11" font-family="ui-sans-serif, system-ui, sans-serif">${tick}</text>`,
+      `<text x="${pad.l - 8}" y="${y + 4}" text-anchor="end" fill="#8f9aa8" font-size="11" font-family="ui-sans-serif, system-ui, sans-serif">${tick}</text>`,
     );
   }
 
   LOSSES.forEach((loss, i) => {
     parts.push(
-      `<text x="${xAt(i)}" y="${H - 12}" text-anchor="middle" fill="#8b96a8" font-size="11" font-family="ui-sans-serif, system-ui, sans-serif">${fmtLoss(loss)}</text>`,
+      `<text x="${xAt(i)}" y="${H - 12}" text-anchor="middle" fill="#8f9aa8" font-size="11" font-family="ui-sans-serif, system-ui, sans-serif">${fmtLoss(loss)}</text>`,
     );
   });
 
@@ -120,7 +120,7 @@ function renderChart() {
       `<rect x="${legendX}" y="${legendY - 7}" width="10" height="10" fill="${series.color}"/>`,
     );
     parts.push(
-      `<text x="${legendX + 14}" y="${legendY + 2}" fill="#e8edf4" font-size="11" font-family="ui-sans-serif, system-ui, sans-serif">${series.label}</text>`,
+      `<text x="${legendX + 14}" y="${legendY + 2}" fill="#e4e9ef" font-size="11" font-family="ui-sans-serif, system-ui, sans-serif">${series.label}</text>`,
     );
     legendX += 12 + series.label.length * 7 + 18;
   }

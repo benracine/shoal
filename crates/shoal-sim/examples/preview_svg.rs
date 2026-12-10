@@ -67,7 +67,7 @@ fn render(executed: &Run) -> String {
     </radialGradient>\n\
   </defs>\n\
   <rect width=\"{WIDTH}\" height=\"{HEIGHT}\" fill=\"url(#bg)\"/>\n\
-  <text x=\"16\" y=\"28\" fill=\"#8b96a8\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13\">\n\
+  <text x=\"16\" y=\"28\" fill=\"#8f9aa8\" font-family=\"ui-sans-serif, system-ui, sans-serif\" font-size=\"13\">\n\
     Early run · value per byte · seed 1\n\
   </text>\n\
 {body}</svg>\n"
@@ -104,8 +104,8 @@ fn append_frame(body: &mut String, tick: &Tick, domain: f32, index: usize, slot_
     );
     for (id, vehicle) in tick.vehicles.iter().enumerate() {
         let color = match vehicle.role {
-            Role::Tracker => "#67e8f9",
-            Role::Surveyor => "#f4f7fb",
+            Role::Tracker => "#6abcc9",
+            Role::Surveyor => "#e4e9ef",
         };
         let radius = if matches!(vehicle.role, Role::Tracker) {
             4.5_f32
