@@ -1,6 +1,6 @@
 # Shoal in five minutes
 
-Shoal simulates underwater gliders trying to locate a drifting chemical plume. A glider sends at most 32 bytes when it gets a turn on the acoustic link. Here are two things that go wrong, and a way to try your own run.
+Shoal simulates underwater gliders trying to locate a drifting chemical plume. A glider sends at most 32 bytes when it gets a turn on the acoustic link. **Watch online:** The first two examples use saved simulation results and open right here, with no setup. **Run your own:** Start Scenario Lab on your computer, then open it in a browser on that same computer. The public site does not run new simulations.
 
 ## 1. Can the fleet agree and still be wrong?
 
