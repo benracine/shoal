@@ -1,28 +1,15 @@
 # Principles
 
-For a change to simulation behavior, write down what should happen, test it, and make it visible in the replay. The [requirements](../requirements/) connect expected behavior to the tests that check it.
+Shoal connects its requirements to the code and checks that cover them. The [requirements browser](../requirements/) shows the links in both directions: start at a requirement and find its evidence, or start at a linked test and see what it verifies.
 
-## The loop
+## Follow one requirement
 
-```mermaid
-flowchart TD
-    spec["Spec and requirements"] --> code["Code"]
-    code --> proof["Tests and trace"]
-    proof --> story["Rerun playback"]
-    story --> next["Roadmap next item"]
-    next --> spec
-```
+R4.1 covers a tracker's next dive after it detects the plume. The requirement links to the vehicle component, and the Rust test `next_dive_aims_at_the_strongest_sample` links back to R4.1 with an `@relation` marker. Other requirements link to hazard records where they address a particular failure.
 
-## Development rules
+`just reqs` checks that implemented requirements have verification links. `just test` runs the Rust tests. A complete link in the traceability matrix does not mean the corresponding test has passed.
 
-- **Spec before code.** For anything larger than a one-line fix, update the written spec and the StrictDoc requirements it implies before changing behavior. Docs and requirements are the source of truth; code follows.
-- **Requirements move with tests.** An `Implemented` requirement cites a test. Change the requirement and the test in the same commit. `just reqs` fails when the link breaks.
-- **Deterministic simulation.** One seeded RNG, integer sim time, ordered collections. Protocol code is sans-IO: it takes events and "now" and returns messages; it never opens sockets, clocks, or threads. The same seed and config replay the same log.
-- **Playback.** When behavior changes, show it in the default Rerun layout. Only the simulator writes the recording.
-- **Scope.** Work through the [roadmap](roadmap.md) in order. Leave deferred items alone unless the roadmap calls for them.
-- **Plain English on the product surface.** Reader-facing pages use complete sentences. A technical term earns its place when a plain word would be wrong, then gets a short gloss on first use.
-- **One fact, one home.** Physics numbers live in research notes, normative "shall" statements in requirements, big design choices in decisions, and the crate map in architecture.
+## What the checks cover
 
-## Assurance
+Property tests check the frame codec and merge behavior. The simulator also checks that repeated runs with the same inputs produce the same event log. The default Rerun layout lets you inspect a recorded run, including glider estimates, peer status age, and frame outcomes.
 
-The project uses property tests and links individual StrictDoc requirements to hazards, components, and Rust tests. Run `just ci` to run the checks GitHub Actions uses.
+The checks cover the simulator and protocol. They do not validate the ocean model or demonstrate performance at sea.
