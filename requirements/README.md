@@ -10,11 +10,11 @@ Browse the hosted tree at [benracine.github.io/shoal/requirements](https://benra
 2. **Traceability matrix**: parent hierarchy, hazard links, design links, and verification files.
 3. **Source coverage**: which Rust and Python files carry `@relation` markers.
 
-## Traceability (NPR 7150.2D foothold)
+## Bidirectional traceability
 
-The matrix shows a subset of the bidirectional links described in SWE-052:
+The matrix shows the links Shoal records. Follow a link from a requirement to its evidence, or work back from the evidence to the requirement.
 
-| Matrix column | 7150.2D link | How it is stored |
+| Matrix column | What it connects | How it is stored |
 | --- | --- | --- |
 | Parent | Higher-level ↔ software requirements | `Parent` relation, L1→L2→L3 |
 | Parent[Hazard] | Software requirements ↔ system hazards | `Parent` with `VALUE: H-…` then `ROLE: Hazard` |
