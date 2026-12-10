@@ -1,0 +1,47 @@
+[DOCUMENT]
+TITLE: R6 · Scenario Lab
+
+[GRAMMAR]
+IMPORT_FROM_FILE: requirements.sgra
+
+[REQUIREMENT]
+UID: R6
+LEVEL: L1
+STATUS: Implemented
+TITLE: Browser-based experiment runner
+STATEMENT: The service shall let a reader submit and revisit a batch of ocean-science scenarios from a browser.
+RATIONALE: A reader should be able to compare configurations without learning the simulator's command line.
+PRIORITY: P1
+SOURCE: Scenario Lab specification and reader workflow
+
+[REQUIREMENT]
+UID: R6.1
+LEVEL: L2
+STATUS: Implemented
+TITLE: Reproducible batches
+STATEMENT: For every completed batch, the service shall report the resolved preset and one result with a seed, strategy, loss rate, and event-log digest for each requested combination.
+RATIONALE: A result without enough information to repeat it is hard to check.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R6
+- TYPE: Parent
+  VALUE: D-LAB
+  ROLE: Design
+
+[REQUIREMENT]
+UID: R6.2
+LEVEL: L2
+STATUS: Implemented
+TITLE: Bounded work
+STATEMENT: The service shall reject oversized or invalid requests and shall refuse additional jobs once its admission limit is reached.
+RATIONALE: One reader must not be able to grow the work queue without bound.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R6
+- TYPE: Parent
+  VALUE: D-LAB
+  ROLE: Design
