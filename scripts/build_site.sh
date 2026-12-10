@@ -44,6 +44,10 @@ fi
 test -f "$SHOAL_RUSTDOC_DIR/shoal_sim/index.html"
 mkdir -p site/dist/rustdoc
 cp -R "$SHOAL_RUSTDOC_DIR"/. site/dist/rustdoc/
+if [ -n "${SHOAL_PASSIVE_PLUME_DIR:-}" ]; then
+    cp "$SHOAL_PASSIVE_PLUME_DIR/passive-plume.rrd" site/dist/
+    cp "$SHOAL_PASSIVE_PLUME_DIR/probes.csv" site/dist/passive-plume-probes.csv
+fi
 python3 scripts/render_docs.py site/dist/docs site/dist/index.html site/dist/reconnect-viewer.html site/dist/rustdoc
 # Results board body is hand-authored; chrome / meta / pager come from DOC_NAV.
 python3 scripts/inject_ops_chrome.py site/dist/ops.html

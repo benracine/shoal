@@ -19,6 +19,7 @@ DOCS = [
     ("docs/scenario.md", "scenario.html", "Scenario"),
     ("docs/reconnect.md", "reconnect.html", "When the fleet reconnects"),
     ("docs/navigation-drift.md", "navigation-drift.html", "Navigation drift"),
+    ("docs/passive-plume.md", "passive-plume.html", "When the plume source moves"),
     ("docs/architecture.md", "architecture.html", "Architecture"),
     ("docs/research.md", "research.html", "Research"),
     ("docs/glossary.md", "glossary.html", "Glossary"),
@@ -342,6 +343,7 @@ def docs_chrome(*, page_id: str, root: str, href_for) -> str:
     if section == "docs":
         chapters = [
             *DOC_NAV,
+            ("passive-plume", "Plume source change", "passive-plume.html"),
             ("reconnect", "Reconnect experiment", "reconnect.html"),
             ("navigation-drift", "Navigation drift", "navigation-drift.html"),
             ("glossary", "Glossary", "glossary.html"),
@@ -607,6 +609,7 @@ def main() -> None:
         "scenario.html": "scenario",
         "reconnect.html": "reconnect",
         "navigation-drift.html": "navigation-drift",
+        "passive-plume.html": "passive-plume",
         "architecture.html": "architecture",
         "research.html": "research",
         "glossary.html": "glossary",
@@ -617,6 +620,10 @@ def main() -> None:
     for src_name, dest_name, title in DOCS:
         src = ROOT / src_name
         body = render_markdown(src.read_text(), src_name)
+        if dest_name == "passive-plume.html" and (site_root / "passive-plume.rrd").is_file():
+            media = ('<p><a href="../passive-plume.rrd" download>Download the Rerun recording</a>'
+                     ' · <a href="../passive-plume-probes.csv" download>Download the probe CSV</a></p>')
+            body = body.replace('<h2 id="run-it">Run it</h2>', media + '<h2 id="run-it">Run it</h2>', 1)
         needs_mermaid = 'class="mermaid"' in body
         (out_dir / dest_name).write_text(
             page(

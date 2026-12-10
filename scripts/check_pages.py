@@ -345,6 +345,7 @@ CHAPTERS = (
     ("Requirements", "requirements/"), ("Research", "docs/research.html"),
     ("Decisions", "docs/adr/"), ("Roadmap", "docs/roadmap.html"),
     ("Contributing", "docs/contributing.html"),
+    ("Plume source change", "docs/passive-plume.html"),
     ("Reconnect experiment", "docs/reconnect.html"),
     ("Navigation drift", "docs/navigation-drift.html"),
     ("Glossary", "docs/glossary.html"),
@@ -459,6 +460,20 @@ def test_optional_bevy_preview(dist: Path) -> None:
                       "bevy-runtime/shoal_bevy_preview.js", "bevy-runtime/shoal_bevy_preview_bg.wasm"):
             assert (dist / asset).stat().st_size > 0, f"missing preview asset {asset}"
 
+
+def test_passive_plume_page(dist: Path) -> None:
+    """The experiment is reachable and only offers downloads when packaged."""
+    home = (dist / "docs" / "index.html").read_text()
+    assert '<a href="passive-plume.html">Plume source change</a>' in home
+    page = (dist / "docs" / "passive-plume.html").read_text()
+    assert '<h1 id="when-the-plume-source-moves">' in page
+    assert 'class="chapter-nav"' not in page
+    for name in ("passive-plume.rrd", "passive-plume-probes.csv"):
+        asset = dist / name
+        assert (f'href="../{name}" download' in page) == asset.is_file()
+        if asset.is_file():
+            assert asset.stat().st_size > 0, f"empty plume experiment artifact {name}"
+
 def main() -> None:
     test_site_source_pins_matching_viewer()
     check_replay_fallback((ROOT / "site" / "index.html").read_text())
@@ -469,6 +484,7 @@ def main() -> None:
         test_built_navigation(dist)
         test_reference_pages(dist)
         test_optional_bevy_preview(dist)
+        test_passive_plume_page(dist)
         print(f"dist OK: {dist}")
 
 
