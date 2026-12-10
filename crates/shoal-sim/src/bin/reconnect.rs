@@ -1,0 +1,903 @@
+//! Controlled two-group plume handoff and reconnect experiment.
+
+#[expect(
+    clippy::redundant_pub_crate,
+    reason = "experiment helpers are visible only to the binary"
+)]
+mod model {
+    //! Prescribed sampling tracks and paired channel conditions.
+
+    use shoal_environment::Vec2;
+
+    /// Number of gliders in both groups.
+    pub(super) const FLEET: u8 = 6;
+    /// Number of gliders in each group.
+    const GROUP_SIZE: u8 = 3;
+    /// Seconds between broadcasts.
+    pub(super) const SLOT_S: u16 = 10;
+    /// Final slot, in simulation seconds.
+    pub(super) const END_S: u16 = 3_600;
+    /// Time when the plume is replaced.
+    pub(super) const MOVE_S: u16 = 1_200;
+    /// Time when the cross-group partition ends.
+    pub(super) const RETURN_S: u16 = 2_400;
+    /// Start of the cross-group partition.
+    const CUT_S: u16 = 300;
+    /// Range without the depth penalty, meters.
+    const RANGE_M: f32 = 5_500.0;
+
+    #[derive(Clone, Copy, Debug)]
+    /// Cross-group loss condition.
+    pub(super) enum Loss {
+        /// Remove all cross-group contacts during an outage.
+        Partition,
+        /// Spread the same expected losses across eligible contacts.
+        Independent,
+    }
+
+    #[derive(Clone, Copy, Debug)]
+    /// Sensitivity of the channel to depth.
+    pub(super) enum Depth {
+        /// Use only horizontal separation.
+        Flat,
+        /// Reduce link range when dives are out of phase.
+        Cycle,
+    }
+
+    impl Loss {
+        /// Stable label for the CSV.
+        pub(super) const fn name(self) -> &'static str {
+            match self {
+                Self::Partition => "partition",
+                Self::Independent => "independent",
+            }
+        }
+
+        /// Whether an eligible cross-group contact is lost.
+        pub(super) const fn drops(self, seconds: u16, draw: f32, rate: f32) -> bool {
+            match self {
+                Self::Partition => cut(seconds),
+                Self::Independent => draw < rate,
+            }
+        }
+    }
+
+    /// Names for the depth conditions.
+    impl Depth {
+        /// Stable label for the CSV.
+        pub(super) const fn name(self) -> &'static str {
+            match self {
+                Self::Flat => "flat",
+                Self::Cycle => "cycle",
+            }
+        }
+    }
+
+    /// Whether the glider belongs to the east group.
+    pub(super) const fn group(id: u8) -> bool {
+        id >= GROUP_SIZE
+    }
+
+    /// Prescribed horizontal position in meters.
+    pub(super) fn position(id: u8, seconds: u16) -> Vec2 {
+        let x = if group(id) { 7_000.0 } else { 3_000.0 };
+        let phase = f32::from(seconds).mul_add(0.002, f32::from(id));
+        Vec2::new(
+            180.0_f32.mul_add(libm::sinf(phase), x),
+            240.0_f32.mul_add(libm::cosf(phase), 5_000.0),
+        )
+    }
+
+    /// Triangular depth cycle with a different phase for each glider.
+    pub(super) fn depth_m(id: u8, seconds: u16) -> f32 {
+        let phase = seconds
+            .saturating_add(u16::from(id).saturating_mul(100))
+            .checked_rem(800)
+            .unwrap_or_default();
+        f32::from(400_u16.saturating_sub(phase.abs_diff(400)))
+    }
+
+    /// Whether depth and horizontal separation allow this link.
+    pub(super) fn in_range(depth: Depth, seconds: u16, from: u8, to: u8) -> bool {
+        let separation = position(from, seconds).distance(position(to, seconds));
+        let penalty = match depth {
+            Depth::Flat => 0.0,
+            Depth::Cycle => 6.0 * (depth_m(from, seconds) - depth_m(to, seconds)).abs(),
+        };
+        separation + penalty <= RANGE_M
+    }
+
+    /// Times and senders in fixed slot order.
+    pub(super) fn slots() -> impl Iterator<Item = (u16, u8)> {
+        (0..=END_S)
+            .step_by(usize::from(SLOT_S))
+            .zip((0..FLEET).cycle())
+    }
+
+    /// Whether the cross-group partition is active.
+    const fn cut(seconds: u16) -> bool {
+        seconds >= CUT_S && seconds < RETURN_S
+    }
+
+    /// Match the expected number of drops, only over physically possible cross-group links.
+    pub(super) fn matched_loss(depth: Depth) -> f32 {
+        let mut eligible = 0_u16;
+        let mut dropped = 0_u16;
+        for (seconds, from) in slots() {
+            for to in 0..FLEET {
+                let usable =
+                    u16::from(group(from) != group(to) && in_range(depth, seconds, from, to));
+                eligible = eligible.saturating_add(usable);
+                dropped = dropped.saturating_add(usable.saturating_mul(u16::from(cut(seconds))));
+            }
+        }
+        f32::from(dropped) / f32::from(eligible.max(1))
+    }
+
+    #[cfg(test)]
+    #[expect(
+        clippy::missing_panics_doc,
+        reason = "tests panic on failure by design"
+    )]
+    mod tests {
+        use super::{Depth, Loss, MOVE_S, RETURN_S, in_range, matched_loss, slots};
+
+        #[test]
+        fn outage_covers_the_source_move_and_then_ends() {
+            assert!(
+                Loss::Partition.drops(MOVE_S, 0.0, 0.0),
+                "cross-group outage covers move"
+            );
+            assert!(
+                !Loss::Partition.drops(RETURN_S, 0.0, 1.0),
+                "partition ends exactly at reconnect"
+            );
+            assert!(
+                (0.4..0.8).contains(&matched_loss(Depth::Cycle)),
+                "control has a nontrivial matched loss"
+            );
+        }
+
+        #[test]
+        fn depth_changes_cross_group_contact_opportunities() {
+            let mut range_changes = slots().filter(|&(seconds, _)| {
+                in_range(Depth::Flat, seconds, 0, 3) && !in_range(Depth::Cycle, seconds, 0, 3)
+            });
+            assert!(
+                range_changes.next().is_some(),
+                "dives affect contact opportunities"
+            );
+        }
+    }
+}
+#[expect(
+    clippy::redundant_pub_crate,
+    reason = "experiment helpers are visible only to the binary"
+)]
+mod wire {
+    //! Experimental frame envelope and summary, independent of the baseline protocol.
+
+    use shoal_protocol::{Frame, FrameError, Node, ObsKey, Stamp, crc16};
+    use std::vec::Vec;
+
+    /// Six bytes displace one ordinary observation in a 32-byte frame.
+    pub(super) const SUMMARY_BYTES: usize = 6;
+    /// Bits in the observation fingerprint.
+    const BITS: u32 = 48;
+    /// Maximum number of recent keys included in a fingerprint.
+    const RECENT: usize = 12;
+
+    /// A compact, lossy membership hint for recent observation keys.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    /// The low 48 bits are sent on the wire.
+    pub(super) struct Summary(u64);
+
+    impl Summary {
+        /// Two bit positions for one key.
+        fn bits(key: ObsKey) -> u64 {
+            let raw = u32::from(key.stamp.0) | u32::from(key.origin).wrapping_shl(16);
+            let a = raw.wrapping_mul(0x9E37_79B1);
+            let b = (raw ^ a.rotate_left(13)).wrapping_mul(0x85EB_CA6B);
+            let bit =
+                |word: u32| 1_u64 << (word.rotate_right(11).checked_rem(BITS).unwrap_or_default());
+            bit(a) | bit(b)
+        }
+
+        /// Fingerprint for the newest recent keys this glider has.
+        pub(super) fn of(node: &Node, now: Stamp) -> Self {
+            let mut keys: Vec<ObsKey> = node
+                .picture()
+                .observations()
+                .keys()
+                .filter(|key| key.stamp.age_secs(now) <= 600)
+                .copied()
+                .collect();
+            keys.sort_unstable_by_key(|key| (core::cmp::Reverse(key.stamp), key.origin));
+            Self(
+                keys.into_iter()
+                    .take(RECENT)
+                    .fold(0, |mask, key| mask | Self::bits(key)),
+            )
+        }
+
+        /// Whether the fingerprint suggests a peer has this key.
+        pub(super) fn suggests(self, key: ObsKey) -> bool {
+            let bits = Self::bits(key);
+            self.0 & bits == bits
+        }
+    }
+
+    /// Include the optional summary in the CRC-protected envelope.
+    ///
+    /// # Errors
+    /// Returns a frame error if the observations and summary exceed the wire budget.
+    pub(super) fn pack(frame: &Frame, summary: Option<Summary>) -> Result<Vec<u8>, FrameError> {
+        let mut bytes = frame.encode()?;
+        if let Some(Summary(mask)) = summary {
+            bytes.truncate(bytes.len().saturating_sub(2));
+            bytes.extend(mask.to_le_bytes().into_iter().take(SUMMARY_BYTES));
+            let crc = crc16(&bytes);
+            bytes.extend(crc.to_le_bytes());
+        }
+        if bytes.len() > shoal_protocol::MAX_FRAME_BYTES {
+            return Err(FrameError::TooManyObs);
+        }
+        Ok(bytes)
+    }
+
+    /// Decoded legacy frame bytes plus the optional recent-key fingerprint.
+    pub(super) type Decoded = (Vec<u8>, Option<Summary>);
+
+    /// Checks the envelope before separating the baseline frame and summary.
+    ///
+    /// # Errors
+    /// Returns a frame error if the envelope is truncated or its checksum does not match.
+    pub(super) fn unpack(bytes: &[u8], summary: bool) -> Result<Decoded, FrameError> {
+        if !summary {
+            return Ok((bytes.to_vec(), None));
+        }
+        let (body, tail) = bytes.split_last_chunk::<2>().ok_or(FrameError::Length)?;
+        if crc16(body) != u16::from_le_bytes(*tail) {
+            return Err(FrameError::Checksum);
+        }
+        let (frame, [b0, b1, b2, b3, b4, b5]) = body
+            .split_last_chunk::<SUMMARY_BYTES>()
+            .ok_or(FrameError::Length)?;
+        let mask = u64::from_le_bytes([*b0, *b1, *b2, *b3, *b4, *b5, 0, 0]);
+        let mut plain = frame.to_vec();
+        plain.extend(crc16(frame).to_le_bytes());
+        Ok((plain, Some(Summary(mask))))
+    }
+
+    #[cfg(test)]
+    #[expect(
+        clippy::missing_panics_doc,
+        reason = "tests panic on failure by design"
+    )]
+    mod tests {
+        use super::{Summary, pack, unpack};
+        use shoal_protocol::{Frame, FrameError, Obs, ObsKey, Stamp, Status};
+
+        /// @relation(R3.4, scope=function)
+        #[test]
+        fn summary_consumes_one_observation_slot_and_is_checked() {
+            let item = (
+                ObsKey {
+                    origin: 0,
+                    stamp: Stamp(1),
+                },
+                Obs::default(),
+            );
+            let frame = Frame {
+                sender: 0,
+                status: Status::default(),
+                obs: vec![item; 3],
+            };
+            let mut bytes = pack(&frame, Some(Summary(15))).expect("valid frame");
+            assert_eq!(
+                bytes.len(),
+                32,
+                "three readings and six summary bytes fill one frame"
+            );
+            let (plain, hint) = unpack(&bytes, true).expect("valid envelope");
+            assert_eq!(
+                Frame::decode(&plain),
+                Ok(frame.clone()),
+                "legacy body is reconstructed"
+            );
+            assert_eq!(hint, Some(Summary(15)), "summary survives round trip");
+            let p = bytes.len().saturating_sub(3);
+            if let Some(byte) = bytes.get_mut(p) {
+                *byte ^= 1;
+            }
+            assert_eq!(
+                unpack(&bytes, true),
+                Err(FrameError::Checksum),
+                "summary is protected by CRC"
+            );
+            let oversized = Frame {
+                obs: vec![item; 4],
+                ..frame
+            };
+            assert_eq!(
+                pack(&oversized, Some(Summary(15))),
+                Err(FrameError::TooManyObs),
+                "do not exceed frame cap"
+            );
+        }
+    }
+}
+
+use core::error::Error;
+use std::collections::BTreeMap;
+use std::fs::{self, File};
+use std::io::{BufWriter, Write};
+use std::path::Path;
+
+use shoal_environment::{Environment, Vec2};
+use shoal_protocol::{
+    Frame, FrameError, Grid, MAX_OBS, Node, Obs, ObsKey, Stamp, Status, Strategy, level,
+};
+use shoal_sim::{
+    Belief, Config, Outcome, Run, Tick, Transmission, VehicleSample, channel::Channel, record,
+    rng::Rng,
+};
+use shoal_vehicle::{DETECTION_THRESHOLD, Mode, Role};
+
+use model::{
+    Depth, FLEET, Loss, MOVE_S, RETURN_S, SLOT_S, group, in_range, matched_loss, position, slots,
+};
+use wire::Summary;
+
+/// Quantization used for the local sample grid.
+const GRID: Grid = Grid { size: 10_000.0 };
+/// Experiment length in seconds.
+const DURATION: u32 = 3_600;
+
+#[derive(Clone, Copy, Debug)]
+/// Strategies compared in the reconnect experiment.
+enum Policy {
+    /// Favor recent detections.
+    Freshest,
+    /// Favor the highest concentrations within the recent window.
+    Strongest,
+    /// Favor detections that recent peer summaries do not appear to cover.
+    PeerSummary,
+}
+
+impl Policy {
+    /// Stable strategy label for the CSV.
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Freshest => "freshest",
+            Self::Strongest => "strongest",
+            Self::PeerSummary => "peer_summary",
+        }
+    }
+
+    /// Whether this mode sends a recent-key summary.
+    const fn summary(self) -> bool {
+        matches!(self, Self::PeerSummary)
+    }
+}
+
+#[derive(Debug)]
+/// One glider on a prescribed sampling track.
+struct Sampler {
+    /// The glider’s observations, status, and estimator.
+    node: Node,
+    /// Most recent summary received from each peer.
+    hints: BTreeMap<u8, (Stamp, Summary)>,
+    /// Times this glider already sent each observation.
+    sends: BTreeMap<ObsKey, u16>,
+    /// Last concentration measured on the track.
+    reading: f32,
+}
+
+impl Sampler {
+    /// Start with no observations or peer hints.
+    fn new(id: u8) -> Self {
+        Self {
+            node: Node::new(id, FLEET, Strategy::FreshestFirst, GRID),
+            hints: BTreeMap::new(),
+            sends: BTreeMap::new(),
+            reading: 0.0,
+        }
+    }
+
+    /// Record the current position and any detection.
+    fn sense(&mut self, env: &Environment, seconds: u16, now: Stamp) {
+        let point = position(self.node.id(), seconds);
+        let (x, y) = (GRID.cell(point.x), GRID.cell(point.y));
+        self.reading = env.concentration(point);
+        self.node.locate(Status { stamp: now, x, y });
+        if self.reading >= DETECTION_THRESHOLD {
+            self.node.observe(
+                now,
+                Obs {
+                    x,
+                    y,
+                    level: level(self.reading),
+                },
+            );
+        }
+    }
+
+    /// Rank one observation; all values within a strategy use the same scale.
+    fn score(&self, policy: Policy, key: ObsKey, value: Obs, now: Stamp) -> f32 {
+        match policy {
+            Policy::Freshest => f32::from(key.stamp.0),
+            Policy::Strongest => f32::from(value.level),
+            Policy::PeerSummary => {
+                let missing = (0..FLEET)
+                    .filter(|id| group(*id) != group(self.node.id()))
+                    .filter(|id| self.needs(*id, key, now))
+                    .count();
+                let sent = f32::from(self.sends.get(&key).copied().unwrap_or_default());
+                let age = f32::from(now.0.saturating_sub(key.stamp.0));
+                let unknown = f32::from(u8::try_from(missing).unwrap_or_default());
+                (1.0 + f32::from(value.level)) * (0.25 + unknown)
+                    / (1.0 + age / 30.0)
+                    / (1.0 + sent)
+            }
+        }
+    }
+
+    /// Stale or missing summaries do not suppress an observation.
+    fn needs(&self, peer: u8, key: ObsKey, now: Stamp) -> bool {
+        !self
+            .hints
+            .get(&peer)
+            .is_some_and(|(stamp, hint)| stamp.age_secs(now) <= 180 && hint.suggests(key))
+    }
+
+    /// Choose observations and encode one frame.
+    ///
+    /// # Errors
+    /// Returns a frame error if the encoded frame exceeds its budget.
+    fn transmit(&mut self, policy: Policy, now: Stamp) -> Result<(Vec<u8>, u8), FrameError> {
+        let mut chosen: Vec<(ObsKey, Obs)> = self
+            .node
+            .picture()
+            .observations()
+            .iter()
+            .filter(|(key, _)| key.stamp.age_secs(now) <= 600)
+            .map(|(&key, &value)| (key, value))
+            .collect();
+        chosen.sort_unstable_by(|&(a, x), &(b, y)| {
+            self.score(policy, b, y, now)
+                .total_cmp(&self.score(policy, a, x, now))
+                .then(b.stamp.cmp(&a.stamp))
+                .then(a.cmp(&b))
+        });
+        chosen.truncate(if policy.summary() {
+            MAX_OBS.saturating_sub(1)
+        } else {
+            MAX_OBS
+        });
+        for (key, _) in &chosen {
+            let n = self.sends.entry(*key).or_default();
+            *n = n.saturating_add(1);
+        }
+        let count = u8::try_from(chosen.len()).unwrap_or_default();
+        let sender = self.node.id();
+        let frame = Frame {
+            sender,
+            status: self.node.picture().status(sender).unwrap_or_default(),
+            obs: chosen,
+        };
+        let summary = policy.summary().then(|| Summary::of(&self.node, now));
+        wire::pack(&frame, summary).map(|bytes| (bytes, count))
+    }
+
+    /// Update the picture and remember any checked summary.
+    ///
+    /// # Errors
+    /// Returns a frame error if the received bytes are invalid.
+    fn receive(
+        &mut self,
+        policy: Policy,
+        from: u8,
+        bytes: &[u8],
+        now: Stamp,
+    ) -> Result<u8, FrameError> {
+        let (plain, hint) = wire::unpack(bytes, policy.summary())?;
+        let count = self.node.receive(&plain)?;
+        if let Some(summary) = hint {
+            let _previous = self.hints.insert(from, (now, summary));
+        }
+        Ok(u8::try_from(count).unwrap_or_default())
+    }
+
+    /// Take a replay snapshot from the current picture.
+    fn sample(&self, env: &Environment, seconds: u16, now: Stamp) -> VehicleSample {
+        let estimate = self.node.estimate(now).map(|(x, y)| Vec2::new(x, y));
+        let beliefs = (0..FLEET)
+            .filter(|&peer| peer != self.node.id())
+            .map(|peer| Belief {
+                peer,
+                position: self
+                    .node
+                    .picture()
+                    .status(peer)
+                    .map(|status| Vec2::new(GRID.meters(status.x), GRID.meters(status.y))),
+                age_s: self.node.status_age(peer, now),
+            })
+            .collect();
+        VehicleSample {
+            position: position(self.node.id(), seconds),
+            role: Role::Surveyor,
+            mode: Mode::Surveying,
+            reading: self.reading,
+            estimate,
+            error_m: estimate
+                .unwrap_or(Vec2::new(5_000.0, 5_000.0))
+                .distance(env.plume_center),
+            obs_held: u32::try_from(self.node.picture().observations().len()).unwrap_or(u32::MAX),
+            beliefs,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+/// One cell and seed from the experimental design.
+struct Trial {
+    /// Seed for the paired independent link draws.
+    seed: u64,
+    /// Cross-group loss pattern.
+    loss: Loss,
+    /// Whether dive depth affects link eligibility.
+    depth: Depth,
+    /// How the transmitter spends its frame budget.
+    policy: Policy,
+    /// Loss probability used by the independent control.
+    rate: f32,
+}
+
+impl Trial {
+    /// Record paired loss conditions for one seed and packing rule.
+    const fn is_recording(self) -> bool {
+        self.seed == 1
+            && matches!(
+                (self.depth, self.policy),
+                (Depth::Cycle, Policy::PeerSummary)
+            )
+    }
+}
+
+/// Transmit once and resolve all eligible receptions before the next slot.
+///
+/// # Errors
+/// Returns a frame error if the sender cannot encode its frame.
+fn one_slot(
+    trial: Trial,
+    fleet: &mut [Sampler],
+    rng: &mut Rng,
+    seconds: u16,
+    from: u8,
+) -> Result<Vec<Transmission>, FrameError> {
+    let now = Stamp::from_secs(u32::from(seconds));
+    let sender = fleet.get_mut(usize::from(from)).ok_or(FrameError::Length)?;
+    let (bytes, obs) = sender.transmit(trial.policy, now)?;
+    let size = u8::try_from(bytes.len()).unwrap_or_default();
+    let sent_ms = u64::from(seconds).saturating_mul(1_000);
+    let mut records = Vec::new();
+    for receiver in fleet {
+        let to = receiver.node.id();
+        if from == to {
+            continue;
+        }
+        let distance = position(from, seconds).distance(position(to, seconds));
+        let draw = rng.unit();
+        let arrival_ms = sent_ms.saturating_add(Channel::arrival_ms(bytes.len(), distance));
+        let (outcome, new_obs) = if !in_range(trial.depth, seconds, from, to) {
+            (Outcome::OutOfRange, 0)
+        } else if group(from) != group(to) && trial.loss.drops(seconds, draw, trial.rate) {
+            (Outcome::Lost, 0)
+        } else {
+            receiver
+                .receive(trial.policy, from, &bytes, now)
+                .map_or((Outcome::Corrupt, 0), |n| (Outcome::Delivered, n))
+        };
+        records.push(Transmission {
+            sent_ms,
+            arrival_ms,
+            from,
+            to,
+            bytes: size,
+            obs,
+            new_obs,
+            outcome,
+        });
+    }
+    Ok(records)
+}
+
+/// Run the controlled scenario and keep the replay events.
+///
+/// # Errors
+/// Returns a frame error if a sender cannot encode its frame.
+fn simulate(trial: Trial) -> Result<Run, FrameError> {
+    let mut rng = Rng::new(trial.seed);
+    let mut env = Environment::new(GRID.size);
+    env.relocate(Vec2::new(3_000.0, 5_000.0));
+    let mut fleet: Vec<Sampler> = (0..FLEET).map(Sampler::new).collect();
+    let mut config = Config::new(trial.seed, Strategy::FreshestFirst, trial.rate);
+    config.vehicles = FLEET;
+    config.trackers = 0;
+    config.duration_s = DURATION;
+    let mut result = Run {
+        config,
+        ticks: Vec::new(),
+        transmissions: Vec::new(),
+    };
+    for (seconds, from) in slots() {
+        let now = Stamp::from_secs(u32::from(seconds));
+        if seconds > 0 {
+            env.step(f32::from(SLOT_S));
+        }
+        if seconds == MOVE_S {
+            env.relocate(Vec2::new(7_000.0, 5_000.0));
+        }
+        for glider in &mut fleet {
+            glider.sense(&env, seconds, now);
+        }
+        result.ticks.push(Tick {
+            time_ms: u64::from(seconds).saturating_mul(1_000),
+            plume_center: env.plume_center,
+            plume_sigma: env.plume_sigma,
+            vehicles: fleet.iter().map(|g| g.sample(&env, seconds, now)).collect(),
+        });
+        result
+            .transmissions
+            .extend(one_slot(trial, &mut fleet, &mut rng, seconds, from)?);
+    }
+    Ok(result)
+}
+
+#[derive(Debug, Default)]
+/// One run’s recovery, availability, and traffic metrics.
+struct Metrics {
+    /// Seconds from the scheduled reconnect to sustained west-group recovery.
+    recovery_s: Option<u64>,
+    /// West sample ticks without an estimate after reconnect.
+    missing: u32,
+    /// All west sample ticks after reconnect.
+    samples: u32,
+    /// Cross-group receptions that succeeded.
+    delivered: u32,
+    /// Cross-group receptions in physical range.
+    eligible: u32,
+    /// Total bytes broadcast, counted once per sender slot.
+    bytes: u64,
+}
+
+impl Metrics {
+    /// Extract recovery and traffic from the replay record.
+    fn from_run(run: &Run) -> Self {
+        let mut m = Self::default();
+        let returned_ms = u64::from(RETURN_S).saturating_mul(1_000);
+        let mut streak = 0_u8;
+        for tick in run.ticks.iter().filter(|t| t.time_ms >= returned_ms) {
+            let mut close = 0_u8;
+            for vehicle in tick.vehicles.iter().take(3) {
+                m.samples = m.samples.saturating_add(1);
+                m.missing = m
+                    .missing
+                    .saturating_add(u32::from(vehicle.estimate.is_none()));
+                let meets = vehicle
+                    .estimate
+                    .is_some_and(|p| p.distance(tick.plume_center) <= 1_500.0);
+                close = close.saturating_add(u8::from(meets));
+            }
+            streak = if close >= 2 {
+                streak.saturating_add(1)
+            } else {
+                0
+            };
+            if streak == 3 && m.recovery_s.is_none() {
+                let first_ms = tick
+                    .time_ms
+                    .saturating_sub(2_000_u64.saturating_mul(u64::from(SLOT_S)));
+                m.recovery_s = Some(
+                    first_ms
+                        .saturating_sub(returned_ms)
+                        .checked_div(1_000)
+                        .unwrap_or_default(),
+                );
+            }
+        }
+        for t in &run.transmissions {
+            if group(t.from) != group(t.to) {
+                m.eligible = m
+                    .eligible
+                    .saturating_add(u32::from(t.outcome != Outcome::OutOfRange));
+                m.delivered = m
+                    .delivered
+                    .saturating_add(u32::from(t.outcome == Outcome::Delivered));
+            }
+            let first_peer = u8::from(t.from == 0);
+            if t.to == first_peer {
+                m.bytes = m.bytes.saturating_add(u64::from(t.bytes));
+            }
+        }
+        m
+    }
+
+    /// Write the metrics for one run.
+    ///
+    /// # Errors
+    /// Returns an I/O error if CSV output fails.
+    fn write(&self, trial: Trial, writer: &mut impl Write) -> std::io::Result<()> {
+        let recovered = self.recovery_s.map_or_else(String::new, |s| s.to_string());
+        let missing = f64::from(self.missing) / f64::from(self.samples.max(1));
+        writeln!(
+            writer,
+            "{},{},{},{},{:.5},{},{},{},{:.5},{}",
+            trial.seed,
+            trial.loss.name(),
+            trial.depth.name(),
+            trial.policy.name(),
+            trial.rate,
+            self.eligible,
+            self.delivered,
+            self.bytes,
+            missing,
+            recovered
+        )
+    }
+}
+
+/// Export all contact attempts for the sample replay.
+///
+/// # Errors
+/// Returns an I/O error if the file cannot be written.
+fn write_contacts(run: &Run, folder: &Path) -> std::io::Result<()> {
+    let mut file = BufWriter::new(File::create(folder.join("contacts.csv"))?);
+    writeln!(
+        file,
+        "sent_ms,arrival_ms,from,to,bytes,new_observations,outcome"
+    )?;
+    for t in &run.transmissions {
+        writeln!(
+            file,
+            "{},{},{},{},{},{},{}",
+            t.sent_ms,
+            t.arrival_ms,
+            t.from,
+            t.to,
+            t.bytes,
+            t.new_obs,
+            t.outcome.name()
+        )?;
+    }
+    file.flush()
+}
+
+/// Export every glider estimate and group label in the sample replay.
+///
+/// # Errors
+/// Returns an I/O error if the file cannot be written.
+fn write_estimates(run: &Run, folder: &Path) -> std::io::Result<()> {
+    let mut file = BufWriter::new(File::create(folder.join("estimates.csv"))?);
+    writeln!(
+        file,
+        "time_ms,vehicle,group,position_x,position_y,depth_m,estimate_x,estimate_y,true_x,true_y"
+    )?;
+    for tick in &run.ticks {
+        for (id, v) in tick.vehicles.iter().enumerate() {
+            let bank = if id < 3 { "west" } else { "east" };
+            let seconds = u16::try_from(tick.time_ms.checked_div(1_000).unwrap_or_default())
+                .unwrap_or_default();
+            let depth = model::depth_m(u8::try_from(id).unwrap_or_default(), seconds);
+            let (x, y) = v.estimate.map_or_else(
+                || (String::new(), String::new()),
+                |p| (format!("{:.1}", p.x), format!("{:.1}", p.y)),
+            );
+            writeln!(
+                file,
+                "{},{id},{bank},{:.1},{:.1},{depth:.1},{x},{y},{:.1},{:.1}",
+                tick.time_ms, v.position.x, v.position.y, tick.plume_center.x, tick.plume_center.y
+            )?;
+        }
+    }
+    file.flush()
+}
+
+/// Balanced combinations; channel draws use the same seed across policies.
+fn trials() -> impl Iterator<Item = Trial> {
+    [Depth::Flat, Depth::Cycle].into_iter().flat_map(|depth| {
+        let rate = matched_loss(depth);
+        (1..=12).flat_map(move |seed| {
+            [Loss::Partition, Loss::Independent]
+                .into_iter()
+                .flat_map(move |loss| {
+                    [Policy::Freshest, Policy::Strongest, Policy::PeerSummary]
+                        .into_iter()
+                        .map(move |policy| Trial {
+                            seed,
+                            loss,
+                            depth,
+                            policy,
+                            rate,
+                        })
+                })
+        })
+    })
+}
+
+/// Write the sweep and a pair of comparison recordings.
+///
+/// # Errors
+/// Returns an error if the experiment cannot run or its outputs cannot be written.
+fn main() -> Result<(), Box<dyn Error>> {
+    let folder = Path::new("output/reconnect");
+    fs::create_dir_all(folder)?;
+    let mut csv = BufWriter::new(File::create(folder.join("comparison.csv"))?);
+    writeln!(
+        csv,
+        "seed,loss,depth,policy,matched_loss,eligible_cross,delivered_cross,bytes_sent,west_missing_fraction,recovery_s"
+    )?;
+    for trial in trials() {
+        let run = simulate(trial).map_err(|e| std::io::Error::other(format!("frame: {e:?}")))?;
+        Metrics::from_run(&run).write(trial, &mut csv)?;
+        if trial.is_recording() {
+            let example = folder.join(trial.loss.name());
+            fs::create_dir_all(&example)?;
+            record(&run, example.join("reconnect.rrd"))?;
+            write_contacts(&run, &example)?;
+            write_estimates(&run, &example)?;
+        }
+    }
+    csv.flush()?;
+    Ok(())
+}
+
+#[cfg(test)]
+#[expect(
+    clippy::missing_panics_doc,
+    reason = "tests panic on failure by design"
+)]
+mod tests {
+    use super::{Depth, Loss, Metrics, Policy, RETURN_S, Trial, matched_loss, simulate};
+    use shoal_sim::Outcome;
+
+    /// @relation(R3.3, scope=function)
+    #[test]
+    fn partition_blocks_cross_group_deliveries_during_handoff() {
+        let trial = Trial {
+            seed: 1,
+            loss: Loss::Partition,
+            depth: Depth::Cycle,
+            policy: Policy::PeerSummary,
+            rate: matched_loss(Depth::Cycle),
+        };
+        let run = simulate(trial).expect("controlled run");
+        let cross = |t: &&shoal_sim::Transmission| super::group(t.from) != super::group(t.to);
+        assert!(
+            run.transmissions
+                .iter()
+                .filter(cross)
+                .filter(|t| (300_000..2_400_000).contains(&t.sent_ms))
+                .all(|t| t.outcome != Outcome::Delivered),
+            "no cross-group arrival during the outage"
+        );
+        assert!(
+            run.transmissions
+                .iter()
+                .filter(cross)
+                .filter(|t| t.sent_ms >= u64::from(RETURN_S) * 1_000)
+                .any(|t| t.outcome == Outcome::Delivered),
+            "cross-group contact returns"
+        );
+        let metrics = Metrics::from_run(&run);
+        assert!(
+            metrics.delivered <= metrics.eligible,
+            "only eligible links can deliver"
+        );
+        assert!(
+            run.transmissions.iter().all(|t| t.bytes <= 32),
+            "every envelope fits"
+        );
+    }
+}
