@@ -2,6 +2,8 @@
 
 const form = document.querySelector("#lab");
 const runButton = document.querySelector("#run");
+const starterNote = document.querySelector("#interview-note");
+const resetStarter = document.querySelector("#reset-starter");
 const statusLine = document.querySelector("#status");
 const output = document.querySelector("#results");
 const preset = document.querySelector("#preset");
@@ -11,6 +13,12 @@ const count = document.querySelector("#case-count");
 const strategies = Array.from(form.querySelectorAll("[name=strategy]"));
 const labels = {round_robin: "Round-robin", freshest_first: "Freshest first", value_per_byte: "Value per byte"};
 const hours = {quick: 1, reference: 12};
+const interview = {
+  preset: "quick",
+  seeds: [1, 2],
+  loss_percent: [0, 30],
+  strategies: ["freshest_first", "value_per_byte"],
+};
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const units = new Intl.NumberFormat("en", {maximumFractionDigits: 0});
 const human = (value, unit) => `${units.format(value)} ${unit}`;
@@ -72,7 +80,9 @@ function restore(query) {
 async function responseJson(res) {
   if (res.ok) return res.json();
   const data = await res.json().catch(() => ({}));
-  throw new Error(data.error || `The service returned HTTP ${res.status}.`);
+  const error = new Error(data.error || `The service returned HTTP ${res.status}.`);
+  error.status = res.status;
+  throw error;
 }
 
 function post(path, data) {
@@ -101,6 +111,7 @@ async function follow(id, token, restoreForm = false) {
   }
 }
 
+resetStarter.addEventListener("click", () => restore(interview));
 form.addEventListener("input", previewCount);
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -132,10 +143,15 @@ form.addEventListener("submit", async (event) => {
 
 async function revisit() {
   const token = ++active;
-  const id = new URL(location.href).searchParams.get("run");
+  const params = new URL(location.href).searchParams;
+  const id = params.get("run");
+  const fromWalkthrough = params.get("preset") === "interview";
+  starterNote.hidden = !fromWalkthrough;
+  resetStarter.hidden = !fromWalkthrough;
   output.hidden = true;
   runButton.disabled = validId(id);
   if (!validId(id)) {
+    if (fromWalkthrough) restore(interview);
     message("Ready to run.");
     return;
   }
@@ -143,7 +159,10 @@ async function revisit() {
   try {
     await follow(id, token, true);
   } catch (error) {
-    if (token === active) message(error.message, true);
+    if (token === active) {
+      if (fromWalkthrough && error.status === 404) restore(interview);
+      message(error.message, true);
+    }
   } finally {
     if (token === active) runButton.disabled = false;
   }

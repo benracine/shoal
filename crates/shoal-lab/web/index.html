@@ -19,6 +19,10 @@
     </header>
     <section class="panel" aria-labelledby="setup">
       <div class="panel-head"><h2 id="setup">Build a batch</h2><output id="case-count" aria-live="polite">18 runs</output></div>
+      <aside id="interview-note" class="starter" aria-label="Walkthrough starter" hidden>
+        <strong>Walkthrough starter</strong>
+        <p>Press <strong>Run batch</strong> to compare two packing rules with and without packet loss. Start with the median plume error, then change one input and see what happens.</p>
+      </aside>
       <form id="lab" aria-describedby="budget">
         <div class="form-grid">
           <div class="field">
@@ -46,7 +50,10 @@
           <label><input type="checkbox" name="strategy" value="value_per_byte" checked> Value per byte</label>
         </fieldset>
         <p class="muted" id="budget">At most 48 runs and 144 simulated hours per batch. The same seed is used for every selected strategy and loss rate.</p>
-        <button id="run" type="submit">Run batch</button>
+        <div class="actions">
+          <button id="run" type="submit">Run batch</button>
+          <button id="reset-starter" type="button" class="secondary" hidden>Reset starter</button>
+        </div>
       </form>
       <noscript>The browser client needs JavaScript. The HTTP API can be called directly.</noscript>
     </section>
