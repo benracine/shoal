@@ -20,14 +20,16 @@ body.ops main.ops-main {
 }
 
 body.docs main.doc > h1,
-body.ops .ops-article > h1 {
+body.ops main.ops-main > h1 {
   margin: 0.2rem 0 0.9rem;
   font-size: 1.65rem;
   font-weight: 600;
   line-height: 1.25;
 }
 
-.chapter-meta {
+body.docs p.chapter-meta,
+body.ops p.chapter-meta {
+  line-height: 1.45;
   margin: 0 0 0.15rem;
   color: var(--muted);
   font-size: 0.78rem;
