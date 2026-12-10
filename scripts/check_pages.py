@@ -95,7 +95,8 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     home_nav = re.search(r'<header class="bar docs-chrome">(.*?)</header>', text, flags=re.S)
     assert home_nav and text.count('class="bar') == 1, "viewer must use one shared header"
     viewer_header = home_nav.group(1)
-    assert 'href="./" aria-current="page">viewer</a>' in viewer_header
+    assert 'href="./" aria-current="page">Rerun</a>' in viewer_header
+    assert 'href="./reconnect-viewer.html">3D Replay</a>' in viewer_header
     assert 'href="./docs.css"' in text, "viewer must load the shared header styles"
     assert 'class="doc-jump-next" href="./docs/index.html">Home</a>' in viewer_header
     assert 'aria-label="Project links"' in viewer_header
@@ -142,11 +143,20 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert reconnect.is_file(), "missing interactive reconnect replay"
     assert 'src="./reconnect-viewer.js"' in reconnect.read_text(), "missing replay script"
     assert (dist / "reconnect-viewer.js").is_file(), "missing replay script asset"
+    assert (dist / "reconnect-controls.js").is_file(), "missing React controls bundle"
+    assert (dist / "reconnect-controls.css").is_file(), "missing React controls styles"
+    assert 'href="./reconnect-viewer.html" aria-current="page">3D Replay</a>' in reconnect.read_text()
     replay = json.loads((dist / "reconnect-replay.json").read_text())
     for mode in ("partition", "independent"):
         frames = replay[mode]["frames"]
         assert len(frames) == 361, f"{mode} replay needs one sample per slot"
         assert all(len(frame[2]) == 6 for frame in frames), f"{mode} replay lost vehicle data"
+
+    rustdoc = dist / "rustdoc"
+    if rustdoc.is_dir():
+        for crate in ("shoal_sim", "shoal_protocol", "shoal_vehicle", "shoal_environment"):
+            assert (rustdoc / crate / "index.html").is_file(), f"missing Rustdoc for {crate}"
+        assert (rustdoc / "index.html").is_file(), "missing Rust API index"
 
     docs = dist / "docs"
     architecture = docs / "architecture.html"
@@ -210,6 +220,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
         for href, label in re.findall(links, docs_rail[1])
     ], "viewer must link the same chapters in the same order as docs"
     assert 'aria-label="Project links"' in chrome_text, "docs chrome must offer project links"
+    assert 'href="../docs/" aria-current="page">Docs</a>' in chrome_text
     assert 'href="../requirements/"' in chrome_text, "docs strip must link hosted requirements"
     assert chrome_text.count('href="../requirements/"') == 1, (
         "Requirements must appear once in docs chrome"
@@ -233,7 +244,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     )
     assert leave, "docs chrome must include project links"
     leave_text = leave.group(1)
-    assert ">viewer<" in leave_text and ">code<" in leave_text
+    assert ">code<" in leave_text
     assert ">ops<" not in leave_text
     assert "requirements" not in leave_text.lower()
     assert ">docs<" not in leave_text
@@ -356,7 +367,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     )
     assert leave, "requirements chrome must offer leave escapes"
     leave_text = leave.group(1)
-    assert ">viewer<" in leave_text and ">code<" in leave_text
+    assert ">code<" in leave_text
     assert ">docs<" not in leave_text
     assert ">ops<" not in req_chrome_text
     assert ">requirements<" not in leave_text.lower()
