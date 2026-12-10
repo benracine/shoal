@@ -1,10 +1,10 @@
 # Subject index
 
-Find where a topic is explained or tested. For short definitions, see the [Glossary](glossary.md).
+Jump to the section that answers your question. For a quick definition, use the [Glossary](glossary.md).
 
-- **Acoustic modem and bandwidth:** [Link assumptions](overview.md#the-constraint), [references and assumptions](research.md).
+- **Acoustic modem and bandwidth:** [The 80-bit link and 32-byte limit](overview.md#the-constraint), [where the model numbers come from](research.md).
 - **Architecture diagrams:** [Components](architecture.md#component-diagram), [event loop](architecture.md#simulation-loop), [frame sequence](architecture.md#one-frame-from-sender-to-receiver).
-- **Charts:** [Results](../site/ops.html), [how the baseline comparison was scored](scenario.md#what-the-project-compares).
+- **Charts and results:** [Strategy comparison](../site/ops.html), [how the baseline runs were scored](scenario.md#what-the-project-compares).
 - **Checksums and corrupt frames:** [How frames travel](scenario.md#how-they-talk), [failure cases and checks](principles.md#two-frame-failure-modes).
 - **Current and drift:** [Reference ocean](scenario.md#a-reference-run), [model defaults](scenario.md#defaults).
 - **Depth and connectivity:** [Depth sensitivity in the reconnect experiment](reconnect.md#setup).
@@ -13,7 +13,7 @@ Find where a topic is explained or tested. For short definitions, see the [Gloss
 - **Glider steering:** [Tracker behavior](scenario.md#a-reference-run), [requirement R4.1 and its test](principles.md#follow-one-requirement).
 - **Hazards and requirements:** [One traceable example](principles.md#follow-one-requirement), [hosted requirements](../requirements/).
 - **Loss, scattered or sustained:** [Link model](scenario.md#how-they-talk), [matched-loss comparison](reconnect.md#setup).
-- **Mutation testing:** [Protocol mutations and results](principles.md#mutation-testing).
+- **Mutation testing:** [What a surviving mutation means](principles.md#mutation-testing).
 - **Observation age and peer status age:** [Reading age in the estimate](scenario.md#a-reference-run), [recorded and tested behavior](principles.md#what-the-checks-cover).
 - **Packing rules:** [Baseline strategies](scenario.md#what-the-project-compares), [reconnect strategies](reconnect.md#what-goes-in-a-frame).
 - **Partition:** [When contact is cut and restored](reconnect.md#setup), [what happened when it returned](reconnect.md#first-result).

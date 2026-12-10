@@ -1,10 +1,10 @@
 # Glossary
 
-The terms used in Shoal's docs and replays. To find a topic rather than a definition, use the [Subject index](subject-index.md).
+Look up a term from the docs or replay. The [Subject index](subject-index.md) points to longer explanations.
 
 ## Acoustic link
 
-An underwater radio's counterpart: it carries data using sound. Shoal models a shared link with a nominal rate of 80 bits per second. The schedule, range, and loss rules determine what arrives. See [How they talk](scenario.md#how-they-talk).
+A connection that sends data through water as sound. Shoal models one shared link at 80 bits per second. See [How they talk](scenario.md#how-they-talk).
 
 ## Bidirectional traceability
 
@@ -12,7 +12,7 @@ The ability to go from a requirement to its verification check and from the chec
 
 ## Broadcast
 
-One transmission that several receivers can hear. A frame can reach one glider and fail to reach another. See [One frame, from sender to receiver](architecture.md#one-frame-from-sender-to-receiver).
+One transmission to any glider that can hear it. The same frame may reach one glider and miss another. See [One frame, from sender to receiver](architecture.md#one-frame-from-sender-to-receiver).
 
 ## Checksum
 
@@ -20,11 +20,11 @@ A small value calculated from the frame bytes and checked again by the receiver.
 
 ## Corruption
 
-A change to the bytes of a frame in transit. In the reference scenario the model can flip a bit after the frame has survived range and loss. See [Scenario defaults](scenario.md#defaults).
+A frame arrives with changed bits. In the reference scenario the model can flip one bit on a frame that would otherwise make it through. See [Scenario defaults](scenario.md#defaults).
 
 ## Deterministic simulation
 
-A simulator that gives the same event log when run again with the same configuration and seed. This makes it possible to reproduce a surprising result or compare two rules on equal terms. See [Invariants](architecture.md#invariants).
+A simulator that gives the same event log when run again with the same configuration and seed. If a run surprises you, the same inputs let you replay it. See [Invariants](architecture.md#invariants).
 
 ## Discrete-event simulation
 
@@ -52,11 +52,11 @@ A condition that could lead to an unwanted outcome. In Shoal, leaving the operat
 
 ## Independent loss
 
-In the reconnect comparison, cross-group deliveries can be dropped separately rather than all being cut during the same interval. This produces scattered gaps with a similar expected number of drops. See [Reconnect setup](reconnect.md#setup).
+Loss decided separately for each eligible delivery. In the reconnect experiment it scatters the drops across the hour instead of cutting contact for one long stretch. See [Reconnect setup](reconnect.md#setup).
 
 ## Mutation testing
 
-Changing the code on purpose, one small change at a time, to see which tests fail. A change that survives gives you something to investigate; it can also leave the behavior unchanged. See [Mutation testing in Shoal](principles.md#mutation-testing).
+Make one small change to the code and rerun the tests. If they still pass, check whether a test missed the change or the change had no effect. See [Mutation testing in Shoal](principles.md#mutation-testing).
 
 ## Observation
 
@@ -80,7 +80,7 @@ A patch of elevated chemical concentration that drifts and spreads. Gliders samp
 
 ## Recovery time
 
-In the reconnect experiment, time after minute 40 until at least two of three west gliders have estimates within 1.5 km of the true plume center for three consecutive samples. An empty value means the run never reached the threshold. See [What to look for](reconnect.md#what-to-look-for).
+Seconds from minute 40 to the first of three consecutive samples in which at least two of the three west gliders estimate the center within 1.5 km. A blank score means the threshold was never met. See [What to look for](reconnect.md#what-to-look-for).
 
 ## Rerun
 
@@ -100,7 +100,7 @@ One turn on the shared acoustic link. In the reference scenario each slot lasts 
 
 ## Staleness
 
-How long it has been since a reading was taken or a status update was received. In Shoal these are different clocks: observation age comes from the reading, while peer status age measures time since the last received status. See [A reference run](scenario.md#a-reference-run) and [What the checks cover](principles.md#what-the-checks-cover).
+How old a piece of information is. Observation age uses the reading’s timestamp; peer status age uses the timestamp of the most recent known status for that peer. See [A reference run](scenario.md#a-reference-run) and [What the checks cover](principles.md#what-the-checks-cover).
 
 ## StrictDoc
 
