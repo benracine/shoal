@@ -26,7 +26,7 @@ just test     # run tests
 just view     # open output/shoal.rrd in the Rerun web viewer
 ```
 
-`just docs` is the fast loop for prose. `just site` still builds everything the hosted site needs, including StrictDoc under `/requirements/`.
+`just docs` is the fast loop for prose. `just site` still builds everything the hosted site needs, including StrictDoc under `/requirements/`. To create the recordings first, run `cargo run --release --locked -p shoal-sim --bin shoal-sim` and `cargo run --release --locked -p shoal-sim --bin reconnect -- --paired-only`.
 
 `scripts/ci.sh` is the single definition of CI stages. GitHub Actions runs the same script in named jobs: **Housekeeping** (fmt, clippy, deny, markdown) gates **Compile**, **Prove**, **Document**, and **Specify** (requirements trace and the Pages pin check). The Pages check also covers chapter navigation and the Results page.
 
