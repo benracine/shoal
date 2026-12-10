@@ -10,8 +10,14 @@ R4.1 covers a tracker's next dive after it detects the plume. The requirement li
 
 `just reqs` checks that implemented requirements have verification links. `just test` runs the Rust tests. A complete link in the traceability matrix does not mean the corresponding test has passed.
 
+## Verification and release
+
+- **Requirements and hazards.** The matrix connects mission goals to software requirements and records which requirements address a hazard. Each leaf names the component responsible for it and how it will be verified.
+- **Changes and tests.** When behavior changes, update the affected requirement and the check that verifies it together. The trace check catches missing links; the tests check behavior.
+- **Reproducible builds and releases.** The repository pins the Rust toolchain, dependencies, and replay viewer version. GitHub Actions checks changes and builds Pages from `main`.
+
 ## What the checks cover
 
 Property tests check the frame codec and merge behavior. The simulator also checks that repeated runs with the same inputs produce the same event log. The default Rerun layout lets you inspect a recorded run, including glider estimates, peer status age, and frame outcomes.
 
-The checks cover the simulator and protocol. They do not validate the ocean model or demonstrate performance at sea.
+The project does not trace every design element to its implementation or link requirements to defect reports. The source coverage view counts trace markers, not executed statements. The checks do not validate the ocean model or demonstrate performance at sea.
