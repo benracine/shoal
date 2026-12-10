@@ -8,7 +8,7 @@ Shoal is a Rust simulation of twelve underwater gliders tracking a drifting chem
 
 ## Result
 
-Value per byte had the lowest median error at all four loss settings. At 50% configured frame loss, the median was 1,154 m for value per byte, 1,192 m for freshest-first, and 2,141 m for round-robin. Those figures summarize 100 runs per rule at that setting.
+Value per byte had the lowest median error at every loss setting in the 100-seed comparison. Freshest-first was close; round-robin was well behind. The [Results page](https://benracine.github.io/shoal/ops.html) explains what the chart measures and what it leaves out.
 
 <p align="center">
   <img src="docs/images/strategy-sweep.svg" alt="Line chart of median picture error versus frame loss for value per byte, freshest-first, and round-robin" width="720" />
