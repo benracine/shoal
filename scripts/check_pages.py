@@ -61,6 +61,16 @@ def test_site_source_pins_matching_viewer() -> None:
     assert "chapter-prev" in keys_js and "chapter-next" in keys_js, (
         "docs-keys.js must follow chapter page-turn hrefs, not a second order"
     )
+    assert "#viewer" in keys_js and "CANVAS" in keys_js, (
+        "docs-keys.js must not steal arrows from the Rerun host or canvas"
+    )
+
+    assert 'class="chapter-next"' in html and 'href="./docs/"' in html, (
+        "viewer must expose a Hub chapter-next for Right arrow"
+    )
+    assert 'src="./docs-keys.js"' in html, (
+        "viewer must load chapter arrow-key navigation"
+    )
 
 
 def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
@@ -208,11 +218,17 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
         "hub must mark chapter position"
     )
     assert 'class="chapter-nav"' in hub_text, "hub must offer chapter page-turns"
+    assert 'class="chapter-prev"' in hub_text and ">Viewer</span>" in hub_text, (
+        "hub previous page-turn must return to the viewer"
+    )
     assert 'class="chapter-next"' in hub_text and "Principles" in hub_text, (
         "hub next chapter must be Principles"
     )
     assert 'class="doc-jump"' in hub_text and 'aria-label="Nearby chapters"' in hub_text, (
         "docs chrome must include the narrow nearby-chapter jump"
+    )
+    assert 'class="doc-jump-prev"' in hub_text and ">Viewer<" in hub_text, (
+        "hub nearby jump must offer Viewer as prev"
     )
     assert 'class="doc-jump-here"' in hub_text and ">Hub<" in hub_text, (
         "hub nearby jump must mark Hub as here"
@@ -285,8 +301,8 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     custom = list(reqs.rglob("custom.css"))
     assert custom, "StrictDoc dark theme custom.css missing from export"
     custom_text = custom[0].read_text()
-    assert "#08090c" in custom_text, "dark theme colors not present"
-    assert "--accent: #67e8f9" in custom_text or "--accent:#67e8f9" in custom_text, (
+    assert "#0b1014" in custom_text, "dark theme colors not present"
+    assert "--accent: #6abcc9" in custom_text or "--accent:#6abcc9" in custom_text, (
         "requirements theme must share the site accent"
     )
     req_index = reqs / "index.html"

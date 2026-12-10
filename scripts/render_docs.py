@@ -315,8 +315,11 @@ def nav_href_from_site(site: str, href: str) -> str:
     return f"{site}docs/{href}"
 
 
-def chapter_jump(*, page_id: str, href_for) -> str:
-    """Compact prev / here / next for narrow strips (same order as DOC_NAV)."""
+def chapter_jump(*, page_id: str, href_for, root: str) -> str:
+    """Compact prev / here / next for narrow strips (same order as DOC_NAV).
+
+    Hub's prev is the viewer (site root), outside DOC_NAV; last chapter has no next.
+    """
     i = chapter_index(page_id)
     if i is None:
         return ""
@@ -329,6 +332,9 @@ def chapter_jump(*, page_id: str, href_for) -> str:
             f'<a class="doc-jump-prev" href="{href_for(p_href)}">'
             f"{html.escape(p_label)}</a>"
         )
+    else:
+        # First chapter: return to the viewer without putting it in DOC_NAV.
+        prev_html = f'<a class="doc-jump-prev" href="{root}">Viewer</a>'
     if i + 1 < len(DOC_NAV):
         _n_key, n_label, n_href = DOC_NAV[i + 1]
         next_html = (
@@ -347,14 +353,14 @@ def docs_chrome(*, page_id: str, root: str, href_for) -> str:
 
     `root` is the href to the site root (viewer). `href_for` resolves DOC_NAV
     entries for the calling page. Narrow viewports also get a compact
-    prev/here/next jump from the same DOC_NAV order.
+    prev/here/next jump from the same DOC_NAV order (Hub prev → viewer).
     """
     items = []
     for key, label, href in DOC_NAV:
         full = href_for(href)
         cur = ' aria-current="page"' if key == page_id else ""
         items.append(f'<a href="{full}"{cur}>{html.escape(label)}</a>')
-    jump = chapter_jump(page_id=page_id, href_for=href_for)
+    jump = chapter_jump(page_id=page_id, href_for=href_for, root=root)
     return f"""<header class="bar docs-chrome">
   <div class="brand">
     <a class="name" href="{root}">shoal</a>
@@ -407,8 +413,12 @@ def chapter_meta(*, page_id: str) -> str:
     )
 
 
-def chapter_pager(*, page_id: str, href_for) -> str:
-    """Prev/next page-turn at the end of a chapter (same order as DOC_NAV)."""
+def chapter_pager(*, page_id: str, href_for, root: str) -> str:
+    """Prev/next page-turn at the end of a chapter (same order as DOC_NAV).
+
+    Hub's Previous is the viewer (site root). The last chapter has no Next
+    (does not jump to code). Viewer is not a DOC_NAV entry.
+    """
     i = chapter_index(page_id)
     if i is None:
         return ""
@@ -420,6 +430,12 @@ def chapter_pager(*, page_id: str, href_for) -> str:
             f'<a class="chapter-prev" href="{href_for(p_href)}">'
             f'<span class="chapter-dir">Previous</span>'
             f'<span class="chapter-title">{html.escape(p_label)}</span></a>'
+        )
+    else:
+        prev_html = (
+            f'<a class="chapter-prev" href="{root}">'
+            f'<span class="chapter-dir">Previous</span>'
+            f'<span class="chapter-title">Viewer</span></a>'
         )
     if i + 1 < len(DOC_NAV):
         _n_key, n_label, n_href = DOC_NAV[i + 1]
@@ -438,6 +454,7 @@ def chapter_pager_from_docs(*, depth: int, page_id: str) -> str:
     return chapter_pager(
         page_id=page_id,
         href_for=lambda href: nav_href(depth=depth, href=href),
+        root="../" * depth,
     )
 
 
@@ -445,6 +462,7 @@ def chapter_pager_from_site(*, site: str, page_id: str) -> str:
     return chapter_pager(
         page_id=page_id,
         href_for=lambda href: nav_href_from_site(site, href),
+        root=site,
     )
 
 
@@ -476,8 +494,8 @@ def page(
   <script type="module">
     import mermaid from '{MERMAID_CDN}';
     mermaid.initialize({{ startOnLoad: true, theme: 'dark', themeVariables: {{
-      darkMode: true, background: '#0e1018', primaryColor: '#12151f',
-      primaryTextColor: '#e8edf4', lineColor: '#8b96a8', tertiaryColor: '#1a2333'
+      darkMode: true, background: '#12181f', primaryColor: '#161e26',
+      primaryTextColor: '#e4e9ef', lineColor: '#8f9aa8', tertiaryColor: '#1c2732'
     }} }});
   </script>
 """
