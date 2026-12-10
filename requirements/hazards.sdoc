@@ -8,7 +8,7 @@ IMPORT_FROM_FILE: requirements.sgra
 UID: H-STALE
 TITLE: Stale status overwrites fresher state
 STATEMENT: A delayed status message arrives with a timestamp at or before the timestamp the receiver already holds, and the receiver replaces its fresher status with the older one.
-RATIONALE: The fleet then steers on a position that is hours old. Maps to NPR 7150.2D software-related system hazard tracing (SWE-052).
+RATIONALE: The fleet then steers on a position that is hours old.
 
 [HAZARD]
 UID: H-CORRUPT
