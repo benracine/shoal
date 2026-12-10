@@ -39,3 +39,9 @@ SHOAL_LAB_ADDR=127.0.0.1:8787 /path/to/cargo-target/release/shoal-lab
 ```
 
 The binary carries the browser assets with it. Keep it on loopback or behind an authenticated reverse proxy you operate; this first version has no login, public deployment, durable jobs, or per-user quotas.
+
+## Try the walkthrough batch
+
+Start the lab, then open [the walkthrough starter](http://127.0.0.1:8787/?preset=interview). It fills in eight one-hour runs: seeds 1 and 2, loss rates of 0% and 30%, and Freshest first versus Value per byte. Nothing runs until you click **Run batch**. Compare median plume error by loss rate, then change one input and run again. **Reset starter** restores the inputs without starting or discarding a run. A URL containing a run ID still opens that run on reload, even if it also contains the starter preset.
+
+With the lab running and Playwright with Chromium installed locally, run `node scripts/check_walkthrough_browser.cjs` to check the walkthrough in desktop and phone layouts.

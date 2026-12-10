@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # overview (prose); root README.md keeps the GitHub media chain.
 # docs/README.md becomes the hosted hub (index.html) in reading-path order.
 DOCS = [
+    ("docs/walkthrough.md", "walkthrough.html", "Shoal in five minutes"),
     ("docs/principles.md", "principles.html", "Principles"),
     ("docs/overview.md", "overview.html", "Overview"),
     ("docs/scenario.md", "scenario.html", "Scenario"),
@@ -66,6 +67,11 @@ def publish_href(href: str, src: str) -> str:
 
     if not path:
         return href
+    query = ""
+    if "?" in path:
+        path, args = path.split("?", 1)
+        query = f"?{args}"
+    anchor = f"{query}{anchor}"
 
     # Image paths from the README live under docs/images/ in the repo.
     if path.startswith("docs/images/"):
@@ -343,6 +349,7 @@ def docs_chrome(*, page_id: str, root: str, href_for) -> str:
     if section == "docs":
         chapters = [
             *DOC_NAV,
+            ("walkthrough", "Shoal in five minutes", "walkthrough.html"),
             ("passive-plume", "Plume source change", "passive-plume.html"),
             ("reconnect", "Reconnect experiment", "reconnect.html"),
             ("navigation-drift", "Navigation drift", "navigation-drift.html"),
@@ -604,6 +611,7 @@ def main() -> None:
             shutil.copy2(src_asset, site_root / name)
 
     page_ids = {
+        "walkthrough.html": "walkthrough",
         "principles.html": "principles",
         "overview.html": "overview",
         "scenario.html": "scenario",
@@ -620,6 +628,14 @@ def main() -> None:
     for src_name, dest_name, title in DOCS:
         src = ROOT / src_name
         body = render_markdown(src.read_text(), src_name)
+        if dest_name == "walkthrough.html" and (site_root / "navigation-drift.svg").is_file():
+            evidence = ('<figure><img src="../navigation-drift.svg" alt="Final estimated plume locations'
+                        ' and the true center, on identical axes. The launch-only estimates cluster'
+                        ' far south of the true center."></figure>'
+                        '<p><a href="../navigation-drift.rrd" download>Download the Rerun recording</a>'
+                        ' · <a href="../navigation-drift-samples.csv" download>Download the samples</a></p>')
+            body = body.replace('<h2 id="2-does-it-matter-when-frames-are-lost">', evidence +
+                                '<h2 id="2-does-it-matter-when-frames-are-lost">', 1)
         if dest_name == "passive-plume.html" and (site_root / "passive-plume.rrd").is_file():
             media = ('<p><a href="../passive-plume.rrd" download>Download the Rerun recording</a>'
                      ' · <a href="../passive-plume-probes.csv" download>Download the probe CSV</a></p>')

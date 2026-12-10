@@ -216,6 +216,11 @@ function seek(t) {
   setTime(t);
 }
 
+function openingSlot() {
+  const seconds = new URLSearchParams(window.location.search).get("t");
+  return seconds !== null && /^\d{1,4}$/.test(seconds) ? clamp(Number(seconds), 0, 3600) : 0;
+}
+
 function bind() {
   $("play").onclick=togglePlaying;
   $("camera").onclick=()=>changeCamera("guided");
@@ -236,7 +241,7 @@ function bind() {
     for(const type of ["pointerup","pointercancel"]) canvas.addEventListener(type,()=>{drag=null;});
     new ResizeObserver(()=>setTime(state.t)).observe(canvas);
   }
-  setTime(0);
+  setTime(openingSlot());
 }
 
 function loop(ms) {

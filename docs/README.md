@@ -2,6 +2,8 @@
 
 Shoal tests how twelve simulated underwater gliders share measurements of a drifting plume. Each glider gets a 32-byte message about once every two minutes. What should it send?
 
+Start with [Shoal in five minutes](walkthrough.md) for two recorded results and a quick run of your own.
+
 ## The experiment
 
 1. [Overview](overview.md): the problem, the main finding, and a replay of one run.

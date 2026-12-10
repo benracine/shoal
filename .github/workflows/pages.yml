@@ -11,6 +11,7 @@ on:
       - "scripts/build_site.sh"
       - "scripts/build_bevy.sh"
       - "scripts/check_pages.py"
+      - "scripts/chart_navigation_drift.py"
       - "scripts/render_docs.py"
       - "scripts/inject_reqs_chrome.py"
       - "requirements/**"
@@ -66,6 +67,8 @@ jobs:
         run: cargo build --release --locked -p shoal-sim
       - name: Record the curated scenario
         run: cargo run --release --locked -p shoal-sim --bin shoal-sim
+      - name: Record the navigation-drift walkthrough
+        run: cargo run --release --locked -p shoal-sim --bin navigation_drift
       - name: Record the passive-plume comparison
         run: cargo run --release --locked -p shoal-sim --bin passive_plume
       - name: Build public Rust API docs
@@ -84,6 +87,7 @@ jobs:
       - name: Build the static site
         env:
           SHOAL_RUSTDOC_DIR: ${{ github.workspace }}/target/doc
+          SHOAL_NAVIGATION_DRIFT_DIR: ${{ github.workspace }}/output/navigation-drift
           SHOAL_PASSIVE_PLUME_DIR: ${{ github.workspace }}/output/passive-plume
           SHOAL_BEVY_WEB_DIR: ${{ github.workspace }}/output/bevy
         run: scripts/build_site.sh output/shoal.rrd
