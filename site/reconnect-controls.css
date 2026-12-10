@@ -14,7 +14,8 @@
 .react-replay-controls button[aria-pressed="true"],
 .replay-mobile-tabs button[data-active] { color: #0b2631; background: #a3eade; border-color: #a3eade; }
 
-.replay-range { display: flex; align-items: center; width: 100%; min-height: 2.4rem; touch-action: none; }
+/* Base UI positions the thumb absolutely within its control. */
+.replay-range { position: relative; display: flex; align-items: center; width: 100%; min-height: 2.4rem; touch-action: none; }
 .replay-range-track { height: .34rem; width: 100%; border-radius: .22rem; background: #385868; }
 .replay-range-fill { height: 100%; border-radius: inherit; background: #9ae6d7; }
 .replay-range-thumb { width: 1.15rem; height: 1.15rem; border-radius: 50%; background: #b9f3eb; border: 2px solid #0b2631; }
