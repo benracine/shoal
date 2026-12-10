@@ -96,3 +96,35 @@ RELATIONS:
 - TYPE: Parent
   VALUE: D-SITE
   ROLE: Design
+
+[REQUIREMENT]
+UID: R2.6
+LEVEL: L2
+STATUS: Implemented
+TITLE: Compare tags on matched runs
+STATEMENT: The navigation drift experiment shall match the true plume center, true glider positions, sensed concentrations, and scheduled sender at each 20-second sample across the three position-fix conditions.
+RATIONALE: The comparison must separate incorrect tags from changes in what the gliders physically sample or receive.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R2
+- TYPE: Parent
+  VALUE: D-SIM
+  ROLE: Design
+
+[REQUIREMENT]
+UID: R2.7
+LEVEL: L2
+STATUS: Implemented
+TITLE: Preserve sample location as known at sampling
+STATEMENT: The navigation drift experiment shall retain the position known to the navigator at sample time as the location of each observation.
+RATIONALE: A corrected position does not recover the true location of a reading already shared.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R2
+- TYPE: Parent
+  VALUE: D-SIM
+  ROLE: Design
