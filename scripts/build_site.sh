@@ -26,6 +26,7 @@ mkdir -p site/dist/vendor/web-viewer
 cp site/index.html site/main.js site/style.css site/docs.css site/docs-keys.js \
     site/ops.html site/ops.css site/ops.js site/strategy-sweep.svg \
     site/reconnect-viewer.html site/reconnect-viewer.js site/reconnect-replay.json site/dist/
+(cd site && npm run build:reconnect)
 cp "$RRD" site/dist/shoal.rrd
 cp docs/images/shoal-rerun.gif site/dist/shoal-rerun.gif
 printf '%s\n' "$RERUN_VERSION" > site/dist/rerun-version.txt
@@ -34,7 +35,7 @@ printf '%s\n' "$RERUN_VERSION" > site/dist/rerun-version.txt
 cp "$VIEWER_SRC/index.js" "$VIEWER_SRC/re_viewer.js" "$VIEWER_SRC/re_viewer_bg.wasm" \
     site/dist/vendor/web-viewer/
 
-python3 scripts/render_docs.py site/dist/docs site/dist/index.html
+python3 scripts/render_docs.py site/dist/docs site/dist/index.html site/dist/reconnect-viewer.html
 # Results board body is hand-authored; chrome / meta / pager come from DOC_NAV.
 python3 scripts/inject_ops_chrome.py site/dist/ops.html
 
@@ -50,6 +51,13 @@ else
     cp -R "$reqs_out/." site/dist/requirements/
 fi
 python3 scripts/inject_reqs_chrome.py site/dist/requirements
+
+if [ -n "${SHOAL_RUSTDOC_DIR:-}" ]; then
+    test -f "$SHOAL_RUSTDOC_DIR/shoal_sim/index.html"
+    mkdir -p site/dist/rustdoc
+    cp -R "$SHOAL_RUSTDOC_DIR"/. site/dist/rustdoc/
+    cp site/rustdoc-index.html site/dist/rustdoc/index.html
+fi
 
 python3 scripts/check_pages.py site/dist
 echo "site ready under site/dist (Rerun $RERUN_VERSION)"
