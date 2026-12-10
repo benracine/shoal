@@ -9,11 +9,11 @@ Success: after Home → Overview → Scenario, a tired smart non-specialist can 
 ## Commands
 
 ```sh
+just ci markdown pages reqs
 just docs          # render site/dist/docs from markdown
-just softwrap      # one source line per paragraph
 just lint          # includes markdownlint + soft-wrap check
 just reqs          # requirements + trace
-just ci markdown pages reqs
+just softwrap      # one source line per paragraph
 ```
 
 ## Project structure
@@ -38,26 +38,20 @@ spec/SPEC-docs.md         → this document
 ## Information architecture
 
 - **One overview source for Pages.** Hosted `overview.html` renders `docs/overview.md`. Root `README.md` keeps the GIF/SVG media chain for GitHub; it is not re-published as the overview.
-- **Home lede is singular.** `docs/README.md` owns the Home intro paragraph. The renderer promotes that first paragraph to `.lede` and must not inject a second, competing sentence. A short **Why this order** paragraph follows in the Home body before the numbered list.
+- **Home lede is singular.** `docs/README.md` owns the Home intro paragraph. The renderer promotes that first paragraph to `.lede` and must not inject a second, competing sentence. The Home body separates the numbered experiment chapters from reference material.
 - **One site header.** The viewer, docs, Results, and hosted Requirements use the same generated sticky strip, with the brand, the reading path, and the `viewer` and `code` links. Mark the current page. Results and Requirements remain chapters, not separate top-level tabs. The header works without JavaScript.
 - **One chrome map across the site.** A single sticky `.docs-chrome` strip: brand, the reading-path nav, then muted leave escapes (`viewer` · `code`). No stacked product bar above a second doc strip. Chapter footers may offer Previous/Next in the same DOC_NAV order (page-turn, not a second map of destinations). Home's Previous is the viewer (site root); the viewer is not a DOC_NAV entry and the last chapter has no Next to code. Left and Right arrow keys follow those same `.chapter-prev` / `.chapter-next` hrefs (ignored while typing in a field, when a modifier key is held, or when focus is inside the Rerun host `#viewer` / a canvas / an iframe). The viewer page loads the same key script with a hidden `.chapter-next` to Home so Right from chrome enters the book; Left on the viewer is a no-op (start). On narrow viewports the strip also shows a compact prev/here/next jump from those same neighbors (Viewer next → Home, Home prev → Viewer) so readers are not limited to scrolling the eleven-link rail.
-- **Doc-nav matches the reading path.** Strip order: Home → Overview → Results → Scenario → Architecture → Principles → Requirements → Research → Decisions → Roadmap → Contributing. Results is the packing-strategy board at `ops.html` (plain English label; URL kept for stability). Requirements points at the hosted StrictDoc root (`../requirements/`). Decisions sits with the other doc pages, not orphaned after Contributing.
+- **Doc-nav matches the reading path.** Strip order: Home → Overview → Scenario → Results → Architecture → Principles → Requirements → Research → Decisions → Roadmap → Contributing. Results is the packing-strategy board at `ops.html` (plain English label; URL kept for stability). Requirements points at the hosted StrictDoc root (`../requirements/`). Decisions sits with the other doc pages, not orphaned after Contributing.
+- **Touch navigation.** A left swipe on chapter text follows Next; a right swipe follows Previous. Use the same links as keyboard navigation. Ignore vertical or diagonal gestures, screen-edge gestures, multiple touches, selected text, links, controls, and horizontally scrolling content. The replay itself does not turn pages on swipe.
 - **Active states.** Doc-nav marks the current page id (including `adr`, `results`, `principles`, `requirements`, and Home). Leave escapes never take `aria-current`.
 - **Results and Requirements share generated book chrome.** Hosted StrictDoc pages and the Results board get the same sticky `.docs-chrome` strip (current chapter marked), `Chapter N of M`, nearby-chapter jump, and Previous/Next page-turns from `DOC_NAV` via inject scripts. Do not hand-maintain a divergent Results bar. The StrictDoc tree stays below; do not resurrect a thin three-link site bar or a top-level `requirements` peer.
 - **No second CTA row** on Home. Home numbered list is the first-time lesson order; the sticky strip is the only jump nav. Chapter endings use Previous/Next only; do not add a second "back to home" or "continue to X" door under the pager.
-- **Rejected orders (do not thrash).** Evidence-first without a Principles page hides the lifecycle frame readers asked for. Scenario-before-Overview asks for ocean physics before the packing question. Principles-before-Overview taxes the first-timer with process before the packing question. Principles after Requirements (or later) buries the loop past the assurance tree.
 
 ## Narrative arc
 
-Home → Overview → Results → Scenario → Architecture → Principles is the first-time lesson. Later pages are reference after that lesson.
+The main text follows the order of an experimental report: Overview introduces the problem and summarizes the finding; Scenario explains the model, the three packing rules, and the comparison; Results shows the measurements and explains their limits. Readers can open the reference replay from Overview without reading ahead.
 
-1. **Overview:** the constraint (80 bps, no central controller underwater), scope (what packing problem the simulation isolates), the reference run, the 100-seed packing result, how to run.
-2. **Results:** the interactive packing-strategy board (picture error vs frame loss). Same destination as legacy `ops.html`; never a top-level peer of docs.
-3. **Scenario:** what happens in the reference run; what the plume, eddy, motion, and channel force; the three packing strategies. Physics claims must match `shoal-environment`, `shoal-vehicle`, and the sim channel, with field numbers owned in research notes.
-4. **Architecture:** crates, invariants, and the frame path from sender to peer picture, for someone about to change code.
-5. **Principles:** the development loop (spec → code → tests/trace → Rerun → roadmap), plus the rules already practiced in AGENTS/CONTRIBUTING/architecture; frames Requirements and the appendix.
-
-Home names that order in plain English and states why. Tone stays plain product and engineering voice: not slang, not academic fog, not a hiring pitch, LinkedIn note, or cold-email visit. Gloss a technical term on first use.
+Architecture, Principles, Requirements, Research, Decisions, Roadmap, and Contributing are reference material. Home groups them separately from the experiment. Existing chapter URLs and shared navigation remain in place. The simulation, scoring, requirements, and ADRs do not change.
 
 ## Page rhythm
 
