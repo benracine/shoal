@@ -53,6 +53,12 @@ The main text follows the order of an experimental report: Overview introduces t
 
 Architecture, Principles, Requirements, Research, Decisions, Roadmap, and Contributing are reference material. Home groups them separately from the experiment. Existing chapter URLs and shared navigation remain in place. The simulation, scoring, requirements, and ADRs do not change.
 
+## Site views and API reference
+
+The shared header links directly to Rerun, 3D Replay, and Docs. The browser URL determines the active view. The documentation chapter links remain separate from the three main views. The replay uses React and Base UI for the timeline control and the recording tabs, while keeping the existing renderer and a native-control fallback.
+
+The Pages workflow builds public workspace Rustdoc into `/rustdoc/`. The Docs index links to it. Preserve the generated static files, source links, and search index.
+
 ## Results presentation
 
 Lead with the finding, then show the published 100-seed figure, its metric, and the limits of the experiment. Do not display the old 10-seed table alongside that figure. The chart and explanation must be available without JavaScript. The Pages CI check exercises chapter navigation and rejects loading the old Results table.
