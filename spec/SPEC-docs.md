@@ -53,6 +53,10 @@ The main text follows the order of an experimental report: Overview introduces t
 
 Architecture, Principles, Requirements, Research, Decisions, Roadmap, and Contributing are reference material. Home groups them separately from the experiment. Existing chapter URLs and shared navigation remain in place. The simulation, scoring, requirements, and ADRs do not change.
 
+## Results presentation
+
+Lead with the finding, then show the published 100-seed figure, its metric, and the limits of the experiment. Do not display the old 10-seed table alongside that figure. The chart and explanation must be available without JavaScript.
+
 ## Architecture diagrams
 
 Start with the UML component view (which crates depend on which), then the UML activity view (how the event loop dispatches work), then the UML sequence view (who does what for one delivered frame). Use PlantUML for component and activity notation and check in the source and the rendered SVGs. Use Mermaid for the sequence, which GitHub and Pages already render. Keep ground truth and recording out of the glider data path.
