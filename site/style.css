@@ -135,6 +135,33 @@ main {
   font-size: 0.92em;
 }
 
+.replay-guide {
+  padding: 0.7rem 0.85rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.replay-guide h1 {
+  font-size: 1.2rem;
+  margin: 0 0 0.25rem;
+}
+
+.replay-guide p {
+  margin: 0 0 0.65rem;
+  max-width: 65ch;
+}
+
+.replay-guide a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+#interactive-replay > summary {
+  color: var(--accent);
+  cursor: pointer;
+  padding: 0.55rem 0.25rem;
+}
+
 #viewer {
   position: relative;
   flex: 1 1 auto;
