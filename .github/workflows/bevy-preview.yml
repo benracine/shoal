@@ -1,0 +1,31 @@
+name: Bevy preview
+
+on:
+  pull_request:
+    paths:
+      - "site/bevy/**"
+      - "site/reconnect-replay.json"
+      - "scripts/build_bevy.sh"
+      - ".github/workflows/bevy-preview.yml"
+      - "rust-toolchain.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    name: Build and test Bevy WASM
+    runs-on: ubuntu-latest
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target/bevy
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install pinned Rust
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: site/bevy -> ../../target/bevy
+          shared-key: bevy
+      - name: Verify recording and build renderer
+        run: bash scripts/build_bevy.sh output/bevy

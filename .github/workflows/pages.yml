@@ -9,6 +9,7 @@ on:
       - "crates/**"
       - "site/**"
       - "scripts/build_site.sh"
+      - "scripts/build_bevy.sh"
       - "scripts/check_pages.py"
       - "scripts/render_docs.py"
       - "scripts/inject_reqs_chrome.py"
@@ -69,9 +70,19 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
         run: cargo doc --workspace --lib --no-deps --locked
+      - name: Cache the Bevy preview build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: site/bevy -> ../../target/bevy
+          shared-key: bevy
+      - name: Build the optional Bevy replay renderer
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target/bevy
+        run: bash scripts/build_bevy.sh output/bevy
       - name: Build the static site
         env:
           SHOAL_RUSTDOC_DIR: ${{ github.workspace }}/target/doc
+          SHOAL_BEVY_WEB_DIR: ${{ github.workspace }}/output/bevy
         run: scripts/build_site.sh output/shoal.rrd
       - uses: actions/upload-pages-artifact@v3
         with:
