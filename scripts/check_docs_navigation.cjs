@@ -10,8 +10,9 @@ const source = fs.readFileSync(path.join(__dirname, "../site/docs-keys.js"), "ut
 function scenario({ hasChapter = true, hasNext = true } = {}) {
   const routes = [];
   const events = new Map();
-  const body = {};
-  const chapter = { contains: (el) => el.inside !== false };
+  const body = { closest: () => null };
+  const wrapper = { closest: () => null, parentElement: body };
+  const chapter = { parentElement: wrapper, contains: (el) => el.parentElement === chapter };
   const link = (href) => ({ href, getAttribute: () => href });
   const document = {
     body,
@@ -40,6 +41,9 @@ function scenario({ hasChapter = true, hasNext = true } = {}) {
       const target = { closest: () => null, parentElement: chapter, ...props };
       fire("touchstart", { target, touches: [touch(x, y)] });
     },
+    startMargin(x, y, wrapped = false) {
+      fire("touchstart", { target: wrapped ? wrapper : body, touches: [touch(x, y)] });
+    },
     end(x, y) {
       fire("touchend", { touches: [], changedTouches: [touch(x, y)] });
     },
@@ -52,10 +56,13 @@ function scenario({ hasChapter = true, hasNext = true } = {}) {
 const cases = [
   ["swipe left", {}, (s) => { s.start(250, 120); s.end(150, 120); }, ["/next"]],
   ["swipe right", {}, (s) => { s.start(100, 120); s.end(220, 120); }, ["/previous"]],
+  ["blank margin", {}, (s) => { s.startMargin(40, 120); s.end(240, 120); }, ["/previous"]],
+  ["blank chapter wrapper", {}, (s) => { s.startMargin(40, 120, true); s.end(240, 120); }, ["/previous"]],
+  ["edge on blank margin", {}, (s) => { s.startMargin(10, 120); s.end(230, 120); }, []],
   ["vertical", {}, (s) => { s.start(190, 120); s.end(195, 260); }, []],
   ["diagonal", {}, (s) => { s.start(190, 120); s.end(290, 210); }, []],
   ["screen edge", {}, (s) => { s.start(10, 120); s.end(210, 120); }, []],
-  ["header", {}, (s) => { s.start(100, 120, { inside: false }); s.end(230, 120); }, []],
+  ["header", {}, (s) => { s.start(100, 120, { parentElement: null }); s.end(230, 120); }, []],
   ["link or table", {}, (s) => { s.start(100, 120, { closest: () => ({}) }); s.end(230, 120); }, []],
   ["horizontal scrolling", {}, (s) => {
     s.start(100, 120, { scrollWidth: 500, clientWidth: 200, overflowX: "auto" });
