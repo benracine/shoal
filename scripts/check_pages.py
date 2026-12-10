@@ -52,6 +52,7 @@ def test_site_source_pins_matching_viewer() -> None:
     assert 'href="./shoal.rrd"' in html, "index.html does not link the reference recording"
     assert 'href="./?replay=reference"' in html, "index.html does not open the reference recording"
     assert 'data-rrd="./reconnect-paired.rrd"' in html, "paired recording must be the default"
+    check_replay_fallback(html)
     for seconds in (0, 1200, 2400):
         assert f'data-seconds="{seconds}"' in html, f"missing replay jump at {seconds}s"
 
@@ -81,7 +82,8 @@ def test_site_source_pins_matching_viewer() -> None:
 def check_replay_fallback(html: str) -> None:
     """The review path works before the interactive viewer opens."""
     intro, replay = html.split('<details id="interactive-replay" open>', 1)
-    for link in ("ops.html", "shoal-rerun.gif", "requirements/", "shoal.rrd", "reconnect-paired.rrd"):
+    assert 'href="./requirements/"' not in intro, "Requirements belongs in Docs"
+    for link in ("ops.html", "shoal-rerun.gif", "shoal.rrd", "reconnect-paired.rrd"):
         assert f'href="./{link}"' in intro, f"missing static replay fallback: {link}"
     assert "Paired reconnect replay</summary>" in replay
     assert "<noscript>" in replay
