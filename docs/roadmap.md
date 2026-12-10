@@ -4,7 +4,7 @@ What is next after the shipped baseline, and what stays deferred. Tracked on Git
 
 ## Shipped (baseline)
 
-The reference sim, channel, shared picture, three packing strategies (including informed-minority boost on value-per-byte), plume handoff, hosted Rerun playback, and the 100-seed README chart are in. Do not keep a finished checklist here; close the issue under `done` and fold lasting description into architecture, scenario, or requirements instead.
+The reference sim, channel, shared picture, three packing strategies (including informed-minority boost on value-per-byte), plume handoff, hosted Rerun playback, and the 100-seed README chart are in.
 
 ## Next
 
