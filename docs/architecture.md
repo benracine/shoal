@@ -76,4 +76,4 @@ See the [roadmap](roadmap.md) for planned work.
 
 - **Mission ops UI:** the Pages [Results](../site/ops.html) board shows the experiment. A proposed React console would read the event log or Parquet output.
 - **Current-aware routing:** [`route`](../crates/shoal-environment/src/route.rs) plans minimum-time paths on the eddy (`just route` / `route_demo`); the path planner is not used to steer vehicles in the reference run.
-- Also deferred: a satellite gateway with a QUIC shore link, delta CRDTs with version vectors, Merkle-tree sync, Kani proofs, [cargo-mutants](https://mutants.rs/) on protocol crates, and real ocean data.
+- Also deferred: a satellite gateway with a QUIC shore link, delta CRDTs with version vectors, Merkle-tree sync, Kani proofs, expanding mutation testing beyond the protocol receive path, and real ocean data.

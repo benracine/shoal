@@ -21,3 +21,15 @@ UID: H-OUT-OF-AREA
 TITLE: Vehicle leaves the operating area
 STATEMENT: A vehicle's position leaves the operating area, so it drops out of the acoustic graph and out of the analysis without a recorded fault.
 RATIONALE: Silent loss of a vehicle skews picture-error and coverage metrics and breaks the shared channel schedule.
+
+[HAZARD]
+UID: H-WRONG-FLEET
+TITLE: Frame introduces measurements from outside the fleet
+STATEMENT: A receiver accepts a frame with a sender or observation origin outside its configured fleet, or accepts its own identity as the sender of a received frame.
+RATIONALE: A mismatched fleet configuration or incorrectly attributed frame can introduce data the receiver has no reason to trust. The checksum does not establish fleet membership.
+
+[HAZARD]
+UID: H-UNRESOLVED-ARRIVAL
+TITLE: Run ends before the final frame is checked
+STATEMENT: A frame sent before or at the run limit reaches its receiver after the last simulation tick, but the run record treats it as delivered without resolving that arrival.
+RATIONALE: An unresolved reception can appear successful in replay and bias delivery counts, including when its checksum would have caused rejection.

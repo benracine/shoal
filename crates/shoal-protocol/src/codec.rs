@@ -39,6 +39,8 @@ pub enum FrameError {
     Length,
     /// The checksum does not match: the frame was corrupted in transit.
     Checksum,
+    /// Sender or observation origin is not valid for the receiving fleet.
+    FleetIdentity,
 }
 
 impl Frame {

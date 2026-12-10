@@ -74,7 +74,7 @@ pub enum Outcome {
     Delivered,
     /// In range but never arrived.
     Lost,
-    /// Arrived, failed its checksum, and was discarded.
+    /// Arrived, failed validation, and was discarded.
     Corrupt,
     /// The receiver was beyond acoustic range.
     OutOfRange,
@@ -630,6 +630,44 @@ mod tests {
                 .all(|t| t.outcome == Outcome::Corrupt),
             "a flipped bit is discarded, including a frame still in the water at the end"
         );
+    }
+
+    /// @relation(R2.4, scope=function)
+    #[test]
+    fn final_reception_is_resolved_without_starting_another_tick_or_slot() {
+        use crate::channel::Channel;
+
+        for (corrupt, expected) in [(0.0, Outcome::Delivered), (1.0, Outcome::Corrupt)] {
+            let r = run(&Config {
+                duration_s: 20,
+                vehicles: 2,
+                trackers: 1,
+                channel: Channel {
+                    loss: 0.0,
+                    corrupt,
+                    range_m: 100_000.0,
+                },
+                ..Config::new(1, Strategy::RoundRobin, 0.0)
+            });
+            assert_eq!(
+                r.ticks.last().map(|tick| tick.time_ms),
+                Some(20_000),
+                "stop physics at the run limit"
+            );
+            assert!(
+                r.transmissions.iter().all(|t| t.sent_ms <= 20_000),
+                "no new broadcast past the run limit"
+            );
+            let final_frame = r.transmissions.last().expect("at least one reception");
+            assert!(
+                final_frame.arrival_ms > 20_000,
+                "exercise an arrival that outlasts the run"
+            );
+            assert_eq!(
+                final_frame.outcome, expected,
+                "record the checked final outcome"
+            );
+        }
     }
 
     /// @relation(R2.2, scope=function)

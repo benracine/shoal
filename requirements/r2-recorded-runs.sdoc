@@ -61,3 +61,22 @@ RELATIONS:
 - TYPE: Parent
   VALUE: D-SITE
   ROLE: Design
+
+[REQUIREMENT]
+UID: R2.4
+LEVEL: L2
+STATUS: Implemented
+TITLE: Finalize receptions that end after the run limit
+STATEMENT: When a frame was sent at or before the run limit and an arrival is scheduled after that limit, the simulator shall process the arrival before returning its recorded outcome, without advancing physics or starting another broadcast past the limit.
+RATIONALE: Stopping immediately at the last tick can leave a failed reception marked as delivered.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R2
+- TYPE: Parent
+  VALUE: H-UNRESOLVED-ARRIVAL
+  ROLE: Hazard
+- TYPE: Parent
+  VALUE: D-SIM
+  ROLE: Design

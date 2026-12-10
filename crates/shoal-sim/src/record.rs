@@ -4,7 +4,7 @@
 //! vehicle's plume estimate with a rubber-band to the truth, peer positions
 //! faded by age, a bright ring on the vehicle that is transmitting, and one
 //! arrow per reception. Delivered frames are blue, losses are red, and frames
-//! rejected by their checksum are amber. A text log marks plume replacements,
+//! rejected during receive validation are amber. A text log marks plume replacements,
 //! first detections, and tracker turns toward an estimate. Charts carry fleet
 //! medians for picture error and status age, frames delivered vs lost, and how
 //! many vehicles are tracking.
@@ -720,7 +720,7 @@ fn fade(age_s: u32) -> u8 {
     (x.clamp(1.0 / 255.0, 1.0) * 255.0).round() as u8
 }
 
-/// Delivered frames are blue, losses red, checksum failures amber.
+/// Delivered frames are blue, losses red, rejected frames amber.
 fn link_color(outcome: Outcome) -> rerun::Color {
     match outcome {
         Outcome::Delivered => rerun::Color::from_rgb(80, 160, 255),
