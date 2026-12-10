@@ -111,6 +111,8 @@ Design-component UIDs in [`requirements/design.sdoc`](../requirements/design.sdo
 - **`shoal-sim` (`D-SIM`):** the discrete-event driver, the channel, and the only crate that writes Rerun. Examples include `route_demo`.
 - **`site` (`D-SITE`):** hosted viewer, docs (including Results and StrictDoc), on one origin.
 
+The public viewer page must be useful before the interactive replay loads. Without JavaScript or working browser graphics, a reader can still see the main result, open the Results and Requirements pages, watch the captured clip, or download the recording. The embedded, version-matched viewer starts only when opened.
+
 The `sweep` binary writes CSV and Parquet; `scripts/chart_sweep.py` aggregates with DataFusion when available and writes the README chart.
 
 ## Stack
