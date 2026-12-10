@@ -1,6 +1,7 @@
 /* Prose pages: same tokens/chrome as style.css, reading-width main. */
 
-body.docs {
+body.docs,
+body.ops {
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
