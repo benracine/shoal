@@ -109,22 +109,15 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'class="bar docs-chrome"' in ops, "Results must share the docs chrome strip"
     assert ">Results</h1>" in ops, "Results title must match the doc-nav label"
     assert 'aria-current="page">Results</a>' in ops, "Results must mark itself current in doc-nav"
-    assert 'class="chapter-meta"' in ops and "Chapter 3 of" in ops, (
+    assert 'class="chapter-meta"' in ops and "Chapter 4 of" in ops, (
         "Results must mark chapter position from DOC_NAV"
     )
     assert 'class="chapter-nav"' in ops, "Results must offer chapter page-turns"
-    assert 'class="chapter-prev"' in ops and "Overview" in ops, (
-        "Results previous chapter must be Overview"
-    )
-    assert 'class="chapter-next"' in ops and "Scenario" in ops, (
-        "Results next chapter must be Scenario"
-    )
-    assert 'class="doc-jump"' in ops and 'aria-label="Nearby chapters"' in ops, (
-        "Results chrome must include the narrow nearby-chapter jump"
-    )
-    assert 'class="doc-jump-prev"' in ops and 'class="doc-jump-next"' in ops, (
-        "Results nearby jump must name Overview and Scenario neighbors"
-    )
+    assert 'class="chapter-prev" href="./docs/scenario.html"' in ops
+    assert 'class="chapter-next" href="./docs/architecture.html"' in ops
+    assert 'class="doc-jump" aria-label="Nearby chapters"' in ops
+    assert 'class="doc-jump-prev" href="./docs/scenario.html"' in ops
+    assert 'class="doc-jump-next" href="./docs/architecture.html"' in ops
     assert 'src="./docs-keys.js"' in ops, "Results must load chapter arrow-key navigation"
     assert "Value per byte" in ops, "Results board should name the leading strategy"
     assert "strategy-sweep.svg" in ops, "Results board should show the sweep chart"
@@ -164,7 +157,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     principles_text = principles.read_text()
     assert ">Principles</h1>" in principles_text, "principles title must match the doc-nav label"
     assert "Spec before code" in principles_text, "principles must state spec-before-code"
-    assert "Rerun tells the story" in principles_text, "principles must state Rerun-as-done"
+    assert "default Rerun layout" in principles_text, "principles must require visible playback"
     assert 'class="mermaid"' in principles_text, "principles lifecycle diagram must be Mermaid"
     assert ">Overview</h1>" in overview_text, "overview title must match the doc-nav label"
     assert 'id="the-constraint"' in overview_text, "overview headings need stable deep-link ids"
@@ -179,7 +172,6 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert ">Home</h1>" in hub_text, "home title must match the doc-nav label"
     assert 'class="path"' in hub_text, "docs hub must keep the numbered reading path"
     assert hub_text.count('class="lede"') == 1, "docs hub must have exactly one lede"
-    assert "in order the first time" in hub_text, "hub lede must name the reading path"
     assert "Four pages tell the story" not in hub_text, "hub must not use story/pitch framing"
     assert "One path through the project" not in hub_text, (
         "hub must not keep a second intro that competes with the lede"
@@ -218,11 +210,11 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     )
     assert (
         chrome_text.index(">Overview<")
-        < chrome_text.index(">Results<")
         < chrome_text.index(">Scenario<")
+        < chrome_text.index(">Results<")
         < chrome_text.index(">Architecture<")
         < chrome_text.index(">Principles<")
-    ), "reading path must run Overview → Results → Scenario → Architecture → Principles"
+    ), "reading path must run Overview → Scenario → Results → Architecture → Principles"
     leave = re.search(
         r'aria-label="Project links">(.*?)</nav>', chrome_text, flags=re.S
     )
@@ -236,8 +228,13 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
         "doc-nav order must put Decisions before Roadmap (reading path)"
     )
     assert 'class="cta"' not in hub_text, "docs hub must not invent a second CTA nav"
-    assert "strip at the top" in hub_text, "hub lede must point at the single top strip"
-    assert "Why this order" in hub_text, "hub must explain the chapter order"
+    reading_path = re.search(r'<ol class="path">(.*?)</ol>', hub_text, flags=re.S)
+    assert reading_path and re.findall(links, reading_path[1]) == [
+        ("overview.html", "Overview"),
+        ("scenario.html", "Scenario"),
+        ("../ops.html", "Results"),
+    ], "Home must separate the experiment from the reference pages"
+    assert 'id="reference"' in hub_text, "Home must expose a reference section"
     assert 'class="chapter-meta"' in hub_text and "Chapter 1 of" in hub_text, (
         "hub must mark chapter position"
     )
@@ -278,10 +275,6 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert "A reference run" in scenario_text, "scenario must narrate the run before the defaults table"
     assert "\u2014" not in scenario_text and "\u2013" not in scenario_text, (
         "scenario must not use em or en dashes"
-    )
-    arch_text = architecture.read_text()
-    assert "System map for someone about to change" in arch_text, (
-        "architecture must open as the system map that closes the lesson"
     )
     adr_index = (docs / "adr" / "index.html").read_text()
     assert ">Decisions</h1>" in adr_index, "decisions title must match the doc-nav label"
