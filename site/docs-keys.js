@@ -1,6 +1,7 @@
 /**
  * ArrowLeft / ArrowRight follow the chapter page-turn links already on the
- * page (DOC_NAV order via .chapter-prev / .chapter-next). One nav story.
+ * page (DOC_NAV order via .chapter-prev / .chapter-next). Touch gestures
+ * use those links on chapter pages.
  *
  * On the viewer page, a .chapter-next points at Home. Never steal arrows while
  * focus is inside the Rerun host (#viewer), a canvas, or an iframe.
@@ -60,4 +61,57 @@
     event.preventDefault();
     window.location.assign(link.href);
   });
+
+  // Restrict gestures to chapter content, away from the header and replay.
+  var chapter = document.querySelector("main.doc, main.ops-main, main.layout_main");
+  if (!chapter) return;
+
+  var start = null;
+  function canStart(target) {
+    if (!target || typeof target.closest !== "function" ||
+        target.closest("a, button, input, textarea, select, [contenteditable], canvas, iframe, pre, .table-wrap")) {
+      return false;
+    }
+    for (var el = target; el && el !== chapter; el = el.parentElement) {
+      if (el.scrollWidth > el.clientWidth &&
+          /^(auto|scroll)$/.test(window.getComputedStyle(el).overflowX)) {
+        return false;
+      }
+    }
+    return !window.getSelection()?.toString();
+  }
+
+  document.addEventListener("touchstart", function (event) {
+    start = null;
+    if (event.touches.length !== 1 || !chapter.contains(event.target) ||
+        !canStart(event.target)) return;
+    var touch = event.touches[0];
+    // Leave the edges to the browser's back and forward gestures.
+    if (touch.clientX < 24 || touch.clientX > window.innerWidth - 24) return;
+    start = { id: touch.identifier, x: touch.clientX, y: touch.clientY };
+  }, { passive: true });
+
+  document.addEventListener("touchmove", function (event) {
+    if (!start) return;
+    var touch = event.touches[0];
+    if (event.touches.length !== 1 || touch.identifier !== start.id ||
+        Math.abs(touch.clientY - start.y) > 48) start = null;
+  }, { passive: true });
+
+  document.addEventListener("touchcancel", function () {
+    start = null;
+  }, { passive: true });
+
+  document.addEventListener("touchend", function (event) {
+    var gesture = start;
+    start = null;
+    if (!gesture || event.touches.length || window.getSelection()?.toString()) return;
+    var touch = event.changedTouches[0];
+    if (!touch || touch.identifier !== gesture.id) return;
+    var dx = touch.clientX - gesture.x;
+    var dy = touch.clientY - gesture.y;
+    if (Math.abs(dx) < 72 || Math.abs(dy) > 48 || Math.abs(dx) < 1.7 * Math.abs(dy)) return;
+    var link = document.querySelector(dx < 0 ? "a.chapter-next" : "a.chapter-prev");
+    if (link && link.getAttribute("href")) window.location.assign(link.href);
+  }, { passive: true });
 })();
