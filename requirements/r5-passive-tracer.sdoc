@@ -1,0 +1,47 @@
+[DOCUMENT]
+TITLE: R5 · Passive tracer continuity
+
+[GRAMMAR]
+IMPORT_FROM_FILE: requirements.sgra
+
+[REQUIREMENT]
+UID: R5
+LEVEL: L1
+STATUS: Implemented
+TITLE: Separate source motion from material motion
+STATEMENT: The plume-history experiment shall distinguish a change in injection location from motion of material already released.
+RATIONALE: A sudden change in source does not relocate the existing dissolved tracer.
+PRIORITY: P1
+SOURCE: Plume-history experiment specification
+
+[REQUIREMENT]
+UID: R5.1
+LEVEL: L2
+STATUS: Implemented
+TITLE: Retain pre-switch parcels
+STATEMENT: When injection switches to the new location, the plume-history model shall retain the existing center, variance, and mass of each pre-switch puff at the moment of the switch.
+RATIONALE: The source switch changes only subsequent injection.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R5
+- TYPE: Parent
+  VALUE: D-SIM
+  ROLE: Design
+
+[REQUIREMENT]
+UID: R5.2
+LEVEL: L2
+STATUS: Implemented
+TITLE: Diffuse without losing mass
+STATEMENT: With chemical decay disabled, each passive tracer puff shall conserve its mass during horizontal transport and spreading.
+RATIONALE: A lower peak concentration comes from material spreading, not from material disappearing.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R5
+- TYPE: Parent
+  VALUE: D-SIM
+  ROLE: Design
