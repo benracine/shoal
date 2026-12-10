@@ -34,6 +34,6 @@ The tracks are prescribed so the experiment isolates communication. It does not 
 
 ## A 3D replay
 
-Use the same camera and clock for two views of the ocean. Start with a tilted cutaway that shows the dive paths, with a top-down view one click away. Draw links between the gliders at their modeled depths. At reconnect, freeze the view long enough to read which receivers heard the first broadcast.
+[Open the interactive replay](../site/reconnect-viewer.html). The two recordings share the same moving camera and clock. Use the timeline to jump to the plume move or reconnect, drag to orbit, or switch to a top-down view. The scores show the median west-group error among gliders with an estimate, the count without one, and time to recovery. On mobile, switch between the two recordings without moving the time cursor.
 
-The depth is part of the link experiment. Plume concentration is still two-dimensional, so draw it on a labeled horizontal plane rather than filling the water column with data the model never generated. The paired CSVs supply positions, depths, estimates, and links for a future 3D viewer.
+The depth is part of the link experiment. Plume concentration is still two-dimensional, so draw it on a labeled horizontal plane rather than filling the water column with data the model never generated. The 3D page reads those recorded positions, depths, estimates, and links. Rebuild its compact browser data with `python3 scripts/pack_reconnect_viewer.py` after generating the experiment.
