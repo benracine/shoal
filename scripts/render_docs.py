@@ -284,8 +284,8 @@ def inline(text: str, src: str) -> str:
 DOC_NAV = [
     ("index", "Home", "index.html"),
     ("overview", "Overview", "overview.html"),
-    ("results", "Results", "../ops.html"),
     ("scenario", "Scenario", "scenario.html"),
+    ("results", "Results", "../ops.html"),
     ("architecture", "Architecture", "architecture.html"),
     ("principles", "Principles", "principles.html"),
     ("requirements", "Requirements", "../requirements/"),
