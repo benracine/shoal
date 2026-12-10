@@ -18,6 +18,7 @@ DOCS = [
     ("docs/overview.md", "overview.html", "Overview"),
     ("docs/scenario.md", "scenario.html", "Scenario"),
     ("docs/reconnect.md", "reconnect.html", "When the fleet reconnects"),
+    ("docs/navigation-drift.md", "navigation-drift.html", "Navigation drift"),
     ("docs/architecture.md", "architecture.html", "Architecture"),
     ("docs/research.md", "research.html", "Research"),
     ("docs/glossary.md", "glossary.html", "Glossary"),
@@ -342,6 +343,7 @@ def docs_chrome(*, page_id: str, root: str, href_for) -> str:
         chapters = [
             *DOC_NAV,
             ("reconnect", "Reconnect experiment", "reconnect.html"),
+            ("navigation-drift", "Navigation drift", "navigation-drift.html"),
             ("glossary", "Glossary", "glossary.html"),
             ("subject-index", "Subject index", "subject-index.html"),
         ]
@@ -604,6 +606,7 @@ def main() -> None:
         "overview.html": "overview",
         "scenario.html": "scenario",
         "reconnect.html": "reconnect",
+        "navigation-drift.html": "navigation-drift",
         "architecture.html": "architecture",
         "research.html": "research",
         "glossary.html": "glossary",

@@ -8,9 +8,10 @@ Shoal tests how twelve simulated underwater gliders share measurements of a drif
 2. [Scenario](scenario.md): the simulated ocean, the rules for packing a frame, and how the runs were scored.
 3. [Results](../site/ops.html): how the three rules compare and what the experiment leaves open.
 
-## Follow-up experiment
+## Follow-up experiments
 
-[When the fleet reconnects](reconnect.md) compares packing rules after a long interruption.
+- [When the fleet reconnects](reconnect.md) compares packing rules after a long interruption.
+- [Navigation drift](navigation-drift.md) measures how incorrect sample locations move the shared plume estimate.
 
 ## Reference
 
