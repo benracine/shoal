@@ -27,10 +27,10 @@ Across 100 seeds and four frame-loss rates, **value per byte** keeps median pict
 Viewer: [benracine.github.io/shoal](https://benracine.github.io/shoal/). Results (packing chart) live under docs.
 
 ```sh
-just sim    # 12 h scenario → output/shoal.rrd
-just view   # open in the Rerun web viewer
-just sweep  # CSV + Parquet across seeds and loss rates
 just chart  # refresh the README chart
+just sim    # 12 h scenario → output/shoal.rrd
+just sweep  # CSV + Parquet across seeds and loss rates
+just view   # open in the Rerun web viewer
 ```
 
 ## Read more

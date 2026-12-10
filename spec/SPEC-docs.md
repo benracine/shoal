@@ -9,11 +9,11 @@ Success: after Home → Overview → Scenario, a tired smart non-specialist can 
 ## Commands
 
 ```sh
+just ci markdown pages reqs
 just docs          # render site/dist/docs from markdown
-just softwrap      # one source line per paragraph
 just lint          # includes markdownlint + soft-wrap check
 just reqs          # requirements + trace
-just ci markdown pages reqs
+just softwrap      # one source line per paragraph
 ```
 
 ## Project structure
