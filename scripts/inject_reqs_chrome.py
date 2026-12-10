@@ -1,8 +1,7 @@
 """Inject the shared docs chrome into StrictDoc HTML under site/dist/requirements.
 
-Requirements is chapter 7 in the reading path (Principles neighbors Research).
-Pages get the same sticky docs-chrome strip, Chapter N of M marker, and
-Previous/Next page-turns as the prose chapters. StrictDoc's own tree stays below.
+Requirements is reference material. StrictDoc gets the shared header and
+Contents disclosure without competing with its own tree.
 """
 
 from __future__ import annotations
@@ -14,10 +13,7 @@ from pathlib import Path
 # Allow `python3 scripts/inject_reqs_chrome.py` without installing a package.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from render_docs import (  # noqa: E402
-    chapter_meta,
-    chapter_pager_from_site,
     docs_chrome_from_site,
-    docs_keys_script_from_site,
 )
 
 PAGE_ID = "requirements"
@@ -51,9 +47,6 @@ def inject(path: Path, reqs_root: Path) -> bool:
     text = path.read_text()
     site = site_prefix(path, reqs_root)
     chrome = docs_chrome_from_site(site=site, page_id=PAGE_ID)
-    meta = chapter_meta(page_id=PAGE_ID)
-    pager = chapter_pager_from_site(site=site, page_id=PAGE_ID)
-    keys = docs_keys_script_from_site(site=site)
 
     original = text
     nav_css = f'<link rel="stylesheet" href="{site}navigation.css">'
@@ -74,43 +67,10 @@ def inject(path: Path, reqs_root: Path) -> bool:
         if n != 1:
             raise SystemExit(f"could not find <body> in {path}")
 
-    # Chapter marker sits just under the sticky strip.
+    # Remove injected markers from earlier builds; reference pages don't turn chapters.
     text = EXISTING_CHAPTER_META.sub("", text)
-    text = text.replace(chrome, chrome + "\n" + meta, 1)
-
-    # Page-turn sits after StrictDoc main content when present, else before </body>.
     text = EXISTING_CHAPTER_NAV.sub("", text)
-    if re.search(r"</main>", text, flags=re.I):
-        text, n = re.subn(
-            r"</main>",
-            pager + "\n    </main>",
-            text,
-            count=1,
-            flags=re.I,
-        )
-        if n != 1:
-            raise SystemExit(f"could not place chapter pager in {path}")
-    else:
-        text, n = re.subn(
-            r"</body>",
-            pager + "\n</body>",
-            text,
-            count=1,
-            flags=re.I,
-        )
-        if n != 1:
-            raise SystemExit(f"could not place chapter pager before </body> in {path}")
-
     text = EXISTING_KEYS.sub("\n", text)
-    text, n = re.subn(
-        r"</body>",
-        keys + "\n</body>",
-        text,
-        count=1,
-        flags=re.I,
-    )
-    if n != 1:
-        raise SystemExit(f"could not place docs-keys script before </body> in {path}")
 
     if text == original:
         return False

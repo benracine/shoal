@@ -1,8 +1,8 @@
 """Inject the shared docs chrome into the Results board (site/dist/ops.html).
 
-Results is chapter 3 in the reading path (Overview neighbors Scenario). The
+Results is chapter 3 in the reading path. The
 board body stays in site/ops.html; chrome, Chapter N of M, and Previous/Next
-are generated from DOC_NAV at site build so the bar cannot drift.
+are generated from the shared contents list at site build so the bar cannot drift.
 """
 
 from __future__ import annotations
@@ -16,8 +16,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from render_docs import (  # noqa: E402
     chapter_meta,
     chapter_pager_from_site,
+    contents_rail,
     docs_chrome_from_site,
     docs_keys_script_from_site,
+    nav_href_from_site,
 )
 
 PAGE_ID = "results"
@@ -28,6 +30,7 @@ EXISTING_CHROME = re.compile(
     r'<header class="bar(?:\s+docs-chrome)?">.*?</header>\s*',
     flags=re.S,
 )
+EXISTING_RAIL = re.compile(r'<aside class="contents-rail">.*?</aside>\s*', flags=re.S)
 EXISTING_CHAPTER_META = re.compile(
     r'<p class="chapter-meta">(?:Chapter \d+ of \d+)?</p>\s*',
 )
@@ -49,6 +52,8 @@ def inject(path: Path) -> bool:
     keys = docs_keys_script_from_site(site=SITE)
 
     original = text
+    rail = contents_rail(page_id=PAGE_ID, href_for=lambda href: nav_href_from_site(SITE, href))
+    text = EXISTING_RAIL.sub("", text)
     if EXISTING_CHROME.search(text):
         text = EXISTING_CHROME.sub(chrome + "\n", text, count=1)
     else:
@@ -62,6 +67,7 @@ def inject(path: Path) -> bool:
         if n != 1:
             raise SystemExit(f"could not find <body> in {path}")
 
+    text = text.replace(chrome, chrome + "\n" + rail, 1)
     text = EXISTING_CHAPTER_META.sub("", text)
     text = EXISTING_CHAPTER_NAV.sub("", text)
 
