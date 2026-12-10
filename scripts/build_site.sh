@@ -26,6 +26,7 @@ mkdir -p site/dist/vendor/web-viewer
 cp site/index.html site/main.js site/style.css site/docs.css site/docs-keys.js \
     site/ops.html site/ops.css site/ops.js site/strategy-sweep.svg site/dist/
 cp "$RRD" site/dist/shoal.rrd
+cp docs/images/shoal-rerun.gif site/dist/shoal-rerun.gif
 printf '%s\n' "$RERUN_VERSION" > site/dist/rerun-version.txt
 
 # Prebuilt ESM + wasm from the pinned npm package (same release as the SDK).
