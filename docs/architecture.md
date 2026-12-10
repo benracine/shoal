@@ -44,7 +44,7 @@ The simulator knows the true plume center and uses it to score the estimates. Gl
 
 ## Invariants
 
-- **Determinism:** one seeded RNG, integer sim time, ordered collections. The same seed and config produce the same event log on every platform.
+- **Determinism:** initialized random streams, integer simulation time, and ordered collections make runs repeatable for the same seed and configuration.
 - **Sans-IO protocol code:** state and strategy code takes events and "now" and returns messages; it never touches clocks, sockets, threads, or Rerun.
 - **Recording:** only the simulator crate writes to Rerun. New simulation state should be visible in playback.
 
@@ -58,7 +58,7 @@ Design-component UIDs in [`requirements/design.sdoc`](../requirements/design.sdo
 - **`shoal-sim` (`D-SIM`):** the discrete-event driver, the channel, and the only crate that writes Rerun. Examples include `route_demo`.
 - **`site` (`D-SITE`):** hosted viewer, docs (including Results and StrictDoc), on one origin.
 
-The public viewer page must be useful before the interactive replay loads. Without JavaScript or working browser graphics, a reader can still see the main result, open the Results and Requirements pages, watch the captured clip, or download the recording. The embedded, version-matched viewer starts only when opened.
+The viewer page shows a captured clip and offers the recording as a download. The interactive viewer loads only when you open it.
 
 The `sweep` binary writes CSV and Parquet; `scripts/chart_sweep.py` aggregates with DataFusion when available and writes the README chart.
 
