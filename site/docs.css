@@ -386,3 +386,10 @@ body.docs th {
     font-size: 1.45rem;
   }
 }
+
+/* Let page swipes start on prose, without taking over vertical pan or zoom. */
+main.doc,
+main.ops-main,
+main.layout_main {
+  touch-action: pan-y pinch-zoom;
+}

@@ -74,7 +74,7 @@
 
   function canStart(target) {
     if (!target || typeof target.closest !== "function" ||
-        target.closest("a, button, input, textarea, select, [contenteditable], canvas, iframe, pre, .table-wrap")) {
+        target.closest("nav, header, footer, button, input, textarea, select, [contenteditable], canvas, iframe, pre, .table-wrap")) {
       return false;
     }
     for (var el = target; el && el !== chapter; el = el.parentElement) {
@@ -117,6 +117,9 @@
     var dy = touch.clientY - gesture.y;
     if (Math.abs(dx) < 72 || Math.abs(dy) > 48 || Math.abs(dx) < 1.7 * Math.abs(dy)) return;
     var link = document.querySelector(dx < 0 ? "a.chapter-next" : "a.chapter-prev");
-    if (link && link.getAttribute("href")) window.location.assign(link.href);
-  }, { passive: true });
+    if (link && link.getAttribute("href")) {
+      if (event.cancelable) event.preventDefault();
+      window.location.assign(link.href);
+    }
+  }, { passive: false });
 })();

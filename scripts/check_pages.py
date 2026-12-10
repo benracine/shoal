@@ -138,6 +138,16 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert main_js.is_file(), "missing main.js"
     assert "web-viewer/index.js" in main_js.read_text()
 
+    reconnect = dist / "reconnect-viewer.html"
+    assert reconnect.is_file(), "missing interactive reconnect replay"
+    assert 'src="./reconnect-viewer.js"' in reconnect.read_text(), "missing replay script"
+    assert (dist / "reconnect-viewer.js").is_file(), "missing replay script asset"
+    replay = json.loads((dist / "reconnect-replay.json").read_text())
+    for mode in ("partition", "independent"):
+        frames = replay[mode]["frames"]
+        assert len(frames) == 361, f"{mode} replay needs one sample per slot"
+        assert all(len(frame[2]) == 6 for frame in frames), f"{mode} replay lost vehicle data"
+
     docs = dist / "docs"
     architecture = docs / "architecture.html"
     assert architecture.is_file(), f"missing {architecture}"

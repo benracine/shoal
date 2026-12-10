@@ -45,3 +45,35 @@ RELATIONS:
 - TYPE: Parent
   VALUE: D-SIM
   ROLE: Design
+
+[REQUIREMENT]
+UID: R3.3
+LEVEL: L2
+STATUS: Implemented
+TITLE: Controlled cross-group outage
+STATEMENT: During the partition phase of the reconnect experiment, no frame shall be delivered between groups, including during the plume move. Cross-group links shall become eligible again when the partition ends, subject to the range model.
+RATIONALE: Independently lost frames cannot reproduce a fleet split around a source change.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R3
+- TYPE: Parent
+  VALUE: D-SIM
+  ROLE: Design
+
+[REQUIREMENT]
+UID: R3.4
+LEVEL: L2
+STATUS: Implemented
+TITLE: Fixed frame cap with observation summaries
+STATEMENT: When observation summaries are used in the reconnect experiment, six bytes of summary data shall displace one observation in a frame of at most 32 bytes. The frame checksum shall cover the summary.
+RATIONALE: A strategy must not win by sending more than the shared slot can carry or using unchecked summary data.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R3
+- TYPE: Parent
+  VALUE: D-PROTO
+  ROLE: Design
