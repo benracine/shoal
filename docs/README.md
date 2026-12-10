@@ -8,6 +8,10 @@ Shoal tests how twelve simulated underwater gliders share measurements of a drif
 2. [Scenario](scenario.md): the simulated ocean, the rules for packing a frame, and how the runs were scored.
 3. [Results](../site/ops.html): how the three rules compare and what the experiment leaves open.
 
+## Follow-up experiment
+
+[When the fleet reconnects](reconnect.md) compares packing rules after a long interruption.
+
 ## Reference
 
 - [Architecture](architecture.md): how a measurement moves through the Rust code.
