@@ -17,6 +17,7 @@ from render_docs import (  # noqa: E402
     chapter_meta,
     chapter_pager_from_site,
     docs_chrome_from_site,
+    docs_keys_script_from_site,
 )
 
 PAGE_ID = "requirements"
@@ -34,6 +35,10 @@ EXISTING_CHAPTER_NAV = re.compile(
     r'<nav class="chapter-nav" aria-label="Chapter">.*?</nav>\s*',
     flags=re.S,
 )
+EXISTING_KEYS = re.compile(
+    r'\s*<script[^>]*\bsrc=["\'][^"\']*docs-keys\.js["\'][^>]*>\s*</script>\s*',
+    flags=re.I,
+)
 
 
 def site_prefix(path: Path, reqs_root: Path) -> str:
@@ -48,6 +53,7 @@ def inject(path: Path, reqs_root: Path) -> bool:
     chrome = docs_chrome_from_site(site=site, page_id=PAGE_ID)
     meta = chapter_meta(page_id=PAGE_ID)
     pager = chapter_pager_from_site(site=site, page_id=PAGE_ID)
+    keys = docs_keys_script_from_site(site=site)
 
     original = text
     if EXISTING_CHROME.search(text):
@@ -89,6 +95,17 @@ def inject(path: Path, reqs_root: Path) -> bool:
         )
         if n != 1:
             raise SystemExit(f"could not place chapter pager before </body> in {path}")
+
+    text = EXISTING_KEYS.sub("\n", text)
+    text, n = re.subn(
+        r"</body>",
+        keys + "\n</body>",
+        text,
+        count=1,
+        flags=re.I,
+    )
+    if n != 1:
+        raise SystemExit(f"could not place docs-keys script before </body> in {path}")
 
     if text == original:
         return False

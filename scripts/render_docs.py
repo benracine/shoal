@@ -448,6 +448,19 @@ def chapter_pager_from_site(*, site: str, page_id: str) -> str:
     )
 
 
+def docs_keys_script(src: str) -> str:
+    """Load ArrowLeft/ArrowRight handler that follows chapter-prev/next hrefs."""
+    return f'<script src="{src}" defer></script>'
+
+
+def docs_keys_script_from_docs(*, depth: int) -> str:
+    return docs_keys_script(f"{'../' * depth}docs-keys.js")
+
+
+def docs_keys_script_from_site(*, site: str) -> str:
+    return docs_keys_script(f"{site}docs-keys.js")
+
+
 def page(
     title: str,
     body: str,
@@ -484,6 +497,7 @@ def page(
 {body}
 {chapter_pager_from_docs(depth=depth, page_id=page_id)}
   </main>{mermaid_bits}
+{docs_keys_script_from_docs(depth=depth)}
 </body>
 </html>
 """
@@ -538,12 +552,12 @@ def linked_docs_images() -> set[str]:
 def main() -> None:
     out_dir = Path(sys.argv[1] if len(sys.argv) > 1 else "site/dist/docs")
     out_dir.mkdir(parents=True, exist_ok=True)
-    # Docs pages link to ../style.css and ../docs.css (site root / dist root).
+    # Docs pages link to ../style.css, ../docs.css, and ../docs-keys.js.
     site_root = out_dir.parent
-    for name in ("style.css", "docs.css"):
-        src_css = ROOT / "site" / name
-        if src_css.is_file():
-            shutil.copy2(src_css, site_root / name)
+    for name in ("style.css", "docs.css", "docs-keys.js"):
+        src_asset = ROOT / "site" / name
+        if src_asset.is_file():
+            shutil.copy2(src_asset, site_root / name)
 
     page_ids = {
         "principles.html": "principles",

@@ -54,6 +54,14 @@ def test_site_source_pins_matching_viewer() -> None:
     assert "@rerun-io/web-viewer" in main_js or "web-viewer/index.js" in main_js
     assert f'"{sdk}"' in main_js, "viewer embed does not assert the pinned version"
 
+    keys_js = (ROOT / "site" / "docs-keys.js").read_text()
+    assert "ArrowLeft" in keys_js and "ArrowRight" in keys_js, (
+        "docs-keys.js must handle Left/Right arrows"
+    )
+    assert "chapter-prev" in keys_js and "chapter-next" in keys_js, (
+        "docs-keys.js must follow chapter page-turn hrefs, not a second order"
+    )
+
 
 def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     """Built Pages artifact serves the recording next to the pinned viewer."""
@@ -92,6 +100,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'class="doc-jump-prev"' in ops and 'class="doc-jump-next"' in ops, (
         "Results nearby jump must name Overview and Scenario neighbors"
     )
+    assert 'src="./docs-keys.js"' in ops, "Results must load chapter arrow-key navigation"
     assert "Value per byte" in ops, "Results board should name the leading strategy"
     assert "strategy-sweep.svg" in ops, "Results board should show the sweep chart"
     assert ">ops<" not in ops, "cryptic ops label must not appear in Results chrome"
@@ -208,10 +217,14 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'class="doc-jump-here"' in hub_text and ">Hub<" in hub_text, (
         "hub nearby jump must mark Hub as here"
     )
+    assert 'src="../docs-keys.js"' in hub_text, (
+        "hub must load chapter arrow-key navigation"
+    )
     assert ">Results<" in hub_text and 'href="../ops.html"' in hub_text, (
         "hub path must name Results once toward the packing board"
     )
     assert (dist / "docs.css").is_file(), "docs.css missing from dist"
+    assert (dist / "docs-keys.js").is_file(), "docs-keys.js missing from dist"
     research = docs / "research.html"
     assert research.is_file(), "research page missing"
     research_text = research.read_text()
@@ -314,6 +327,9 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'class="doc-jump"' in req_text, (
         "requirements chrome must include the narrow nearby-chapter jump"
     )
+    assert 'src="../docs-keys.js"' in req_text, (
+        "requirements must load chapter arrow-key navigation"
+    )
     # Nested StrictDoc pages must resolve site-root links (not docs-relative ones).
     # Folder name follows the checkout directory (swarm locally, shoal on GitHub).
     nested = next(
@@ -332,6 +348,9 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
         f"nested requirements pages must climb to the site root for doc-nav ({nested})"
     )
     assert 'class="chapter-nav"' in nested_text
+    assert f'src="{climb}docs-keys.js"' in nested_text, (
+        f"nested requirements pages must climb for docs-keys.js ({nested})"
+    )
     docs_css = (ROOT / "site" / "docs.css").read_text()
     assert "nowrap" in docs_css, "narrow docs strip must scroll as one rail (nowrap)"
     assert ".doc-jump" in docs_css, "narrow docs strip must style the nearby-chapter jump"

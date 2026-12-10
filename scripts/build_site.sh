@@ -23,7 +23,7 @@ fi
 rm -rf site/dist
 mkdir -p site/dist/vendor/web-viewer
 
-cp site/index.html site/main.js site/style.css site/docs.css \
+cp site/index.html site/main.js site/style.css site/docs.css site/docs-keys.js \
     site/ops.html site/ops.css site/ops.js site/strategy-sweep.svg site/dist/
 cp "$RRD" site/dist/shoal.rrd
 printf '%s\n' "$RERUN_VERSION" > site/dist/rerun-version.txt
