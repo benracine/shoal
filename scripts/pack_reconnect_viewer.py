@@ -50,8 +50,7 @@ def main():
     if not all(len(run["frames"]) == 361 for run in data.values()):
         raise ValueError("each recording must contain 361 timed samples")
     (ROOT / "site" / "reconnect-replay.json").write_text(
-        json.dumps(data, separators=(",", ":")) + "
-"
+        json.dumps(data, separators=(",", ":")) + "\n"
     )
 
 
