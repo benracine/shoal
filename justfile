@@ -71,9 +71,9 @@ ci-list:
 docs:
     python3 scripts/render_docs.py site/dist/docs
 
-# Build the GitHub Pages artifact from output/shoal.rrd (viewer + docs + requirements)
+# Build Pages from the reference and paired reconnect recordings
 site:
-    scripts/build_site.sh output/shoal.rrd
+    scripts/build_site.sh output/shoal.rrd output/reconnect/reconnect-paired.rrd
 
 # Pin check for the hosted viewer (R2.3); pass site/dist after `just site`
 pages-check *args:
