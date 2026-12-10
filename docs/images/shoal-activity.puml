@@ -1,0 +1,31 @@
+@startuml
+!pragma useVerticalIf on
+skinparam backgroundColor #141E28
+skinparam defaultFontColor #E8F0F5
+skinparam defaultFontSize 16
+skinparam ArrowColor #91A8B8
+skinparam activityBackgroundColor #1E2D3A
+skinparam activityBorderColor #7AA7BB
+skinparam activityDiamondBackgroundColor #1E2D3A
+skinparam activityDiamondBorderColor #7AA7BB
+skinparam activityStartColor #9ADBCB
+skinparam activityStopColor #9ADBCB
+skinparam shadowing false
+
+start
+:Queue initial tick and slot;
+while (More events?) is (yes)
+  :Pop next event;
+  if (Past end, and\nnot an arrival?) then (yes)
+    :Skip event;
+  elseif (Tick?) then (yes)
+    :Move and sample;\nrecord and queue next tick;
+  elseif (Slot?) then (yes)
+    :Broadcast and queue\narrivals and next slot;
+  else (arrival)
+    :Check frame;\nmerge or mark corrupt;
+  endif
+endwhile (no)
+:Return run records;
+stop
+@enduml

@@ -1,0 +1,84 @@
+"use strict";
+
+// Exercise the actual shared script with touch and keyboard events.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const source = fs.readFileSync(path.join(__dirname, "../site/docs-keys.js"), "utf8");
+
+function scenario({ hasChapter = true, hasNext = true } = {}) {
+  const routes = [];
+  const events = new Map();
+  const body = {};
+  const chapter = { contains: (el) => el.inside !== false };
+  const link = (href) => ({ href, getAttribute: () => href });
+  const document = {
+    body,
+    addEventListener: (kind, handler) => events.set(kind, handler),
+    querySelector(selector) {
+      if (selector.startsWith("main.")) return hasChapter ? chapter : null;
+      if (selector === "a.chapter-prev") return link("/previous");
+      if (selector === "a.chapter-next") return hasNext ? link("/next") : null;
+      throw new Error(`Unexpected selector: ${selector}`);
+    },
+  };
+  const window = {
+    innerWidth: 390,
+    location: { assign: (href) => routes.push(href) },
+    getSelection: () => "",
+    getComputedStyle: (el) => ({ overflowX: el.overflowX }),
+  };
+  vm.runInNewContext(source, { document, window });
+  const fire = (kind, event) => events.get(kind)?.(event);
+  const touch = (clientX, clientY, identifier = 1) => ({ clientX, clientY, identifier });
+  return {
+    routes,
+    fire,
+    touch,
+    start(x, y, props = {}) {
+      const target = { closest: () => null, parentElement: chapter, ...props };
+      fire("touchstart", { target, touches: [touch(x, y)] });
+    },
+    end(x, y) {
+      fire("touchend", { touches: [], changedTouches: [touch(x, y)] });
+    },
+    key(key) {
+      fire("keydown", { key, target: body, preventDefault() {} });
+    },
+  };
+}
+
+const cases = [
+  ["swipe left", {}, (s) => { s.start(250, 120); s.end(150, 120); }, ["/next"]],
+  ["swipe right", {}, (s) => { s.start(100, 120); s.end(220, 120); }, ["/previous"]],
+  ["vertical", {}, (s) => { s.start(190, 120); s.end(195, 260); }, []],
+  ["diagonal", {}, (s) => { s.start(190, 120); s.end(290, 210); }, []],
+  ["screen edge", {}, (s) => { s.start(10, 120); s.end(210, 120); }, []],
+  ["header", {}, (s) => { s.start(100, 120, { inside: false }); s.end(230, 120); }, []],
+  ["link or table", {}, (s) => { s.start(100, 120, { closest: () => ({}) }); s.end(230, 120); }, []],
+  ["horizontal scrolling", {}, (s) => {
+    s.start(100, 120, { scrollWidth: 500, clientWidth: 200, overflowX: "auto" });
+    s.end(230, 120);
+  }, []],
+  ["two fingers", {}, (s) => {
+    s.start(100, 120);
+    s.fire("touchstart", { touches: [s.touch(100, 120), s.touch(130, 120, 2)] });
+    s.end(230, 120);
+  }, []],
+  ["cancelled", {}, (s) => { s.start(100, 120); s.fire("touchcancel", {}); s.end(230, 120); }, []],
+  ["viewer", { hasChapter: false }, (s) => { s.start(100, 120); s.end(230, 120); }, []],
+  ["last chapter", { hasNext: false }, (s) => { s.start(250, 120); s.end(150, 120); }, []],
+  ["keyboard", {}, (s) => { s.key("ArrowRight"); s.key("ArrowLeft"); }, ["/next", "/previous"]],
+];
+
+for (const [name, options, action, expected] of cases) {
+  const state = scenario(options);
+  action(state);
+  assert.deepEqual(state.routes, expected, name);
+}
+
+const results = fs.readFileSync(path.join(__dirname, "../site/ops.html"), "utf8");
+assert.match(results, /<figcaption>/, "Results must explain the sweep without JavaScript");
+assert.doesNotMatch(results, /<script[^>]+ops\.js/, "Results must not load the old 10-seed table");
+console.log(`${cases.length} navigation cases and the Results checks passed`);

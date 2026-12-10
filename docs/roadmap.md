@@ -4,7 +4,7 @@ What is next after the shipped baseline, and what stays deferred. Tracked on Git
 
 ## Shipped (baseline)
 
-The reference sim, channel, shared picture, three packing strategies (including informed-minority boost on value-per-byte), plume handoff, hosted Rerun playback, and the 100-seed README chart are in. Do not keep a finished checklist here; close the issue under `done` and fold lasting description into architecture, scenario, or requirements instead.
+The reference sim, channel, shared picture, three packing strategies (including informed-minority boost on value-per-byte), plume handoff, hosted Rerun playback, and the 100-seed README chart are in.
 
 ## Next
 
@@ -16,5 +16,5 @@ See [Architecture · deferred](architecture.md#deferred). Thin footholds already
 
 - [ ] **Depth:** glider yo-yo sensing; one extra byte per observation ([#4](https://github.com/benracine/shoal/issues/4))
 - [ ] **Modem sound:** short pitch-shifted clips of a WHOI Rate-0 style packet in the Rerun timeline
-- [ ] **Mission ops (React):** grow the Pages [Results](../site/ops.html) board into a React console over the event log / Parquet (Firefly-style ground software)
+- [ ] **Mission ops (React):** grow the Pages [Results](../site/ops.html) board into a React console over the event log / Parquet
 - [ ] **Current-aware steering:** wire [`shoal-environment::route`](../crates/shoal-environment/src/route.rs) into surveyor / dive planning and show the path in Rerun (Sofar-style route cost)

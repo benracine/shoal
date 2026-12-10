@@ -1,30 +1,23 @@
 # Principles
 
-How we specify, build, prove, and defer. Read this after the packing lesson ([Overview](overview.md) through [Architecture](architecture.md)); it frames [Requirements](../requirements/) and the rest of the appendix.
+[StrictDoc](https://strictdoc.readthedocs.io/) turns the requirements in `requirements/*.sdoc` into a browsable reference. Each requirement has a stable ID and links to related requirements, design components, hazards where applicable, and verification. The [traceability matrix](https://benracine.github.io/shoal/requirements/traceability_matrix.html) brings those links together.
 
-## The loop
+Bidirectional traceability means you can start with a requirement and find the check that covers it, or start with a test's `@relation` marker and find the requirement it verifies. The reverse link matters when behavior changes: it tells you which requirement to review before you change a test.
 
-Work moves in one direction: write what should be true, implement against that, prove it with tests and a replay you can watch, then cut or defer what is not on the [roadmap](roadmap.md).
+## Follow one requirement
 
-```mermaid
-flowchart TD
-    spec["Spec and requirements"] --> code["Code"]
-    code --> proof["Tests and trace"]
-    proof --> story["Rerun playback"]
-    story --> next["Roadmap next item"]
-    next --> spec
-```
+R4.1 covers a tracker's next dive after it detects the plume. The requirement links to the vehicle component, and the Rust test `next_dive_aims_at_the_strongest_sample` links back to R4.1 with an `@relation` marker. For a hazard example, R4.2 requires gliders to stay inside the operating area and links to the hazard `H-OUT-OF-AREA`.
 
-## Rules we actually keep
+`just reqs` checks that implemented requirements have verification links. `just test` runs the Rust tests. A complete link in the traceability matrix does not mean the corresponding test has passed.
 
-- **Spec before code.** For anything larger than a one-line fix, update the written spec and the StrictDoc requirements it implies before changing behavior. Docs and requirements are the source of truth; code follows.
-- **Requirements move with tests.** An `Implemented` requirement cites a test. Change the requirement and the test in the same commit. `just reqs` fails when the link breaks.
-- **Deterministic simulation.** One seeded RNG, integer sim time, ordered collections. Protocol code is sans-IO: it takes events and "now" and returns messages; it never opens sockets, clocks, or threads. The same seed and config replay the same log.
-- **Rerun tells the story.** A change is not done until its state appears in playback, with a blueprint a viewer does not have to rearrange. Logging lives only in the simulator crate.
-- **Roadmap order, deferred stays cut.** Work the [roadmap](roadmap.md) in order. Do not start items listed as deferred in [architecture](architecture.md) unless the roadmap already names a thin foothold.
-- **Plain English on the product surface.** Reader-facing pages use complete sentences. A technical term earns its place when a plain word would be wrong, then gets a short gloss on first use.
-- **One fact, one home.** Physics numbers live in research notes, normative "shall" statements in requirements, big design choices in decisions, and the crate map in architecture.
+## Verification and release
 
-## Assurance
+- **Requirements and hazards.** The matrix connects mission goals to software requirements and records which requirements address a hazard. Each leaf names the component responsible for it and how it will be verified.
+- **Changes and tests.** When behavior changes, update the affected requirement and the check that verifies it together. The trace check catches missing links; the tests check behavior.
+- **Reproducible builds and releases.** The repository pins the Rust toolchain, dependencies, and replay viewer version. GitHub Actions checks changes and builds Pages from `main`.
 
-Property tests (proptest) and StrictDoc leaves traced to hazards, design components, and Rust tests are the foothold. `just ci` is the same gate GitHub Actions runs. Heavier proof and mutation testing stay deferred until the roadmap pulls them forward.
+## What the checks cover
+
+Property tests check the frame codec and merge behavior. The simulator also checks that repeated runs with the same inputs produce the same event log. The default Rerun layout lets you inspect a recorded run, including glider estimates, peer status age, and frame outcomes.
+
+The project does not trace every design element to its implementation or link requirements to defect reports. The source coverage view counts trace markers, not executed statements. The checks do not validate the ocean model or demonstrate performance at sea.

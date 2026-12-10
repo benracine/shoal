@@ -1,5 +1,4 @@
-import { WebViewer } from "./vendor/web-viewer/index.js";
-
+const replay = document.getElementById("interactive-replay");
 const host = document.getElementById("viewer");
 const status = document.getElementById("status");
 
@@ -24,6 +23,7 @@ async function main() {
   }
 
   setStatus(`Starting Rerun ${version}…`);
+  const { WebViewer } = await import("./vendor/web-viewer/index.js");
   const viewer = new WebViewer();
   // analytics "off" skips Rerun's one-time usage-data notice and sends nothing.
   // allowFullscreen helps phones use the canvas without our chrome in the way.
@@ -39,7 +39,7 @@ async function main() {
     renderBackend: prefersWebGl() ? "webgl" : "webgpu",
     memoryLimit: "1GiB",
   });
-  setStatus(`Rerun ${version} · ${rrd}`);
+  setStatus("Replay ready. Use the timeline to move through the run.");
 }
 
 /** True when the device looks phone-sized or WebGPU is missing. */
@@ -53,7 +53,19 @@ function prefersWebGl() {
   return narrow || noGpu;
 }
 
-main().catch((err) => {
-  console.error(err);
-  setStatus(err instanceof Error ? err.message : String(err), "error");
-});
+let started = false;
+
+function startWhenOpen() {
+  if (!replay?.open || started) {
+    return;
+  }
+  started = true;
+  main().catch((err) => {
+    console.error(err);
+    host?.setAttribute("hidden", "");
+    setStatus("This browser could not start the replay. Use the captured clip or download the recording above.", "error");
+  });
+}
+
+replay?.addEventListener("toggle", startWhenOpen);
+startWhenOpen();

@@ -1,34 +1,17 @@
 # Overview
 
-The packing problem on an 80 bps channel, the 100-seed result, and how to run a recording. Fleet mix and timing live in the [scenario](scenario.md); the system map in [architecture](architecture.md).
+Twelve simulated gliders track a drifting chemical plume. Every two minutes or so, each can send 32 bytes. In the [comparison](../site/ops.html), choosing readings for their estimated value per byte beat sending the newest readings, but only narrowly.
 
 ## The constraint
 
-Twelve underwater gliders share one acoustic channel at **[80 bits per second](https://acomms.whoi.edu/micro-modem/)** (WHOI Rate-0 style). Each turn carries 32 bytes. Frame loss can reach 50%. After they dive there is no control room and no central controller.
-
-Radio does not work through seawater, so the fleet takes turns on sound. Noise, echoes, and distance drop many frames ([why](scenario.md#how-they-talk)). Roles are fixed before launch: who surveys, who chases. Each vehicle builds its own fleet picture from local sensing and whatever peer data arrives.
-
-On each turn a glider must choose which observations fit in those 32 bytes so peers can still track a drifting plume. The project is named **shoal** for a fish group that keeps formation without a leader.
+The model uses an [80-bit-per-second acoustic link](https://acomms.whoi.edu/micro-modem/). One glider can transmit at a time. Each gets 32 bytes about once every two minutes, and a frame can be lost. While submerged, a glider estimates the plume's location from its own readings and the frames it receives. No central controller gives the fleet a common estimate.
 
 ## Scope
 
-Multi-vehicle work underwater hits a recurring limit: acoustic links are slow, lossy, and half-duplex (one speaker at a time), yet the vehicles still need a shared environmental picture. That picture supports plume tracking, spill mapping, and survey handoff when radio is unavailable. This simulation isolates one slice: given a fixed 32-byte budget and realistic frame loss, which packing rule keeps each vehicle's plume estimate closest to truth?
-
-It uses field-reported channel numbers and stays deterministic. It does not claim to reproduce any one modem or mission end to end. The [research notes](research.md) mark what is in the model versus deferred.
+The [scenario](scenario.md) explains the three packing rules and how the runs were scored. It is one simulated ocean and one fleet configuration. The comparison does not establish which rule would work best on a real deployment.
 
 ## Reference run
 
-A twelve-hour run places four trackers and eight surveyors on a 10 km square ocean. A steady eddy advects a patchy plume that is replaced every four hours. Trackers hold one heading for a three-hour dive, then steer from their own strongest reading or estimate. Surveyors keep a survey line and sample what they cross. The [hosted viewer](https://benracine.github.io/shoal/) replays the ocean, each vehicle's picture error, status age, and channel outcomes in [Rerun](https://rerun.io/).
+The [hosted replay](https://benracine.github.io/shoal/) shows one twelve-hour run. Watch the estimates after the plume moves to a new source. Some gliders are still working from readings of the old plume. This recording shows one run; the chart summarizes the full sweep.
 
-## Result
-
-Across 100 seeds and four frame-loss rates, **value per byte** keeps median picture error lowest. Round-robin is roughly twice as far from the truth. Freshest-first is close but still behind. Open [Results](../site/ops.html) for the interactive chart; packing diagrams also sit on the [GitHub README](https://github.com/benracine/shoal#shoal).
-
-## Run
-
-```sh
-just chart  # refresh the README chart
-just sim    # 12 h scenario → output/shoal.rrd
-just sweep  # CSV + Parquet across seeds and loss rates
-just view   # open in the Rerun web viewer
-```
+To make a recording locally, use `just sim` and then `just view`. See [Contributing](../CONTRIBUTING.md) for setup.

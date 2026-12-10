@@ -1,0 +1,20 @@
+@startuml
+skinparam backgroundColor #141E28
+skinparam defaultFontColor #E8F0F5
+skinparam defaultFontSize 17
+skinparam ArrowColor #91A8B8
+skinparam componentBackgroundColor #1E2D3A
+skinparam componentBorderColor #7AA7BB
+skinparam shadowing false
+skinparam componentStyle uml2
+
+component "shoal-sim" as Sim
+component "shoal-protocol" as Protocol
+component "shoal-vehicle" as Vehicle
+component "shoal-environment" as Ocean
+
+Sim ..> Protocol
+Sim ..> Vehicle
+Sim ..> Ocean
+Vehicle ..> Ocean
+@enduml

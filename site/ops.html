@@ -22,70 +22,39 @@
     <header class="bar docs-chrome"></header>
     <main class="ops-main">
       <p class="chapter-meta"></p>
-      <section class="ops-strip" aria-label="Run context">
-        <div class="ops-card">
-          <span class="ops-k">Fleet</span>
-          <span class="ops-v">12 gliders</span>
-          <span class="ops-s">4 trackers · 8 surveyors</span>
-        </div>
-        <div class="ops-card">
-          <span class="ops-k">Channel</span>
-          <span class="ops-v">80 bps</span>
-          <span class="ops-s">32-byte frames · 10 s slots</span>
-        </div>
-        <div class="ops-card">
-          <span class="ops-k">Evidence</span>
-          <span class="ops-v">100 seeds</span>
-          <span class="ops-s">median of median picture error</span>
-        </div>
-        <div class="ops-card accent">
-          <span class="ops-k">Lowest error</span>
-          <span class="ops-v">Value per byte</span>
-          <span class="ops-s">wins at 0% · 10% · 30% · 50% loss</span>
-        </div>
-      </section>
-
-      <section class="ops-panel">
-        <div class="ops-panel-h">
-          <h1>Results</h1>
-          <p>
-            Picture error vs frame loss. Lower is better. Same 12-hour scenario;
-            only the packing rule and the loss rate change.
-          </p>
-        </div>
-        <div class="ops-chart">
+      <article class="ops-article">
+        <h1>Results</h1>
+        <p class="ops-lede">
+          Value per byte had the lowest median error at all four loss settings.
+          Freshest-first was close. Round-robin was well behind.
+        </p>
+        <figure class="ops-chart">
           <img
             src="./strategy-sweep.svg"
             width="720"
             height="320"
-            alt="Median picture error versus frame loss for value per byte, freshest-first, and round-robin"
+            alt="At all four loss settings, value per byte and freshest-first are close, while round-robin has substantially higher median error."
           />
-        </div>
-        <table class="ops-table">
-          <thead>
-            <tr>
-              <th>Loss</th>
-              <th>Value per byte</th>
-              <th>Freshest-first</th>
-              <th>Round-robin</th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </section>
-
-      <section class="ops-panel muted">
-        <h2>Notes</h2>
+          <figcaption>
+            The simulator measures the distance from each glider's estimate to
+            the true plume center. Each point is the median of 100 run medians
+            for one rule at one configured loss rate.
+          </figcaption>
+        </figure>
+        <h2>What the chart leaves out</h2>
         <p>
-          Value-per-byte packing boosts detections from vehicles still in
-          the plume. A denser React console over the event log is on the
-          roadmap. Current-aware route planning already lives in
-          <span class="mono">shoal-environment::route</span>
-          (<span class="mono">just route</span>).
+          The figure does not show how much individual runs varied, so the small
+          lead over freshest-first is a descriptive result. It also does not
+          isolate the effect of giving extra weight to readings from gliders still
+          detecting the plume. All runs use the same modeled ocean and fleet.
         </p>
-      </section>
+        <h2>Reproduce the comparison</h2>
+        <p>
+          Run <code>just sweep</code> for the per-run CSV and Parquet files.
+          Run <code>just chart</code> to rebuild the README figure.
+        </p>
+      </article>
       <nav class="chapter-nav" aria-label="Chapter"></nav>
     </main>
-    <script type="module" src="./ops.js"></script>
   </body>
 </html>
