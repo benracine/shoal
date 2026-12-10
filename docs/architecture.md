@@ -1,55 +1,39 @@
 # Architecture
 
-A glider can read the plume only at its current position. The simulator keeps the true plume position separately and uses it to score each glider's estimate. This page follows a reading from the sensor to a peer, then maps that path to the Rust crates.
+Shoal runs the ocean, the gliders, and the acoustic link in one process. Each glider has a protocol node with its own observations and last-known peer positions. There is no fleet-wide copy of that state.
 
 ## Simulation loop
 
-```mermaid
-flowchart TD
-    run["shoal-sim run<br/>integer time, one seed"]
-    env["Environment<br/>eddy current, plume"]
-    veh["Vehicles<br/>survey, or track their estimate"]
-    node["Protocol node<br/>picture, strategy, CRC"]
-    chan["Channel<br/>10 s slots, loss, range"]
-    log[("Event log")]
-    rr["Rerun blueprint"]
-    run --> env
-    run --> veh
-    run --> node
-    env -->|current, concentration| veh
-    node -->|32-byte frame| chan
-    chan -->|deliver, lose, or reject| node
-    run --> log
-    log --> rr
-    rr --> rrd[("shoal.rrd")]
-```
-
-The next diagram follows one reading from the sensor to a peer.
+**How does a reading reach another glider?** The simulator samples each glider every 20 seconds, starting at its launch position. After launch, it advances the ocean and moves each glider before sampling. A reading at or above the detection threshold becomes an observation. It can stay on that glider for several ticks before the glider gets a turn to broadcast.
 
 ```mermaid
 flowchart TD
-    plume(["Plume<br/>(truth)"])
-    subgraph A["Vehicle A"]
-        direction TB
-        aobs["Sensor reading"] --> astate["Shared state"]
-        astate --> astrat["Sending strategy"]
-    end
-    chan{{"Acoustic channel<br/>slots, loss, range"}}
-    subgraph B["Vehicle B"]
-        direction TB
-        bstate["Shared state<br/>(CRDT merge)"] --> best["Plume estimate"]
-    end
-    err["Picture error"]
-    plume -->|sensed| aobs
-    astrat -->|32-byte frame| chan
-    chan -->|delivered| bstate
-    best --> err
-    plume -.->|compared with| err
+    accTitle: From a local observation to a peer's estimate
+    accDescr: The sender stores a detection on a tick and broadcasts a frame on its slot. Delivery can fail for each peer. A peer checks a frame at arrival and includes accepted observations in its estimate on the next tick.
+    sample["Tick: A stores a local detection"]
+    slot["A's slot: broadcast one frame"]
+    channel{"Frame reaches B?"}
+    decode{"B decodes frame on arrival"}
+    merge["B updates its local picture"]
+    tick["Next tick: B recomputes its estimate"]
+    loss["No arrival"]
+    reject["Frame discarded"]
+    sample -->|If selected| slot
+    slot --> channel
+    channel -->|In range and not lost| decode
+    channel -->|Out of range or lost| loss
+    decode -->|Valid| merge
+    decode -->|Invalid| reject
+    merge --> tick
 ```
+
+The frame holds up to 32 bytes: A's status, up to four selected observations, and a checksum. A sends it once; the simulator applies range, loss, and possible corruption separately for each peer. If a frame gets through, the arrival is scheduled after airtime plus travel time. B checks the frame format and checksum before changing its state. Receiving a frame does not trigger steering or recompute the estimate. That estimate is refreshed on a tick and can inform a tracker's heading at a later dive boundary.
 
 ## State and messages
 
-A node stores plume observations in a grow-only map and keeps the latest status for each vehicle. Merging a duplicate observation or receiving observations in a different order does not change the merged state for the same set of inputs. A vehicle can still have a different estimate from its peers when they have received different observations. The estimator downweights old readings, and the replay carries their age separately.
+The node keeps observations by key and accepts newer status for each vehicle. A repeat of the same observation does not add another copy. Each estimate uses the observations that its node has received or collected locally, so two gliders can disagree.
+
+The simulator knows the true plume center and uses it to score the estimates. Gliders sample local concentration; they do not receive the true center. A completed reference run supplies the tick and transmission records for Rerun. The sweep uses run summaries to write CSV and Parquet instead.
 
 ## Invariants
 
@@ -58,6 +42,22 @@ A node stores plume observations in a grow-only map and keeps the latest status 
 - **Recording:** only the simulator crate writes to Rerun. New simulation state should be visible in playback.
 
 ## Code map
+
+**Where does that work live in Rust?** An arrow points from a crate to a crate it depends on. The arrows here do not show messages. In particular, the protocol crate has no dependency on the ocean, glider, or simulator crates.
+
+```mermaid
+flowchart TD
+    accTitle: Shoal workspace crate dependencies
+    accDescr: The simulator depends on the protocol, vehicle, and environment crates. The vehicle crate also depends on the environment. The protocol has no dependency on the other Shoal crates.
+    sim["shoal-sim"]
+    vehicle["shoal-vehicle"]
+    env["shoal-environment"]
+    protocol["shoal-protocol"]
+    sim --> protocol
+    sim --> vehicle
+    sim --> env
+    vehicle --> env
+```
 
 Design-component UIDs in [`requirements/design.sdoc`](../requirements/design.sdoc) match these crates for the requirements matrix.
 
@@ -75,6 +75,6 @@ The `sweep` binary writes CSV and Parquet; `scripts/chart_sweep.py` aggregates w
 
 See the [roadmap](roadmap.md) for planned work.
 
-- **Mission ops UI:** the Pages [Results](../site/ops.html) board is shows the experiment. A proposed React console would read the event log or Parquet output.
+- **Mission ops UI:** the Pages [Results](../site/ops.html) board shows the experiment. A proposed React console would read the event log or Parquet output.
 - **Current-aware routing:** [`route`](../crates/shoal-environment/src/route.rs) plans minimum-time paths on the eddy (`just route` / `route_demo`); the path planner is not used to steer vehicles in the reference run.
 - Also deferred: a satellite gateway with a QUIC shore link, delta CRDTs with version vectors, Merkle-tree sync, Kani proofs, [cargo-mutants](https://mutants.rs/) on protocol crates, and real ocean data.
