@@ -11,19 +11,19 @@ Build output goes to `~/.cache/cargo-target/swarm` (set in `.cargo/config.toml`)
 ## Everyday commands
 
 ```sh
-just sim      # run a scenario, write output/shoal.rrd
-just view     # open output/shoal.rrd in the Rerun web viewer
-just sweep    # seed sweep → output/sweep.csv + .parquet
 just chart    # aggregate sweep into docs/images/strategy-sweep.svg
-just route    # current-aware path demo across the eddy
-just preview  # refresh docs/images/shoal-preview.svg from a short run
-just softwrap # one source line per paragraph (viewer wraps)
-just docs     # render markdown docs into site/dist/docs (no recording needed)
-just site     # build the full Pages artifact: viewer + docs + requirements
-just test     # run tests
-just lint     # rustfmt, clippy, markdownlint
-just reqs     # check requirements and their test links
 just ci       # everything GitHub Actions runs, in the same order
+just docs     # render markdown docs into site/dist/docs (no recording needed)
+just lint     # rustfmt, clippy, markdownlint
+just preview  # refresh docs/images/shoal-preview.svg from a short run
+just reqs     # check requirements and their test links
+just route    # current-aware path demo across the eddy
+just sim      # run a scenario, write output/shoal.rrd
+just site     # build the full Pages artifact: viewer + docs + requirements
+just softwrap # one source line per paragraph (viewer wraps)
+just sweep    # seed sweep → output/sweep.csv + .parquet
+just test     # run tests
+just view     # open output/shoal.rrd in the Rerun web viewer
 ```
 
 `just docs` is the fast loop for prose. `just site` still builds everything the hosted site needs, including StrictDoc under `/requirements/`.
