@@ -61,6 +61,7 @@ stage_reqs() {
 stage_pages() {
     # Source-level R2.3 inspection; the Pages workflow also checks the built dist.
     python3 scripts/check_pages.py
+    node scripts/check_docs_navigation.cjs
 }
 
 stage_deny() {
