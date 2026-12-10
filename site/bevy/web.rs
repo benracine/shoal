@@ -6,7 +6,7 @@ use bevy::ecs as bevy_ecs;
 use bevy::{core_pipeline::tonemapping::Tonemapping, prelude::*, window::Window};
 use wasm_bindgen::prelude::*;
 
-use super::{Frame, GLIDERS, Glider, LAST_SECOND, Recordings, SLOT_SECONDS, slot};
+use super::{Frame, GLIDERS, Glider, LAST_SECOND, Recordings, SLOT_SECONDS, guided, slot};
 
 const WEST: Color = Color::srgb(0.29, 0.82, 0.98);
 const EAST: Color = Color::srgb(0.99, 0.59, 0.30);
@@ -89,15 +89,11 @@ fn group(i: usize) -> Color {
 }
 
 fn ocean(x: f32, north: f32, depth: f32) -> Vec3 {
-    Vec3::new(
-        (x - 5_000.0) / 1_000.0,
-        -depth / 250.0,
-        (north - 5_000.0) / 1_000.0,
-    )
+    Vec3::from_array(super::ocean(x, north, depth))
 }
 
-fn location(Glider(x, north, depth, _, _): &Glider) -> Vec3 {
-    ocean(*x, *north, *depth)
+fn location(glider: &Glider) -> Vec3 {
+    Vec3::from_array(super::location(glider))
 }
 
 fn setup(
@@ -221,31 +217,6 @@ fn setup(
         });
 }
 
-fn guided(second: f32) -> (Vec3, Vec3) {
-    let shots = [
-        (0.0, Vec3::new(8.0, 8.0, 12.0), 0.0),
-        (300.0, Vec3::new(7.0, 5.0, 11.0), 0.0),
-        (1_170.0, Vec3::new(4.4, 3.2, 9.5), -0.6),
-        (1_420.0, Vec3::new(3.8, 3.6, 9.4), 0.7),
-        (2_400.0, Vec3::new(0.0, 3.1, 9.5), 0.0),
-        (2_600.0, Vec3::new(-2.9, 4.1, 10.0), -0.3),
-        (LAST_SECOND, Vec3::new(-8.0, 8.0, 12.0), 0.0),
-    ];
-    let end = shots
-        .iter()
-        .position(|shot| shot.0 >= second)
-        .unwrap_or(shots.len() - 1)
-        .max(1);
-    let (ta, a, xa) = shots[end - 1];
-    let (tb, b, xb) = shots[end];
-    let t = (second - ta) / (tb - ta);
-    let blend = t * t * (3.0 - 2.0 * t);
-    (
-        a.lerp(b, blend),
-        Vec3::new(xa + (xb - xa) * blend, -0.65, 0.0),
-    )
-}
-
 #[allow(clippy::type_complexity)]
 fn apply_replay(
     replay: Res<Replay>,
@@ -259,11 +230,10 @@ fn apply_replay(
     let idx = slot(c.second);
     let frame = &run.frames[idx];
     let next = &run.frames[(idx + 1).min(run.frames.len() - 1)];
-    let mix = (c.second % SLOT_SECONDS) / SLOT_SECONDS;
     for (GliderBody(i), mut transform) in &mut bodies {
         let a = location(&frame.2[*i]);
         let b = location(&next.2[*i]);
-        transform.translation = a.lerp(b, mix);
+        transform.translation = Vec3::from_array(super::glider_position(run, c.second, *i));
         let old = if idx > 0 && a.distance_squared(b) < 0.00001 {
             location(&run.frames[idx - 1].2[*i])
         } else {
@@ -286,7 +256,10 @@ fn apply_replay(
                     Vec3::new(0.0, -0.62, 0.0),
                 )
             }
-            _ => guided(c.second),
+            _ => {
+                let (eye, look) = guided(run, c.second);
+                (Vec3::from_array(eye), Vec3::from_array(look))
+            }
         };
         *transform = Transform::from_translation(from).looking_at(to, Vec3::Y);
     }
