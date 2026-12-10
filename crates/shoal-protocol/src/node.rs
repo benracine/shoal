@@ -138,9 +138,16 @@ impl Node {
     /// # Errors
     ///
     /// The [`FrameError`] if the bytes fail to decode; the frame is then
-    /// discarded without touching any state.
+    /// discarded without touching any state. Also returns
+    /// [`FrameError::FleetIdentity`] for an invalid sender or origin.
     pub fn receive(&mut self, bytes: &[u8]) -> Result<usize, FrameError> {
         let frame = Frame::decode(bytes)?;
+        if frame.sender == self.id
+            || frame.sender >= self.fleet
+            || frame.obs.iter().any(|(key, _)| key.origin >= self.fleet)
+        {
+            return Err(FrameError::FleetIdentity);
+        }
         self.heard = self.heard.saturating_add(1);
         let _accepted = self.picture.update_status(frame.sender, frame.status);
         let mut new = 0_usize;
@@ -426,7 +433,7 @@ fn ratio(num: u32, den: u32) -> f32 {
 )]
 mod tests {
     use super::{INFORMED_MINORITY_BOOST, Node, informed_minority_boost};
-    use crate::codec::MAX_OBS;
+    use crate::codec::{Frame, FrameError, MAX_OBS};
     use crate::picture::{Obs, ObsKey, Stamp, Status};
     use crate::quant::Grid;
     use crate::strategy::Strategy;
@@ -447,6 +454,53 @@ mod tests {
             );
         }
         node
+    }
+
+    /// @relation(R1.5, scope=function)
+    #[test]
+    fn invalid_frame_identity_leaves_picture_and_counters_unchanged() {
+        let mut receiver = node(Strategy::RoundRobin, 1);
+        let prior = receiver.picture().clone();
+        let heard = receiver.heard;
+        let observation = Obs {
+            x: 3,
+            y: 7,
+            level: 9,
+        };
+        for (sender, origin) in [(0, 1), (4, 1), (1, 4)] {
+            let frame = Frame {
+                sender,
+                status: Status {
+                    stamp: Stamp(8),
+                    x: 5,
+                    y: 6,
+                },
+                obs: vec![
+                    (
+                        ObsKey {
+                            origin: 2,
+                            stamp: Stamp(6),
+                        },
+                        observation,
+                    ),
+                    (
+                        ObsKey {
+                            origin,
+                            stamp: Stamp(7),
+                        },
+                        observation,
+                    ),
+                ],
+            };
+            let bytes = frame.encode().expect("valid frame encoding");
+            assert_eq!(
+                receiver.receive(&bytes),
+                Err(FrameError::FleetIdentity),
+                "reject sender {sender}, origin {origin}"
+            );
+            assert_eq!(receiver.picture(), &prior, "no partial merge on rejection");
+            assert_eq!(receiver.heard, heard, "a rejected frame is not heard");
+        }
     }
 
     fn sent(node: &mut Node, now: Stamp) -> Vec<u16> {
