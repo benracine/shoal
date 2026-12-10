@@ -44,8 +44,8 @@ function scenario({ hasChapter = true, hasNext = true } = {}) {
     startMargin(x, y, wrapped = false) {
       fire("touchstart", { target: wrapped ? wrapper : body, touches: [touch(x, y)] });
     },
-    end(x, y) {
-      fire("touchend", { touches: [], changedTouches: [touch(x, y)] });
+    end(x, y, onCancel = () => {}) {
+      fire("touchend", { touches: [], changedTouches: [touch(x, y)], cancelable: true, preventDefault: onCancel });
     },
     key(key) {
       fire("keydown", { key, target: body, preventDefault() {} });
@@ -63,7 +63,7 @@ const cases = [
   ["diagonal", {}, (s) => { s.start(190, 120); s.end(290, 210); }, []],
   ["screen edge", {}, (s) => { s.start(10, 120); s.end(210, 120); }, []],
   ["header", {}, (s) => { s.start(100, 120, { parentElement: null }); s.end(230, 120); }, []],
-  ["link or table", {}, (s) => { s.start(100, 120, { closest: () => ({}) }); s.end(230, 120); }, []],
+  ["table or navigation", {}, (s) => { s.start(100, 120, { closest: () => ({}) }); s.end(230, 120); }, []],
   ["horizontal scrolling", {}, (s) => {
     s.start(100, 120, { scrollWidth: 500, clientWidth: 200, overflowX: "auto" });
     s.end(230, 120);
@@ -84,6 +84,18 @@ for (const [name, options, action, expected] of cases) {
   action(state);
   assert.deepEqual(state.routes, expected, name);
 }
+
+const linkedText = scenario();
+let canceled = false;
+const linkTarget = { closest: (selector) => selector.split(", ").includes("a") ? {} : null };
+linkedText.start(250, 120, linkTarget);
+linkedText.end(150, 120, () => { canceled = true; });
+assert.deepEqual(linkedText.routes, ["/next"], "long swipes can start on text links");
+assert.equal(canceled, true, "a recognized swipe cancels the synthetic click");
+const tap = scenario();
+tap.start(150, 120, linkTarget);
+tap.end(150, 120, () => assert.fail("an ordinary tap must not be canceled"));
+assert.deepEqual(tap.routes, [], "ordinary link taps do not turn pages");
 
 const results = fs.readFileSync(path.join(__dirname, "../site/ops.html"), "utf8");
 assert.match(results, /<figcaption>/, "Results must explain the sweep without JavaScript");
