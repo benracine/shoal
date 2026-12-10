@@ -62,11 +62,16 @@
     window.location.assign(link.href);
   });
 
-  // Restrict gestures to chapter content, away from the header and replay.
+  // Enable on chapters only, including the blank page margins.
   var chapter = document.querySelector("main.doc, main.ops-main, main.layout_main");
   if (!chapter) return;
 
   var start = null;
+  function isChapterSurface(target) {
+    return chapter.contains(target) || target === chapter.parentElement ||
+      target === document.body || target === document.documentElement;
+  }
+
   function canStart(target) {
     if (!target || typeof target.closest !== "function" ||
         target.closest("a, button, input, textarea, select, [contenteditable], canvas, iframe, pre, .table-wrap")) {
@@ -83,7 +88,7 @@
 
   document.addEventListener("touchstart", function (event) {
     start = null;
-    if (event.touches.length !== 1 || !chapter.contains(event.target) ||
+    if (event.touches.length !== 1 || !isChapterSurface(event.target) ||
         !canStart(event.target)) return;
     var touch = event.touches[0];
     // Leave the edges to the browser's back and forward gestures.
