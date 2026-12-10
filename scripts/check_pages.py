@@ -63,12 +63,24 @@ def test_site_source_pins_matching_viewer() -> None:
     )
 
 
+def check_replay_fallback(html: str) -> None:
+    """The review path works before the interactive viewer opens."""
+    intro, replay = html.split('<details id="interactive-replay">', 1)
+    for link in ("ops.html", "shoal-rerun.gif", "requirements/", "shoal.rrd"):
+        assert f'href="./{link}"' in intro, f"missing static replay fallback: {link}"
+    assert "<summary>Open interactive replay</summary>" in replay
+    assert "<noscript>" in replay
+
+
 def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     """Built Pages artifact serves the recording next to the pinned viewer."""
     sdk = pinned_sdk_version()
     index = dist / "index.html"
     assert index.is_file(), f"missing {index}"
     text = index.read_text()
+    check_replay_fallback(text)
+    clip = dist / "shoal-rerun.gif"
+    assert clip.is_file() and clip.stat().st_size > 0, f"missing published clip {clip}"
     assert f'content="{sdk}"' in text or f'data-rerun-version="{sdk}"' in text
     home_nav = re.search(r"<header class=\"bar\">(.*?)</header>", text, flags=re.S)
     assert home_nav, "viewer must have a top bar"
@@ -364,6 +376,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
 
 def main() -> None:
     test_site_source_pins_matching_viewer()
+    check_replay_fallback((ROOT / "site" / "index.html").read_text())
     print(f"source OK: site pins Rerun {PIN} for shoal.rrd")
     if len(sys.argv) > 1:
         dist = Path(sys.argv[1])
