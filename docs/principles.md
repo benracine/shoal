@@ -1,10 +1,12 @@
 # Principles
 
-Shoal connects its requirements to the code and checks that cover them. The [requirements browser](../requirements/) shows the links in both directions: start at a requirement and find its evidence, or start at a linked test and see what it verifies.
+[StrictDoc](https://strictdoc.readthedocs.io/) turns the requirements in `requirements/*.sdoc` into a browsable reference. Each requirement has a stable ID and links to related requirements, design components, hazards where applicable, and verification. The [traceability matrix](https://benracine.github.io/shoal/requirements/traceability_matrix.html) brings those links together.
+
+Bidirectional traceability means you can start with a requirement and find the check that covers it, or start with a test's `@relation` marker and find the requirement it verifies. The reverse link matters when behavior changes: it tells you which requirement to review before you change a test.
 
 ## Follow one requirement
 
-R4.1 covers a tracker's next dive after it detects the plume. The requirement links to the vehicle component, and the Rust test `next_dive_aims_at_the_strongest_sample` links back to R4.1 with an `@relation` marker. Other requirements link to hazard records where they address a particular failure.
+R4.1 covers a tracker's next dive after it detects the plume. The requirement links to the vehicle component, and the Rust test `next_dive_aims_at_the_strongest_sample` links back to R4.1 with an `@relation` marker. For a hazard example, R4.2 requires gliders to stay inside the operating area and links to the hazard `H-OUT-OF-AREA`.
 
 `just reqs` checks that implemented requirements have verification links. `just test` runs the Rust tests. A complete link in the traceability matrix does not mean the corresponding test has passed.
 
