@@ -15,6 +15,9 @@
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica,
     Arial, sans-serif;
 
+  /* Above the StrictDoc sticky header, below its dialogs. */
+  --shoal-nav-layer: 1200;
+
   --color-bg-main: var(--bg);
   --color-bg-contrast: var(--panel);
   --color-bg-secondary: var(--panel-2);
@@ -34,88 +37,6 @@ body {
   background: var(--bg) !important;
   color: var(--text) !important;
   font-family: var(--sans) !important;
-}
-
-/* Same sticky docs-chrome + chapter page-turns as hosted prose (injected). */
-.docs-chrome {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.55rem 1.1rem;
-  padding: 0.55rem 1rem;
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in oklab, var(--panel) 90%, transparent);
-  backdrop-filter: blur(8px);
-  position: sticky;
-  top: 0;
-  z-index: 40;
-}
-
-.docs-chrome .brand {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem 0.75rem;
-  min-width: 0;
-}
-
-.docs-chrome .name {
-  color: var(--text);
-  font-size: 1.15rem;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-  text-decoration: none;
-  line-height: 1.2;
-}
-
-.docs-chrome .doc-nav {
-  display: flex;
-  flex: 1 1 14rem;
-  flex-wrap: wrap;
-  gap: 0.45rem 0.85rem;
-  min-width: 0;
-  background: transparent !important;
-  border: 0 !important;
-}
-
-.docs-chrome .doc-nav a {
-  color: var(--accent);
-  text-decoration: none;
-  font-size: 0.84rem;
-}
-
-.docs-chrome .doc-nav a:hover {
-  color: var(--accent-hover);
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-}
-
-.docs-chrome .doc-nav a[aria-current="page"] {
-  color: var(--text);
-  text-decoration: none;
-  box-shadow: inset 0 -0.12rem 0 var(--accent);
-}
-
-.docs-chrome .leave {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.7rem;
-  margin-left: auto;
-  background: transparent !important;
-  border: 0 !important;
-}
-
-.docs-chrome .leave a {
-  color: var(--muted);
-  text-decoration: none;
-  font-size: 0.78rem;
-}
-
-.docs-chrome .leave a:hover {
-  color: var(--accent-hover);
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
 }
 
 .chapter-meta {
@@ -180,83 +101,6 @@ body {
   text-underline-offset: 0.18em;
 }
 
-.docs-chrome .doc-jump {
-  display: none;
-}
-
-@media (max-width: 900px) {
-  .docs-chrome .doc-nav {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-    padding-bottom: 0.15rem;
-  }
-
-  .docs-chrome .doc-nav a {
-    flex: 0 0 auto;
-    white-space: nowrap;
-    font-size: 0.8rem;
-  }
-
-  .docs-chrome .doc-jump {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 0.75rem;
-    width: 100%;
-    order: 3;
-    padding: 0.15rem 0 0.05rem;
-    border-top: 1px solid color-mix(in oklab, var(--line) 80%, transparent);
-  }
-
-  .docs-chrome .doc-jump-prev,
-  .docs-chrome .doc-jump-next,
-  .docs-chrome .doc-jump-here {
-    flex: 1 1 0;
-    min-width: 0;
-    font-size: 0.78rem;
-    line-height: 1.25;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-decoration: none;
-  }
-
-  .docs-chrome .doc-jump-prev {
-    color: var(--accent);
-    text-align: left;
-  }
-
-  .docs-chrome .doc-jump-next {
-    color: var(--accent);
-    text-align: right;
-  }
-
-  .docs-chrome .doc-jump-here {
-    color: var(--text);
-    text-align: center;
-    font-weight: 550;
-  }
-
-  .docs-chrome .doc-jump-slot {
-    flex: 1 1 0;
-  }
-
-  .docs-chrome .doc-jump-prev:hover,
-  .docs-chrome .doc-jump-next:hover {
-    color: var(--accent-hover);
-    text-decoration: underline;
-    text-underline-offset: 0.18em;
-  }
-
-  .docs-chrome .leave {
-    width: 100%;
-    margin-left: 0;
-    order: 4;
-  }
-}
 
 a {
   color: var(--color-link);
@@ -372,34 +216,4 @@ th {
 td,
 th {
   border-color: var(--line) !important;
-}
-
-/* Main destinations are links, so switching views does not require JavaScript. */
-.docs-chrome .view-tabs {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: .25rem;
-  background: transparent !important;
-}
-.docs-chrome .view-tabs a {
-  color: var(--muted);
-  font-size: .88rem;
-  font-weight: 600;
-  text-decoration: none;
-  padding: .38rem .55rem;
-  white-space: nowrap;
-  border: 1px solid transparent;
-  border-radius: .32rem;
-}
-.docs-chrome .view-tabs a:hover,
-.docs-chrome .view-tabs a[aria-current="page"] {
-  color: var(--text);
-  border-color: var(--line);
-  background: color-mix(in oklab, var(--accent) 12%, var(--panel));
-}
-@media (max-width: 900px) {
-  .docs-chrome .view-tabs:not([data-section="docs"]) + .doc-nav {
-    display: none;
-  }
 }
