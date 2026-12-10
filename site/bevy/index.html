@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bevy preview · Shoal</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./docs.css">
+<link rel="stylesheet" href="./bevy-preview.css">
+</head>
+<body>
+<!-- SHARED_SITE_HEADER -->
+<main class="bevy-page">
+  <header class="bevy-intro">
+    <a href="./reconnect-viewer.html">← JS replay</a>
+    <h1>Bevy preview</h1>
+    <p>The same reconnect recordings, rendered in Rust with Bevy. Switch recordings to compare what the west gliders know at the same moment.</p>
+  </header>
+  <p id="bevy-status" role="status">Loading the Bevy renderer…</p>
+  <noscript><p>Bevy needs JavaScript to start WebAssembly. See the <a href="./reconnect-viewer.html">original replay</a> for the other viewer.</p></noscript>
+  <div class="bevy-controls">
+    <div class="bevy-field"><label for="recording">Recording</label><select id="recording" disabled><option value="partition">Fleet split</option><option value="independent">Scattered loss</option></select></div>
+    <div class="bevy-field"><label for="camera">Camera</label><select id="camera" disabled><option value="0">Guided</option><option value="1">Top view</option><option value="2">Orbit</option></select></div>
+  </div>
+  <div class="bevy-stage">
+    <canvas id="bevy-canvas" aria-label="Bevy 3D rendering of the recorded glider tracks, plume center and acoustic receptions"></canvas>
+  </div>
+  <dl class="bevy-scores">
+    <div><dt>West error</dt><dd id="west-error">—</dd></div>
+    <div><dt>No estimate</dt><dd id="west-missing">—</dd></div>
+    <div><dt>Recovery</dt><dd id="west-recovery">—</dd></div>
+  </dl>
+  <p id="contact">No slot loaded.</p>
+  <section class="bevy-controls" aria-label="Replay timeline">
+    <button id="play" type="button" disabled>Play</button>
+    <label class="scrub">Time <input id="time" type="range" min="0" max="3600" value="0" disabled></label>
+    <output id="clock" for="time">00:00</output>
+    <div class="bevy-jumps">
+      <button type="button" data-time="0" disabled>Start</button>
+      <button type="button" data-time="300" disabled>Split · 05:00</button>
+      <button type="button" data-time="1200" disabled>Plume moves · 20:00</button>
+      <button type="button" data-time="2400" disabled>Reconnect · 40:00</button>
+    </div>
+  </section>
+  <p class="bevy-legend"><strong>Blue:</strong> west gliders. <strong>Orange:</strong> east gliders. <strong>Green disc:</strong> true plume center on a reference plane. Small rings mark glider estimates. Depth is exaggerated 4×. Drag the scene to orbit, or use the camera menu.</p>
+  <p><a href="./docs/reconnect.html">Read the experiment</a></p>
+</main>
+<script type="module" src="./bevy-preview.js"></script>
+</body>
+</html>

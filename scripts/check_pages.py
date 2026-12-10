@@ -437,6 +437,22 @@ def test_reference_pages(dist: Path) -> None:
             if frag:
                 assert f'id="{frag}"' in (dist / dest).read_text(), f"{route}: broken link {href}"
 
+
+def test_optional_bevy_preview(dist: Path) -> None:
+    """The JS replay links to Bevy only when the renderer is actually bundled."""
+    replay = (dist / "reconnect-viewer.html").read_text()
+    preview = dist / "bevy-replay.html"
+    link = 'href="./bevy-replay.html"'
+    assert (link in replay) == preview.is_file()
+    if preview.is_file():
+        text = preview.read_text()
+        assert 'href="./reconnect-viewer.html">← JS replay</a>' in text
+        assert 'src="./bevy-preview.js"' in text and 'id="bevy-canvas"' in text
+        assert 'aria-current="location">3D Replay</a>' in text
+        for asset in ("bevy-preview.js", "bevy-preview.css",
+                      "bevy-runtime/shoal_bevy_preview.js", "bevy-runtime/shoal_bevy_preview_bg.wasm"):
+            assert (dist / asset).stat().st_size > 0, f"missing preview asset {asset}"
+
 def main() -> None:
     test_site_source_pins_matching_viewer()
     check_replay_fallback((ROOT / "site" / "index.html").read_text())
@@ -446,6 +462,7 @@ def main() -> None:
         test_built_site_hosts_recording_and_pin(dist)
         test_built_navigation(dist)
         test_reference_pages(dist)
+        test_optional_bevy_preview(dist)
         print(f"dist OK: {dist}")
 
 

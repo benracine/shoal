@@ -1,0 +1,18 @@
+.bevy-page { width: min(70rem, 100%); margin: 0 auto; padding: clamp(1rem, 3vw, 2rem); }
+.bevy-intro p { max-width: 60ch; color: var(--muted); }
+.bevy-intro h1 { margin: .45rem 0; font-size: clamp(1.7rem, 6vw, 3.2rem); letter-spacing: -.035em; }
+.bevy-stage { height: clamp(19rem, 55vh, 37rem); overflow: hidden; border: 1px solid #386275; border-radius: .65rem; background: radial-gradient(ellipse at 50% 0%, #143d4e, #071723 75%); }
+#bevy-canvas { display: block; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; }
+.bevy-controls { display: flex; align-items: center; gap: .45rem .8rem; flex-wrap: wrap; margin: .6rem 0; }
+.bevy-controls :is(label, .bevy-field) { display: flex; align-items: center; gap: .5rem; }
+.bevy-controls :is(button, select) { min-height: 44px; color: var(--text); background: var(--panel-2); border: 1px solid #435b65; border-radius: .35rem; padding: .4rem .55rem; font: inherit; }
+.bevy-controls :is(button, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bevy-controls :disabled { opacity: .5; }
+.bevy-controls .scrub { flex: 1 1 10rem; min-width: 0; }
+.scrub input { width: 100%; min-width: 0; accent-color: var(--accent); }
+.bevy-jumps { display: flex; flex: 1 0 100%; gap: .45rem; flex-wrap: wrap; }
+.bevy-scores { display: flex; flex-wrap: wrap; gap: .6rem 1.8rem; margin-bottom: .65rem; }
+.bevy-scores dt, .bevy-legend { color: var(--muted); }
+.bevy-scores dd { margin: 0; font-variant-numeric: tabular-nums; }
+#clock { font-variant-numeric: tabular-nums; }
+#bevy-status[data-error] { color: #ffbf99; }
