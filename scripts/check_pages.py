@@ -49,7 +49,11 @@ def test_site_source_pins_matching_viewer() -> None:
     html = (ROOT / "site" / "index.html").read_text()
     assert f'content="{sdk}"' in html, "index.html missing shoal-rerun-version meta"
     assert f'data-rerun-version="{sdk}"' in html, "index.html missing recording pin"
-    assert 'href="./shoal.rrd"' in html, "index.html does not link the curated recording"
+    assert 'href="./shoal.rrd"' in html, "index.html does not link the reference recording"
+    assert 'href="./?replay=reference"' in html, "index.html does not open the reference recording"
+    assert 'data-rrd="./reconnect-paired.rrd"' in html, "paired recording must be the default"
+    for seconds in (0, 1200, 2400):
+        assert f'data-seconds="{seconds}"' in html, f"missing replay jump at {seconds}s"
 
     main_js = (ROOT / "site" / "main.js").read_text()
     assert "@rerun-io/web-viewer" in main_js or "web-viewer/index.js" in main_js
@@ -76,10 +80,10 @@ def test_site_source_pins_matching_viewer() -> None:
 
 def check_replay_fallback(html: str) -> None:
     """The review path works before the interactive viewer opens."""
-    intro, replay = html.split('<details id="interactive-replay">', 1)
-    for link in ("ops.html", "shoal-rerun.gif", "requirements/", "shoal.rrd"):
+    intro, replay = html.split('<details id="interactive-replay" open>', 1)
+    for link in ("ops.html", "shoal-rerun.gif", "requirements/", "shoal.rrd", "reconnect-paired.rrd"):
         assert f'href="./{link}"' in intro, f"missing static replay fallback: {link}"
-    assert "<summary>Open interactive replay</summary>" in replay
+    assert "Paired reconnect replay</summary>" in replay
     assert "<noscript>" in replay
 
 
@@ -116,8 +120,11 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert ops_src.count('href="./docs/') == 0, (
         "Results source must not hand-maintain docs chapter hrefs"
     )
-    rrd = dist / "shoal.rrd"
-    assert rrd.is_file() and rrd.stat().st_size > 0, f"missing recording at {rrd}"
+    for name in ("shoal.rrd", "reconnect-paired.rrd"):
+        rrd = dist / name
+        assert rrd.is_file() and rrd.stat().st_size > 0, f"missing recording at {rrd}"
+        with rrd.open("rb") as stream:
+            assert stream.read(4) == b"RRF2", f"invalid recording at {rrd}"
     viewer = dist / "vendor" / "web-viewer"
     for name in ("index.js", "re_viewer.js", "re_viewer_bg.wasm"):
         path = viewer / name
@@ -494,7 +501,7 @@ def test_reviewer_walkthrough(dist: Path) -> None:
 def main() -> None:
     test_site_source_pins_matching_viewer()
     check_replay_fallback((ROOT / "site" / "index.html").read_text())
-    print(f"source OK: site pins Rerun {PIN} for shoal.rrd")
+    print(f"source OK: site pins Rerun {PIN} for the reference and paired reconnect recordings")
     if len(sys.argv) > 1:
         dist = Path(sys.argv[1])
         test_built_site_hosts_recording_and_pin(dist)

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Build the GitHub Pages artifact: embedded Rerun viewer, docs, requirements,
-# and the curated shoal.rrd (never committed).
+# with the reference and paired reconnect recordings (never committed).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 RRD="${1:-output/shoal.rrd}"
+PAIR="${2:-output/reconnect/reconnect-paired.rrd}"
 RERUN_VERSION="$(sed -n 's/^rerun_version := "\(.*\)"/\1/p' justfile | head -n 1)"
 VIEWER_SRC="site/node_modules/@rerun-io/web-viewer"
 
@@ -15,6 +16,11 @@ if [ -z "$RERUN_VERSION" ]; then
 fi
 if [ ! -f "$RRD" ]; then
     echo "error: missing recording at $RRD (run: cargo run --release -p shoal-sim)" >&2
+    exit 1
+fi
+
+if [ ! -f "$PAIR" ]; then
+    echo "error: missing paired recording at $PAIR (run: cargo run --release --locked -p shoal-sim --bin reconnect -- --paired-only)" >&2
     exit 1
 fi
 
@@ -28,6 +34,7 @@ cp site/index.html site/main.js site/style.css site/docs.css site/docs-keys.js \
     site/reconnect-viewer.html site/reconnect-viewer.js site/reconnect-replay.json site/dist/
 (cd site && npm run build:reconnect)
 cp "$RRD" site/dist/shoal.rrd
+cp "$PAIR" site/dist/reconnect-paired.rrd
 cp docs/images/shoal-rerun.gif site/dist/shoal-rerun.gif
 printf '%s\n' "$RERUN_VERSION" > site/dist/rerun-version.txt
 
