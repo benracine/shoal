@@ -15,6 +15,7 @@ Shoal tests how twelve simulated underwater gliders share measurements of a drif
 ## Reference
 
 - [Architecture](architecture.md): how a measurement moves through the Rust code.
+- [Rust API](https://benracine.github.io/shoal/rustdoc/): crate reference, source, and search.
 - [Principles](principles.md) and [Requirements](../requirements/): development rules and the requirements linked to tests.
 - [Research](research.md): which parameters have field sources and which are assumptions.
 - [Decisions](adr/), [Roadmap](roadmap.md), and [Contributing](../CONTRIBUTING.md): design records, open work, and local setup.

@@ -65,7 +65,13 @@ jobs:
         run: cargo build --release --locked -p shoal-sim
       - name: Record the curated scenario
         run: cargo run --release --locked -p shoal-sim --bin shoal-sim
+      - name: Build public Rust API docs
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --workspace --lib --no-deps --locked
       - name: Build the static site
+        env:
+          SHOAL_RUSTDOC_DIR: ${{ github.workspace }}/target/doc
         run: scripts/build_site.sh output/shoal.rrd
       - uses: actions/upload-pages-artifact@v3
         with:
