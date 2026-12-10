@@ -56,6 +56,11 @@ def inject(path: Path, reqs_root: Path) -> bool:
     keys = docs_keys_script_from_site(site=site)
 
     original = text
+    nav_css = f'<link rel="stylesheet" href="{site}navigation.css">'
+    if nav_css not in text:
+        text, count = re.subn(r"</head>", nav_css + "\n</head>", text, count=1, flags=re.I)
+        if count != 1:
+            raise SystemExit(f"could not link shared navigation styles in {path}")
     if EXISTING_CHROME.search(text):
         text = EXISTING_CHROME.sub(chrome + "\n", text, count=1)
     else:

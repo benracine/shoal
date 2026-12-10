@@ -13,6 +13,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urljoin, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 PIN = "0.45.0"
@@ -92,17 +93,6 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     clip = dist / "shoal-rerun.gif"
     assert clip.is_file() and clip.stat().st_size > 0, f"missing published clip {clip}"
     assert f'content="{sdk}"' in text or f'data-rerun-version="{sdk}"' in text
-    home_nav = re.search(r'<header class="bar docs-chrome">(.*?)</header>', text, flags=re.S)
-    assert home_nav and text.count('class="bar') == 1, "viewer must use one shared header"
-    viewer_header = home_nav.group(1)
-    assert 'href="./" aria-current="page">Rerun</a>' in viewer_header
-    assert 'href="./reconnect-viewer.html">3D Replay</a>' in viewer_header
-    assert 'href="./docs.css"' in text, "viewer must load the shared header styles"
-    assert 'class="doc-jump-next" href="./docs/index.html">Home</a>' in viewer_header
-    assert 'aria-label="Project links"' in viewer_header
-    assert ">code<" in viewer_header
-    assert 'href="./ops.html">Results</a>' in viewer_header
-    assert 'href="./requirements/">Requirements</a>' in viewer_header
     for name in ("ops.html", "ops.css", "ops.js", "strategy-sweep.svg"):
         path = dist / name
         assert path.is_file(), f"missing Results board file {path}"
@@ -116,9 +106,6 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'class="chapter-nav"' in ops, "Results must offer chapter page-turns"
     assert 'class="chapter-prev" href="./docs/scenario.html"' in ops
     assert 'class="chapter-next" href="./docs/architecture.html"' in ops
-    assert 'class="doc-jump" aria-label="Nearby chapters"' in ops
-    assert 'class="doc-jump-prev" href="./docs/scenario.html"' in ops
-    assert 'class="doc-jump-next" href="./docs/architecture.html"' in ops
     assert 'src="./docs-keys.js"' in ops, "Results must load chapter arrow-key navigation"
     assert "Value per byte" in ops, "Results board should name the leading strategy"
     assert "strategy-sweep.svg" in ops, "Results board should show the sweep chart"
@@ -151,12 +138,6 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
         frames = replay[mode]["frames"]
         assert len(frames) == 361, f"{mode} replay needs one sample per slot"
         assert all(len(frame[2]) == 6 for frame in frames), f"{mode} replay lost vehicle data"
-
-    rustdoc = dist / "rustdoc"
-    if rustdoc.is_dir():
-        for crate in ("shoal_sim", "shoal_protocol", "shoal_vehicle", "shoal_environment"):
-            assert (rustdoc / crate / "index.html").is_file(), f"missing Rustdoc for {crate}"
-        assert (rustdoc / "index.html").is_file(), "missing Rust API index"
 
     docs = dist / "docs"
     architecture = docs / "architecture.html"
@@ -202,55 +183,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert "why the demo exists" not in hub_text, "hub must not pitch why a demo exists"
     assert 'href="../style.css"' in hub_text, "docs must use shared site stylesheet"
     assert 'href="../docs.css"' in hub_text, "docs must use shared docs stylesheet"
-    assert 'class="bar docs-chrome"' in hub_text, "docs must use one sticky chrome strip"
-    assert hub_text.count('class="bar') == 1, "docs must not stack a second top bar"
-    chrome = re.search(
-        r'<header class="bar docs-chrome">(.*?)</header>', hub_text, flags=re.S
-    )
-    assert chrome, "docs hub must render docs-chrome"
-    chrome_text = chrome.group(1)
-    assert 'class="doc-nav"' in chrome_text, "docs chrome must include the reading-path nav"
-    rail = r'<nav class="doc-nav"[^>]*>(.*?)</nav>'
-    viewer_rail = re.search(rail, viewer_header, flags=re.S)
-    docs_rail = re.search(rail, chrome_text, flags=re.S)
-    assert viewer_rail and docs_rail, "viewer and docs must have a chapter rail"
     links = r'<a href="([^"]+)"(?: aria-current="page")?>([^<]+)</a>'
-    assert re.findall(links, viewer_rail[1]) == [
-        (f"./{href[3:]}" if href.startswith("../") else f"./docs/{href}", label)
-        for href, label in re.findall(links, docs_rail[1])
-    ], "viewer must link the same chapters in the same order as docs"
-    assert 'aria-label="Project links"' in chrome_text, "docs chrome must offer project links"
-    assert 'href="../docs/" aria-current="page">Docs</a>' in chrome_text
-    assert 'href="../requirements/"' in chrome_text, "docs strip must link hosted requirements"
-    assert chrome_text.count('href="../requirements/"') == 1, (
-        "Requirements must appear once in docs chrome"
-    )
-    assert ">Requirements<" in chrome_text, "docs strip must name Requirements"
-    assert ">Principles<" in chrome_text and "principles.html" in chrome_text, (
-        "docs strip must include Principles"
-    )
-    assert 'href="../ops.html"' in chrome_text and ">Results<" in chrome_text, (
-        "docs strip must include Results (packing board)"
-    )
-    assert (
-        chrome_text.index(">Overview<")
-        < chrome_text.index(">Scenario<")
-        < chrome_text.index(">Results<")
-        < chrome_text.index(">Architecture<")
-        < chrome_text.index(">Principles<")
-    ), "reading path must run Overview → Scenario → Results → Architecture → Principles"
-    leave = re.search(
-        r'aria-label="Project links">(.*?)</nav>', chrome_text, flags=re.S
-    )
-    assert leave, "docs chrome must include project links"
-    leave_text = leave.group(1)
-    assert ">code<" in leave_text
-    assert ">ops<" not in leave_text
-    assert "requirements" not in leave_text.lower()
-    assert ">docs<" not in leave_text
-    assert chrome_text.index("Decisions") < chrome_text.index("Roadmap"), (
-        "doc-nav order must put Decisions before Roadmap (reading path)"
-    )
     assert 'class="cta"' not in hub_text, "docs hub must not invent a second CTA nav"
     reading_path = re.search(r'<ol class="path">(.*?)</ol>', hub_text, flags=re.S)
     assert reading_path and re.findall(links, reading_path[1]) == [
@@ -268,15 +201,6 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     )
     assert 'class="chapter-next"' in hub_text and "Overview" in hub_text, (
         "hub next chapter must be Overview"
-    )
-    assert 'class="doc-jump"' in hub_text and 'aria-label="Nearby chapters"' in hub_text, (
-        "docs chrome must include the narrow nearby-chapter jump"
-    )
-    assert 'class="doc-jump-prev"' in hub_text and ">Viewer<" in hub_text, (
-        "hub nearby jump must offer Viewer as prev"
-    )
-    assert 'class="doc-jump-here"' in hub_text and ">Home<" in hub_text, (
-        "home nearby jump must mark Home as here"
     )
     assert 'src="../docs-keys.js"' in hub_text, (
         "hub must load chapter arrow-key navigation"
@@ -361,16 +285,6 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'aria-current="page">Requirements</a>' in req_chrome_text, (
         "requirements must mark itself current in doc-nav"
     )
-    assert 'aria-label="Project links"' in req_chrome_text
-    leave = re.search(
-        r'aria-label="Project links">(.*?)</nav>', req_chrome_text, flags=re.S
-    )
-    assert leave, "requirements chrome must offer leave escapes"
-    leave_text = leave.group(1)
-    assert ">code<" in leave_text
-    assert ">docs<" not in leave_text
-    assert ">ops<" not in req_chrome_text
-    assert ">requirements<" not in leave_text.lower()
     assert 'class="chapter-meta"' in req_text and "Chapter 7 of" in req_text, (
         "requirements must mark chapter position"
     )
@@ -380,9 +294,6 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     )
     assert 'class="chapter-next"' in req_text and "Research" in req_text, (
         "requirements next chapter must be Research"
-    )
-    assert 'class="doc-jump"' in req_text, (
-        "requirements chrome must include the narrow nearby-chapter jump"
     )
     assert 'src="../docs-keys.js"' in req_text, (
         "requirements must load chapter arrow-key navigation"
@@ -408,9 +319,6 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert f'src="{climb}docs-keys.js"' in nested_text, (
         f"nested requirements pages must climb for docs-keys.js ({nested})"
     )
-    docs_css = (ROOT / "site" / "docs.css").read_text()
-    assert "nowrap" in docs_css, "narrow docs strip must scroll as one rail (nowrap)"
-    assert ".doc-jump" in docs_css, "narrow docs strip must style the nearby-chapter jump"
     assert "layout_header" in (ROOT / "requirements" / "dark.css").read_text() or (
         "header__project_name" in (ROOT / "requirements" / "dark.css").read_text()
     ), "requirements theme should soften StrictDoc header under the book strip"
@@ -423,6 +331,92 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     )
 
 
+
+SITE_URL = "https://example.invalid/shoal/"
+NAV_LINK = re.compile(r'<a href="([^"]+)"(?: aria-current="([^"]+)")?>([^<]+)</a>')
+TOP_LEVEL = (
+    ("Rerun", ""), ("3D Replay", "reconnect-viewer.html"),
+    ("Docs", "docs/"), ("Rust API", "rustdoc/"),
+)
+CHAPTERS = (
+    ("Home", "docs/index.html"), ("Overview", "docs/overview.html"),
+    ("Scenario", "docs/scenario.html"), ("Results", "ops.html"),
+    ("Architecture", "docs/architecture.html"), ("Principles", "docs/principles.html"),
+    ("Requirements", "requirements/"), ("Research", "docs/research.html"),
+    ("Decisions", "docs/adr/"), ("Roadmap", "docs/roadmap.html"),
+    ("Contributing", "docs/contributing.html"),
+    ("Reconnect experiment", "docs/reconnect.html"),
+)
+
+
+def resolve_local_link(dist: Path, route: str, href: str) -> str:
+    url = urljoin(urljoin(SITE_URL, route), href)
+    assert url.startswith(SITE_URL), f"{route}: {href!r} points outside the site"
+    relative = urlsplit(url).path.removeprefix("/shoal/")
+    path = dist / relative
+    if path.is_dir():
+        path /= "index.html"
+    assert path.is_file(), f"{route}: {href!r} does not resolve to a page"
+    return relative
+
+
+def check_shared_header(dist: Path, page: Path, section: str, chapter: str = "") -> None:
+    route = page.relative_to(dist).as_posix()
+    text = page.read_text()
+    headers = re.findall(r'<header class="bar docs-chrome">(.*?)</header>', text, re.S)
+    assert len(headers) == 1, f"{route}: expected one header"
+    header = headers[0]
+    views = re.search(r'<nav class="view-tabs"[^>]*>(.*?)</nav>', header, re.S)
+    assert views, f"{route}: missing site destinations"
+    links = NAV_LINK.findall(views[1])
+    assert [(label, resolve_local_link(dist, route, href)) for href, _, label in links] == list(TOP_LEVEL), route
+    current = "location" if section == "Docs" and chapter != "Home" else "page"
+    assert [(label, value) for _, value, label in links if value] == [(section, current)], route
+    assert 'class="project-link" href="https://github.com/benracine/shoal">GitHub</a>' in header, route
+    menu = re.search(r'<nav class="doc-nav"[^>]*>(.*?)</nav>', header, re.S)
+    if not chapter:
+        assert not menu, f"{route}: chapter menu belongs in Docs only"
+        return
+    assert menu and '<details class="chapter-picker">' in header, route
+    links = NAV_LINK.findall(menu[1])
+    assert [(label, resolve_local_link(dist, route, href)) for href, _, label in links] == list(CHAPTERS), route
+    assert [(label, value) for _, value, label in links if value] == [(chapter, "page")], route
+
+
+# @relation(R2.5, scope=function)
+def test_built_navigation(dist: Path) -> None:
+    """Check actual public destinations and returns from nested paths."""
+    for label, route in TOP_LEVEL:
+        if label != "Docs":
+            page = dist / route
+            check_shared_header(dist, page / "index.html" if page.is_dir() else page, label)
+    for chapter, route in CHAPTERS:
+        page = dist / route
+        check_shared_header(dist, page / "index.html" if page.is_dir() else page, "Docs", chapter)
+    for page in (dist / "requirements").rglob("*.html"):
+        check_shared_header(dist, page, "Docs", "Requirements")
+        route = page.relative_to(dist).as_posix()
+        assert 'navigation.css">' in page.read_text(), f"{route}: missing shared stylesheet"
+
+    rustdoc = dist / "rustdoc"
+    for crate in ("shoal_sim", "shoal_protocol", "shoal_vehicle", "shoal_environment"):
+        assert (rustdoc / crate / "index.html").is_file(), f"missing generated docs for {crate}"
+    source_pages = list((rustdoc / "src").rglob("*.html"))
+    assert source_pages, "expected generated Rust source pages"
+    for page in rustdoc.rglob("*.html"):
+        text = page.read_text()
+        if 'id="main-content"' not in text:
+            continue  # Rustdoc also emits light-weight redirect pages.
+        route = page.relative_to(dist).as_posix()
+        trail = re.search(r'<p class="shoal-api-links">(.*?)</p>', text)
+        assert trail, f"{route}: missing Rust API return link"
+        assert [
+            (label, resolve_local_link(dist, route, href))
+            for href, _, label in NAV_LINK.findall(trail[1])
+        ] == [("Rust API", "rustdoc/"), ("Shoal Docs", "docs/")], route
+
+    assert (dist / "navigation.css").is_file()
+
 def main() -> None:
     test_site_source_pins_matching_viewer()
     check_replay_fallback((ROOT / "site" / "index.html").read_text())
@@ -430,6 +424,7 @@ def main() -> None:
     if len(sys.argv) > 1:
         dist = Path(sys.argv[1])
         test_built_site_hosts_recording_and_pin(dist)
+        test_built_navigation(dist)
         print(f"dist OK: {dist}")
 
 

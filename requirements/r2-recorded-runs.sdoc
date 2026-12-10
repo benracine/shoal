@@ -80,3 +80,19 @@ RELATIONS:
 - TYPE: Parent
   VALUE: D-SIM
   ROLE: Design
+
+[REQUIREMENT]
+UID: R2.5
+LEVEL: L2
+STATUS: Implemented
+TITLE: Consistent hosted navigation
+STATEMENT: The published Rerun, 3D Replay, Docs, and Rust API views shall each offer links to the same four destinations without JavaScript; generated API pages shall offer a link back to the Rust API index.
+RATIONALE: A reviewer entering from a deep link must be able to find the other views without guessing the URL or relying on browser history.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R2
+- TYPE: Parent
+  VALUE: D-SITE
+  ROLE: Design

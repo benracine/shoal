@@ -35,7 +35,16 @@ printf '%s\n' "$RERUN_VERSION" > site/dist/rerun-version.txt
 cp "$VIEWER_SRC/index.js" "$VIEWER_SRC/re_viewer.js" "$VIEWER_SRC/re_viewer_bg.wasm" \
     site/dist/vendor/web-viewer/
 
-python3 scripts/render_docs.py site/dist/docs site/dist/index.html site/dist/reconnect-viewer.html
+if [ -z "${SHOAL_RUSTDOC_DIR:-}" ]; then
+    RUSTDOCFLAGS="-D warnings" cargo doc --workspace --lib --no-deps --locked
+    target_dir="$(cargo metadata --no-deps --format-version 1 |
+        python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')"
+    SHOAL_RUSTDOC_DIR="$target_dir/doc"
+fi
+test -f "$SHOAL_RUSTDOC_DIR/shoal_sim/index.html"
+mkdir -p site/dist/rustdoc
+cp -R "$SHOAL_RUSTDOC_DIR"/. site/dist/rustdoc/
+python3 scripts/render_docs.py site/dist/docs site/dist/index.html site/dist/reconnect-viewer.html site/dist/rustdoc
 # Results board body is hand-authored; chrome / meta / pager come from DOC_NAV.
 python3 scripts/inject_ops_chrome.py site/dist/ops.html
 
@@ -51,13 +60,6 @@ else
     cp -R "$reqs_out/." site/dist/requirements/
 fi
 python3 scripts/inject_reqs_chrome.py site/dist/requirements
-
-if [ -n "${SHOAL_RUSTDOC_DIR:-}" ]; then
-    test -f "$SHOAL_RUSTDOC_DIR/shoal_sim/index.html"
-    mkdir -p site/dist/rustdoc
-    cp -R "$SHOAL_RUSTDOC_DIR"/. site/dist/rustdoc/
-    cp site/rustdoc-index.html site/dist/rustdoc/index.html
-fi
 
 python3 scripts/check_pages.py site/dist
 echo "site ready under site/dist (Rerun $RERUN_VERSION)"

@@ -316,77 +316,71 @@ def nav_href_from_site(site: str, href: str) -> str:
     return f"{site}docs/{href}"
 
 
-def chapter_jump(*, page_id: str, href_for, root: str) -> str:
-    """Compact prev / here / next for narrow strips (same order as DOC_NAV).
-
-    Home's prev is the viewer (site root), outside DOC_NAV; last chapter has no next.
-    """
-    i = chapter_index(page_id)
-    if i is None and page_id != "viewer":
-        return ""
-    prev_html = '<span class="doc-jump-slot" aria-hidden="true"></span>'
-    next_html = '<span class="doc-jump-slot" aria-hidden="true"></span>'
-    cur_label = "Viewer" if i is None else DOC_NAV[i][1]
-    if i is not None:
-        if i > 0:
-            _p_key, p_label, p_href = DOC_NAV[i - 1]
-            prev_html = (
-                f'<a class="doc-jump-prev" href="{href_for(p_href)}">'
-                f"{html.escape(p_label)}</a>"
-            )
-        else:
-            prev_html = f'<a class="doc-jump-prev" href="{root}">Viewer</a>'
-    n = 0 if i is None else i + 1
-    if n < len(DOC_NAV):
-        _n_key, n_label, n_href = DOC_NAV[n]
-        next_html = (
-            f'<a class="doc-jump-next" href="{href_for(n_href)}">'
-            f"{html.escape(n_label)}</a>"
-        )
-    return f"""<nav class="doc-jump" aria-label="Nearby chapters">
-  {prev_html}
-  <span class="doc-jump-here" aria-current="page">{html.escape(cur_label)}</span>
-  {next_html}
-</nav>"""
-
-
 def docs_chrome(*, page_id: str, root: str, href_for) -> str:
-    """One sticky map for the site: brand, reading path, project links.
-
-    `root` is the href to the site root (viewer). `href_for` resolves DOC_NAV
-    entries for the calling page. Narrow viewports also get a compact
-    prev/here/next jump from the same DOC_NAV order (Home prev → viewer).
-    """
-    items = []
-    for key, label, href in DOC_NAV:
-        full = href_for(href)
-        cur = ' aria-current="page"' if key == page_id else ""
-        items.append(f'<a href="{full}"{cur}>{html.escape(label)}</a>')
-    jump = chapter_jump(page_id=page_id, href_for=href_for, root=root)
-    section = page_id if page_id in ("viewer", "replay") else "docs"
-    views = []
-    for key, label, href in (
+    """Render one site nav; show the chapter picker only within Docs."""
+    routes = (
         ("viewer", "Rerun", ""),
         ("replay", "3D Replay", "reconnect-viewer.html"),
         ("docs", "Docs", "docs/"),
-    ):
-        active = ' aria-current="page"' if key == section else ""
-        views.append(f'<a href="{root}{href}"{active}>{label}</a>')
+        ("rustdoc", "Rust API", "rustdoc/"),
+    )
+    section = page_id if page_id in ("viewer", "replay", "rustdoc") else "docs"
+    views = []
+    for key, label, href in routes:
+        current = ""
+        if key == section:
+            mode = "location" if key == "docs" and page_id != "index" else "page"
+            current = f' aria-current="{mode}"'
+        views.append(f'<a href="{root}{href}"{current}>{label}</a>')
+
+    picker = ""
+    if section == "docs":
+        chapters = [*DOC_NAV, ("reconnect", "Reconnect experiment", "reconnect.html")]
+        items = []
+        for key, label, href in chapters:
+            current = ' aria-current="page"' if key == page_id else ""
+            items.append(f'<a href="{href_for(href)}"{current}>{html.escape(label)}</a>')
+        picker = f"""<details class="chapter-picker">
+    <summary>Chapters</summary>
+    <nav class="doc-nav" aria-label="Documentation chapters">{" ".join(items)}</nav>
+  </details>"""
     return f"""<header class="bar docs-chrome">
-  <div class="brand">
-    <a class="name" href="{root}">shoal</a>
-  </div>
+  <div class="brand"><a class="name" href="{root}">Shoal</a></div>
   <nav class="view-tabs" aria-label="Shoal views" data-section="{section}">
     {" ".join(views)}
   </nav>
-  <nav class="doc-nav" aria-label="Documentation">
-    {" ".join(items)}
-  </nav>
-  {jump}
-  <nav class="leave" aria-label="Project links">
-    <a href="{GITHUB}">code</a>
-  </nav>
+  {picker}
+  <a class="project-link" href="{GITHUB}">GitHub</a>
 </header>"""
+
+
+def insert_site_header(template: str, *, site: str, page_id: str) -> str:
+    marker = "<!-- SHARED_SITE_HEADER -->"
+    if template.count(marker) != 1:
+        raise ValueError("expected one shared header marker")
+    return template.replace(marker, docs_chrome_from_site(site=site, page_id=page_id))
+
+
+def add_rustdoc_navigation(root: Path) -> None:
+    """Give generated pages a way back without changing Rustdoc's search or layout."""
+    content = re.compile(r'<section id="main-content"[^>]*>')
+    for page_path in sorted(root.rglob("*.html")):
+        if page_path == root / "index.html":
+            continue
+        source = page_path.read_text()
+        depth = len(page_path.relative_to(root).parts) - 1
+        back = "../" * depth or "./"
+        trail = (
+            '<p class="shoal-api-links"><a href="' + back + '">Rust API</a>'
+            ' · <a href="' + back + '../docs/">Shoal Docs</a></p>'
+        )
+        updated = content.sub(lambda match: match[0] + trail, source, count=1)
+        if updated != source:
+            page_path.write_text(updated)
+    landing = ROOT / "site" / "rustdoc-index.html"
+    (root / "index.html").write_text(
+        insert_site_header(landing.read_text(), site="../", page_id="rustdoc")
+    )
 
 
 def docs_chrome_from_docs(*, depth: int, page_id: str) -> str:
@@ -583,16 +577,15 @@ def linked_docs_images() -> set[str]:
 def main() -> None:
     out_dir = Path(sys.argv[1] if len(sys.argv) > 1 else "site/dist/docs")
     out_dir.mkdir(parents=True, exist_ok=True)
-    for filename, page_id in zip(sys.argv[2:], ("viewer", "replay")):
+    for filename, page_id in zip(sys.argv[2:4], ("viewer", "replay"), strict=False):
         viewer = Path(filename)
-        template = viewer.read_text()
-        marker = "<!-- SHARED_SITE_HEADER -->"
-        if template.count(marker) != 1:
-            raise SystemExit(f"expected one shared header marker in {viewer}")
-        viewer.write_text(template.replace(marker, docs_chrome_from_site(site="./", page_id=page_id)))
-    # Docs pages link to ../style.css, ../docs.css, and ../docs-keys.js.
+        viewer.write_text(insert_site_header(viewer.read_text(), site="./", page_id=page_id))
+    if len(sys.argv) > 4:
+        add_rustdoc_navigation(Path(sys.argv[4]))
+
+    # Docs and their injected siblings share one navigation stylesheet.
     site_root = out_dir.parent
-    for name in ("style.css", "docs.css", "docs-keys.js"):
+    for name in ("style.css", "docs.css", "navigation.css", "docs-keys.js"):
         src_asset = ROOT / "site" / name
         if src_asset.is_file():
             shutil.copy2(src_asset, site_root / name)
