@@ -12,6 +12,7 @@ Shoal tests how twelve simulated underwater gliders share measurements of a drif
 
 - [When the fleet reconnects](reconnect.md) compares packing rules after a long interruption.
 - [Navigation drift](navigation-drift.md) measures how incorrect sample locations move the shared plume estimate.
+- [Plume source change](passive-plume.md) shows what stays in the water after the source moves.
 
 ## Reference
 
