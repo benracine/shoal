@@ -282,12 +282,12 @@ def inline(text: str, src: str) -> str:
 # In-docs strip follows the hub reading path.
 # Results is the packing board at ops.html; Requirements is hosted StrictDoc.
 DOC_NAV = [
-    ("index", "Hub", "index.html"),
-    ("principles", "Principles", "principles.html"),
+    ("index", "Home", "index.html"),
     ("overview", "Overview", "overview.html"),
     ("results", "Results", "../ops.html"),
     ("scenario", "Scenario", "scenario.html"),
     ("architecture", "Architecture", "architecture.html"),
+    ("principles", "Principles", "principles.html"),
     ("requirements", "Requirements", "../requirements/"),
     ("research", "Research", "research.html"),
     ("adr", "Decisions", "adr/"),
@@ -318,7 +318,7 @@ def nav_href_from_site(site: str, href: str) -> str:
 def chapter_jump(*, page_id: str, href_for, root: str) -> str:
     """Compact prev / here / next for narrow strips (same order as DOC_NAV).
 
-    Hub's prev is the viewer (site root), outside DOC_NAV; last chapter has no next.
+    Home's prev is the viewer (site root), outside DOC_NAV; last chapter has no next.
     """
     i = chapter_index(page_id)
     if i is None:
@@ -353,7 +353,7 @@ def docs_chrome(*, page_id: str, root: str, href_for) -> str:
 
     `root` is the href to the site root (viewer). `href_for` resolves DOC_NAV
     entries for the calling page. Narrow viewports also get a compact
-    prev/here/next jump from the same DOC_NAV order (Hub prev → viewer).
+    prev/here/next jump from the same DOC_NAV order (Home prev → viewer).
     """
     items = []
     for key, label, href in DOC_NAV:
@@ -416,7 +416,7 @@ def chapter_meta(*, page_id: str) -> str:
 def chapter_pager(*, page_id: str, href_for, root: str) -> str:
     """Prev/next page-turn at the end of a chapter (same order as DOC_NAV).
 
-    Hub's Previous is the viewer (site root). The last chapter has no Next
+    Home's Previous is the viewer (site root). The last chapter has no Next
     (does not jump to code). Viewer is not a DOC_NAV entry.
     """
     i = chapter_index(page_id)
@@ -532,7 +532,7 @@ def hub_body() -> str:
     lede = parts[0].strip()
     rest = parts[1] if len(parts) > 1 else ""
     body = render_markdown(rest, src) if rest else ""
-    return f"""<h1 id="hub">Hub</h1>
+    return f"""<h1 id="hub">Home</h1>
 <p class="lede">{inline(lede, src)}</p>
 {body}
 """
@@ -614,7 +614,7 @@ def main() -> None:
                 raise SystemExit(f"docs page links missing image: {src_img}")
             shutil.copy2(src_img, dest_images / name)
 
-    (out_dir / "index.html").write_text(page("Hub", hub_body(), page_id="index"))
+    (out_dir / "index.html").write_text(page("Home", hub_body(), page_id="index"))
 
     adr_dir = out_dir / "adr"
     adr_dir.mkdir(parents=True, exist_ok=True)

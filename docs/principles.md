@@ -1,6 +1,6 @@
 # Principles
 
-How we specify, build, prove, and defer. The packing lesson starts in [Overview](overview.md).
+How we specify, build, prove, and defer. Read this after the packing lesson ([Overview](overview.md) through [Architecture](architecture.md)); it frames [Requirements](../requirements/) and the rest of the appendix.
 
 ## The loop
 

@@ -35,4 +35,4 @@ just chart  # refresh the README chart
 
 ## Read more
 
-Follow the [docs reading path](docs/README.md): [principles](docs/principles.md) → [overview](docs/overview.md) → [results](site/ops.html) → [scenario](docs/scenario.md) → [architecture](docs/architecture.md) → [requirements](https://benracine.github.io/shoal/requirements/) → [research](docs/research.md) → [decisions](docs/adr/) → [roadmap](docs/roadmap.md) → [contributing](CONTRIBUTING.md).
+Follow the [docs reading path](docs/README.md): [overview](docs/overview.md) → [results](site/ops.html) → [scenario](docs/scenario.md) → [architecture](docs/architecture.md) → [principles](docs/principles.md) → [requirements](https://benracine.github.io/shoal/requirements/) → [research](docs/research.md) → [decisions](docs/adr/) → [roadmap](docs/roadmap.md) → [contributing](CONTRIBUTING.md).

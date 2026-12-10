@@ -2,7 +2,7 @@
  * ArrowLeft / ArrowRight follow the chapter page-turn links already on the
  * page (DOC_NAV order via .chapter-prev / .chapter-next). One nav story.
  *
- * On the viewer page, a .chapter-next points at Hub. Never steal arrows while
+ * On the viewer page, a .chapter-next points at Home. Never steal arrows while
  * focus is inside the Rerun host (#viewer), a canvas, or an iframe.
  */
 (function () {

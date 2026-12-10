@@ -66,7 +66,7 @@ def test_site_source_pins_matching_viewer() -> None:
     )
 
     assert 'class="chapter-next"' in html and 'href="./docs/"' in html, (
-        "viewer must expose a Hub chapter-next for Right arrow"
+        "viewer must expose a Home chapter-next for Right arrow"
     )
     assert 'src="./docs-keys.js"' in html, (
         "viewer must load chapter arrow-key navigation"
@@ -94,7 +94,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'class="bar docs-chrome"' in ops, "Results must share the docs chrome strip"
     assert ">Results</h1>" in ops, "Results title must match the doc-nav label"
     assert 'aria-current="page">Results</a>' in ops, "Results must mark itself current in doc-nav"
-    assert 'class="chapter-meta"' in ops and "Chapter 4 of" in ops, (
+    assert 'class="chapter-meta"' in ops and "Chapter 3 of" in ops, (
         "Results must mark chapter position from DOC_NAV"
     )
     assert 'class="chapter-nav"' in ops, "Results must offer chapter page-turns"
@@ -161,7 +161,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert "The question:" not in overview_text, "overview must not use the interviewer question hook"
     assert (docs / "adr" / "index.html").is_file(), "docs/adr index missing"
     hub_text = hub.read_text()
-    assert ">Hub</h1>" in hub_text, "hub title must match the doc-nav label"
+    assert ">Home</h1>" in hub_text, "home title must match the doc-nav label"
     assert 'class="path"' in hub_text, "docs hub must keep the numbered reading path"
     assert hub_text.count('class="lede"') == 1, "docs hub must have exactly one lede"
     assert "in order the first time" in hub_text, "hub lede must name the reading path"
@@ -193,12 +193,12 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
         "docs strip must include Results (packing board)"
     )
     assert (
-        chrome_text.index(">Principles<")
-        < chrome_text.index(">Overview<")
+        chrome_text.index(">Overview<")
         < chrome_text.index(">Results<")
         < chrome_text.index(">Scenario<")
         < chrome_text.index(">Architecture<")
-    ), "reading path must run Principles → Overview → Results → Scenario → Architecture"
+        < chrome_text.index(">Principles<")
+    ), "reading path must run Overview → Results → Scenario → Architecture → Principles"
     leave = re.search(
         r'aria-label="Leave docs">(.*?)</nav>', chrome_text, flags=re.S
     )
@@ -221,8 +221,8 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'class="chapter-prev"' in hub_text and ">Viewer</span>" in hub_text, (
         "hub previous page-turn must return to the viewer"
     )
-    assert 'class="chapter-next"' in hub_text and "Principles" in hub_text, (
-        "hub next chapter must be Principles"
+    assert 'class="chapter-next"' in hub_text and "Overview" in hub_text, (
+        "hub next chapter must be Overview"
     )
     assert 'class="doc-jump"' in hub_text and 'aria-label="Nearby chapters"' in hub_text, (
         "docs chrome must include the narrow nearby-chapter jump"
@@ -230,8 +230,8 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'class="doc-jump-prev"' in hub_text and ">Viewer<" in hub_text, (
         "hub nearby jump must offer Viewer as prev"
     )
-    assert 'class="doc-jump-here"' in hub_text and ">Hub<" in hub_text, (
-        "hub nearby jump must mark Hub as here"
+    assert 'class="doc-jump-here"' in hub_text and ">Home<" in hub_text, (
+        "home nearby jump must mark Home as here"
     )
     assert 'src="../docs-keys.js"' in hub_text, (
         "hub must load chapter arrow-key navigation"
@@ -334,8 +334,8 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
         "requirements must mark chapter position"
     )
     assert 'class="chapter-nav"' in req_text, "requirements must offer chapter page-turns"
-    assert 'class="chapter-prev"' in req_text and "Architecture" in req_text, (
-        "requirements previous chapter must be Architecture"
+    assert 'class="chapter-prev"' in req_text and "Principles" in req_text, (
+        "requirements previous chapter must be Principles"
     )
     assert 'class="chapter-next"' in req_text and "Research" in req_text, (
         "requirements next chapter must be Research"
@@ -373,7 +373,11 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert "layout_header" in (ROOT / "requirements" / "dark.css").read_text() or (
         "header__project_name" in (ROOT / "requirements" / "dark.css").read_text()
     ), "requirements theme should soften StrictDoc header under the book strip"
-    assert "Back to the docs hub" not in (docs / "adr" / "index.html").read_text(), (
+    adr_index = (docs / "adr" / "index.html").read_text()
+    assert "Back to the docs hub" not in adr_index, (
+        "Decisions must not add a second door under the chapter pager"
+    )
+    assert "Back to the docs home" not in adr_index, (
         "Decisions must not add a second door under the chapter pager"
     )
 

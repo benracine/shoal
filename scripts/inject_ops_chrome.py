@@ -1,6 +1,6 @@
 """Inject the shared docs chrome into the Results board (site/dist/ops.html).
 
-Results is chapter 4 in the reading path (Overview neighbors Scenario). The
+Results is chapter 3 in the reading path (Overview neighbors Scenario). The
 board body stays in site/ops.html; chrome, Chapter N of M, and Previous/Next
 are generated from DOC_NAV at site build so the bar cannot drift.
 """

@@ -1,8 +1,8 @@
 """Inject the shared docs chrome into StrictDoc HTML under site/dist/requirements.
 
-Requirements is chapter 7 in the reading path. Pages get the same sticky
-docs-chrome strip, Chapter N of M marker, and Previous/Next page-turns as the
-prose chapters. StrictDoc's own tree stays below.
+Requirements is chapter 7 in the reading path (Principles neighbors Research).
+Pages get the same sticky docs-chrome strip, Chapter N of M marker, and
+Previous/Next page-turns as the prose chapters. StrictDoc's own tree stays below.
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 # Architecture
 
-System map for someone about to change the code. The packing lesson lives in [overview](overview.md) and [scenario](scenario.md); field numbers in [research](research.md); the big choices in [decisions](adr/).
+System map for someone about to change the code. The packing lesson lives in [overview](overview.md) and [scenario](scenario.md); how we build in [principles](principles.md); field numbers in [research](research.md); the big choices in [decisions](adr/).
 
 ## Bird's-eye view
 
