@@ -363,17 +363,27 @@ def docs_chrome(*, page_id: str, root: str, href_for) -> str:
         cur = ' aria-current="page"' if key == page_id else ""
         items.append(f'<a href="{full}"{cur}>{html.escape(label)}</a>')
     jump = chapter_jump(page_id=page_id, href_for=href_for, root=root)
-    viewer_current = ' aria-current="page"' if page_id == "viewer" else ""
+    section = page_id if page_id in ("viewer", "replay") else "docs"
+    views = []
+    for key, label, href in (
+        ("viewer", "Rerun", ""),
+        ("replay", "3D Replay", "reconnect-viewer.html"),
+        ("docs", "Docs", "docs/"),
+    ):
+        active = ' aria-current="page"' if key == section else ""
+        views.append(f'<a href="{root}{href}"{active}>{label}</a>')
     return f"""<header class="bar docs-chrome">
   <div class="brand">
     <a class="name" href="{root}">shoal</a>
   </div>
+  <nav class="view-tabs" aria-label="Shoal views" data-section="{section}">
+    {" ".join(views)}
+  </nav>
   <nav class="doc-nav" aria-label="Documentation">
     {" ".join(items)}
   </nav>
   {jump}
   <nav class="leave" aria-label="Project links">
-    <a href="{root}"{viewer_current}>viewer</a>
     <a href="{GITHUB}">code</a>
   </nav>
 </header>"""
@@ -573,13 +583,13 @@ def linked_docs_images() -> set[str]:
 def main() -> None:
     out_dir = Path(sys.argv[1] if len(sys.argv) > 1 else "site/dist/docs")
     out_dir.mkdir(parents=True, exist_ok=True)
-    if len(sys.argv) > 2:
-        viewer = Path(sys.argv[2])
+    for filename, page_id in zip(sys.argv[2:], ("viewer", "replay")):
+        viewer = Path(filename)
         template = viewer.read_text()
         marker = "<!-- SHARED_SITE_HEADER -->"
         if template.count(marker) != 1:
             raise SystemExit(f"expected one shared header marker in {viewer}")
-        viewer.write_text(template.replace(marker, docs_chrome_from_site(site="./", page_id="viewer")))
+        viewer.write_text(template.replace(marker, docs_chrome_from_site(site="./", page_id=page_id)))
     # Docs pages link to ../style.css, ../docs.css, and ../docs-keys.js.
     site_root = out_dir.parent
     for name in ("style.css", "docs.css", "docs-keys.js"):
