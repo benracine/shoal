@@ -21,36 +21,32 @@
       title="Reference shoal recording"
     />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./docs.css" />
   </head>
   <body>
-    <header class="bar">
-      <div class="brand">
-        <a class="name" href="./">shoal</a>
-        <p class="tag">
-          Twelve gliders · 80&nbsp;bps acoustic channel · no central controller.
-          <a href="./docs/overview.html">Overview</a>
-          ·
-          <a href="./docs/architecture.html">Architecture</a>
-          ·
-          <a href="./shoal.rrd" data-recording="shoal.rrd" data-rerun-version="0.45.0"
-            >Download</a
-          >
-        </p>
-      </div>
-      <nav>
-        <a href="./" aria-current="page">viewer</a>
-        <a href="./docs/">docs</a>
-        <a href="https://github.com/benracine/shoal">code</a>
-      </nav>
-    </header>
+    <!-- SHARED_SITE_HEADER -->
     <main>
-      <div
-        id="viewer"
-        data-rrd="./shoal.rrd"
-        data-rerun-version="0.45.0"
-        aria-label="Rerun recording of the shoal scenario"
-      ></div>
-      <p id="status" class="status" role="status">Loading the recording…</p>
+      <section class="replay-guide" aria-labelledby="replay-title">
+        <h1 id="replay-title">See what fits in 32 bytes</h1>
+        <p>Across 100 seeds, sending the most useful observations first gave the lowest median error in estimating where the plume was at each of the four tested loss rates.</p>
+        <nav aria-label="Review Shoal without the interactive replay">
+          <a href="./ops.html">Results and chart</a>
+          <a href="./shoal-rerun.gif">Watch the captured clip (GIF)</a>
+          <a href="./requirements/">Requirements</a>
+          <a href="./shoal.rrd" download>Download the recording</a>
+        </nav>
+      </section>
+      <details id="interactive-replay">
+        <summary>Open interactive replay</summary>
+        <noscript>The interactive replay needs JavaScript. The links above still work.</noscript>
+        <p id="status" class="status" role="status"></p>
+        <div
+          id="viewer"
+          data-rrd="./shoal.rrd"
+          data-rerun-version="0.45.0"
+          aria-label="Rerun recording of the shoal scenario"
+        ></div>
+      </details>
       <!-- Hidden page-turn for ArrowRight → Home; keys ignore focus inside #viewer. -->
       <a class="chapter-next" href="./docs/" hidden>Home</a>
     </main>
