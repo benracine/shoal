@@ -111,3 +111,22 @@ RELATIONS:
 - TYPE: Parent
   VALUE: D-PROTO
   ROLE: Design
+
+[REQUIREMENT]
+UID: R1.5
+LEVEL: L2
+STATUS: Implemented
+TITLE: Reject frames with invalid fleet identities
+STATEMENT: If a decoded frame names a sender outside the configured fleet, names the receiving node as sender, or names any observation origin outside the fleet, the receiving node shall discard the entire frame before updating its picture or receive counters.
+RATIONALE: The validity of an observation identity is separate from checksum integrity. A peer may relay a valid observation originally taken by the receiver.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R1
+- TYPE: Parent
+  VALUE: H-WRONG-FLEET
+  ROLE: Hazard
+- TYPE: Parent
+  VALUE: D-PROTO
+  ROLE: Design
