@@ -55,7 +55,7 @@ Architecture, Principles, Requirements, Research, Decisions, Roadmap, and Contri
 
 ## Results presentation
 
-Lead with the finding, then show the published 100-seed figure, its metric, and the limits of the experiment. Do not display the old 10-seed table alongside that figure. The chart and explanation must be available without JavaScript.
+Lead with the finding, then show the published 100-seed figure, its metric, and the limits of the experiment. Do not display the old 10-seed table alongside that figure. The chart and explanation must be available without JavaScript. The Pages CI check exercises chapter navigation and rejects loading the old Results table.
 
 ## Architecture diagrams
 
