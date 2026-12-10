@@ -327,11 +327,13 @@ def docs_chrome(*, page_id: str, root: str, href_for) -> str:
         ("rustdoc", "Rust API", "rustdoc/"),
     )
     section = page_id if page_id in ("viewer", "replay", "rustdoc") else "docs"
+    if page_id == "bevy":
+        section = "replay"
     views = []
     for key, label, href in routes:
         current = ""
         if key == section:
-            mode = "location" if key == "docs" and page_id != "index" else "page"
+            mode = "location" if (key == "docs" and page_id != "index") or page_id == "bevy" else "page"
             current = f' aria-current="{mode}"'
         views.append(f'<a href="{root}{href}"{current}>{label}</a>')
 

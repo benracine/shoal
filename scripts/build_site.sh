@@ -61,5 +61,25 @@ else
 fi
 python3 scripts/inject_reqs_chrome.py site/dist/requirements
 
+if [ -n "${SHOAL_BEVY_WEB_DIR:-}" ]; then
+    mkdir -p site/dist/bevy-runtime
+    cp "$SHOAL_BEVY_WEB_DIR"/shoal_bevy_preview{.js,_bg.wasm} site/dist/bevy-runtime/
+    cp site/bevy/bevy-preview.{js,css} site/dist/
+    PYTHONPATH=scripts python3 - <<'PYTHON'
+from pathlib import Path
+from render_docs import insert_site_header
+
+dist = Path("site/dist")
+preview = Path("site/bevy/index.html").read_text()
+(dist / "bevy-replay.html").write_text(insert_site_header(preview, site="./", page_id="bevy"))
+existing = dist / "reconnect-viewer.html"
+marker = "<!-- BEVY_PREVIEW_LINK -->"
+html = existing.read_text()
+if html.count(marker) != 1:
+    raise SystemExit("expected one Bevy preview link marker")
+existing.write_text(html.replace(marker, '<a href="./bevy-replay.html">Try Bevy preview</a>'))
+PYTHON
+fi
+
 python3 scripts/check_pages.py site/dist
 echo "site ready under site/dist (Rerun $RERUN_VERSION)"
