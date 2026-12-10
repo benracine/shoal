@@ -543,6 +543,7 @@ def page(
 {chapter_pager_from_docs(depth=depth, page_id=page_id)}
   </main>{mermaid_bits}
 {docs_keys_script_from_docs(depth=depth)}
+  <script src="{root}docs-copy.js" defer></script>
 </body>
 </html>
 """
@@ -605,7 +606,7 @@ def main() -> None:
 
     # Docs and their injected siblings share one navigation stylesheet.
     site_root = out_dir.parent
-    for name in ("style.css", "docs.css", "navigation.css", "docs-keys.js"):
+    for name in ("style.css", "docs.css", "navigation.css", "docs-keys.js", "docs-copy.js"):
         src_asset = ROOT / "site" / name
         if src_asset.is_file():
             shutil.copy2(src_asset, site_root / name)
