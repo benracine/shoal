@@ -1,33 +1,40 @@
 # Architecture
 
-Shoal runs the ocean, the gliders, and the acoustic link in one process. Each glider has a protocol node with its own observations and last-known peer positions. There is no fleet-wide copy of that state.
+Shoal runs the ocean, the gliders, and the acoustic link in one process. Each glider keeps its own observations and last-known peer positions. There is no fleet-wide copy of that state.
+
+## Component diagram
+
+Which crates depend on which? The dashed arrows point from a crate to a dependency. The simulator uses all three libraries; the vehicle library also uses the environment. The protocol library has no dependency on the other Shoal crates.
+
+![UML component diagram: shoal-sim depends on environment, vehicle and protocol; vehicle also depends on environment.](images/shoal-components.svg)
 
 ## Simulation loop
 
-**How does a reading reach another glider?** The simulator samples each glider every 20 seconds, starting at its launch position. After launch, it advances the ocean and moves each glider before sampling. A reading at or above the detection threshold becomes an observation. It can stay on that glider for several ticks before the glider gets a turn to broadcast.
+**Activity diagram.** The simulator takes the next event off its queue. A tick moves and samples the gliders, a slot starts one broadcast, and an arrival gives one receiver a frame to check. After the run limit it skips further ticks and slots, but still handles any frames already in flight.
+
+![UML activity diagram: read events from the queue, skip ticks and slots past the run limit, dispatch ticks, slots or arrivals, and return records when the queue is empty.](images/shoal-activity.svg)
+
+## One frame, from sender to receiver
+
+**Sequence diagram.** This is a successful delivery to one peer, B. The simulator applies range, loss, and possible corruption separately for each peer. A can broadcast a detection collected on an earlier tick.
 
 ```mermaid
-flowchart TD
-    accTitle: From a local observation to a peer's estimate
-    accDescr: The sender stores a detection on a tick and broadcasts a frame on its slot. Delivery can fail for each peer. A peer checks a frame at arrival and includes accepted observations in its estimate on the next tick.
-    sample["Tick: A stores a local detection"]
-    slot["A's slot: broadcast one frame"]
-    channel{"Frame reaches B?"}
-    decode{"B decodes frame on arrival"}
-    merge["B updates its local picture"]
-    tick["Next tick: B recomputes its estimate"]
-    loss["No arrival"]
-    reject["Frame discarded"]
-    sample -->|If selected| slot
-    slot --> channel
-    channel -->|In range and not lost| decode
-    channel -->|Out of range or lost| loss
-    decode -->|Valid| merge
-    decode -->|Invalid| reject
-    merge --> tick
+sequenceDiagram
+    participant S as Simulator
+    participant A as A's node
+    participant B as B's node
+    S->>A: compose(now)
+    A-->>S: Frame
+    Note over S: Encode and schedule B's arrival
+    S->>B: receive(bytes) at arrival
+    B->>B: Check frame and merge
+    B-->>S: New observation count
+    Note over S,B: On the next tick
+    S->>B: estimate(now)
+    B-->>S: Updated estimate, if available
 ```
 
-The frame holds up to 32 bytes: A's status, up to four selected observations, and a checksum. A sends it once; the simulator applies range, loss, and possible corruption separately for each peer. If a frame gets through, the arrival is scheduled after airtime plus travel time. B checks the frame format and checksum before changing its state. Receiving a frame does not trigger steering or recompute the estimate. That estimate is refreshed on a tick and can inform a tracker's heading at a later dive boundary.
+A frame holds at most 32 bytes: the sender's status, up to four observations, and a checksum. A bad frame is discarded without changing B's observations. A good frame updates them, but does not immediately recompute the estimate or change the glider's heading.
 
 ## State and messages
 
@@ -43,22 +50,6 @@ The simulator knows the true plume center and uses it to score the estimates. Gl
 
 ## Code map
 
-**Where does that work live in Rust?** An arrow points from a crate to a crate it depends on. The arrows here do not show messages. In particular, the protocol crate has no dependency on the ocean, glider, or simulator crates.
-
-```mermaid
-flowchart TD
-    accTitle: Shoal workspace crate dependencies
-    accDescr: The simulator depends on the protocol, vehicle, and environment crates. The vehicle crate also depends on the environment. The protocol has no dependency on the other Shoal crates.
-    sim["shoal-sim"]
-    vehicle["shoal-vehicle"]
-    env["shoal-environment"]
-    protocol["shoal-protocol"]
-    sim --> protocol
-    sim --> vehicle
-    sim --> env
-    vehicle --> env
-```
-
 Design-component UIDs in [`requirements/design.sdoc`](../requirements/design.sdoc) match these crates for the requirements matrix.
 
 - **`shoal-environment` (`D-ENV`):** `Vec2`, the eddy, the plume, and current-aware grid routing (`route`).
@@ -70,6 +61,14 @@ Design-component UIDs in [`requirements/design.sdoc`](../requirements/design.sdo
 The public viewer page must be useful before the interactive replay loads. Without JavaScript or working browser graphics, a reader can still see the main result, open the Results and Requirements pages, watch the captured clip, or download the recording. The embedded, version-matched viewer starts only when opened.
 
 The `sweep` binary writes CSV and Parquet; `scripts/chart_sweep.py` aggregates with DataFusion when available and writes the README chart.
+
+## Diagram source
+
+GitHub and Pages render the Mermaid sequence directly. The component and activity diagrams use PlantUML so they can use UML's own notation. The `.puml` sources are beside their SVGs in `docs/images/`; regenerate both SVGs after editing their sources.
+
+```sh
+plantuml -tsvg -nometadata docs/images/shoal-components.puml docs/images/shoal-activity.puml
+```
 
 ## Deferred
 
