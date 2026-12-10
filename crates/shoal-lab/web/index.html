@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Compare Shoal glider simulations by seed, packet loss, and packing strategy.">
+  <title>Scenario Lab · Shoal</title>
+  <link rel="stylesheet" href="/lab.css">
+  <script src="/lab.js" defer></script>
+</head>
+<body>
+  <header class="mast"><span class="wordmark">shoal</span><span class="chip">Scenario Lab</span></header>
+  <main>
+    <header class="intro">
+      <p class="label">Glider simulation</p>
+      <h1>Scenario Lab</h1>
+      <p>Compare what gliders should send when their acoustic link drops frames. Run the same seeds across strategies, then download the numbers or replay one run.</p>
+    </header>
+    <section class="panel" aria-labelledby="setup">
+      <div class="panel-head"><h2 id="setup">Build a batch</h2><output id="case-count" aria-live="polite">18 runs</output></div>
+      <form id="lab" aria-describedby="budget">
+        <div class="form-grid">
+          <div class="field">
+            <label for="preset">Preset</label>
+            <select id="preset" name="preset">
+              <option value="quick">Quick · 1 hour</option>
+              <option value="reference">Reference · 12 hours</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="seeds">Seeds</label>
+            <input id="seeds" name="seeds" value="1, 2, 3" maxlength="155" spellcheck="false" required>
+            <small>Up to 12 distinct whole numbers, separated by commas.</small>
+          </div>
+          <div class="field">
+            <label for="loss">Packet loss (%)</label>
+            <input id="loss" name="loss" value="0, 30" maxlength="30" spellcheck="false" required>
+            <small>Up to six percentages from 0 to 100.</small>
+          </div>
+        </div>
+        <fieldset>
+          <legend>Packing strategies</legend>
+          <label><input type="checkbox" name="strategy" value="round_robin" checked> Round-robin</label>
+          <label><input type="checkbox" name="strategy" value="freshest_first" checked> Freshest first</label>
+          <label><input type="checkbox" name="strategy" value="value_per_byte" checked> Value per byte</label>
+        </fieldset>
+        <p class="muted" id="budget">At most 48 runs and 144 simulated hours per batch. The same seed is used for every selected strategy and loss rate.</p>
+        <button id="run" type="submit">Run batch</button>
+      </form>
+      <noscript>The browser client needs JavaScript. The HTTP API can be called directly.</noscript>
+    </section>
+    <p id="status" class="status" role="status">Ready to run.</p>
+    <section id="results" class="panel" aria-labelledby="result-heading" hidden>
+      <div class="panel-head"><h2 id="result-heading">Compare results</h2><button id="csv" type="button" class="secondary">Download CSV</button></div>
+      <p class="muted" id="config"></p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Results grouped by strategy and loss">
+        <table>
+          <caption>Across seeds: median of each run’s median plume error</caption>
+          <thead><tr><th scope="col">Loss</th><th scope="col">Strategy</th><th scope="col">Seeds</th><th scope="col">Median error</th></tr></thead>
+          <tbody id="groups"></tbody>
+        </table>
+      </div>
+      <details open>
+        <summary>Individual runs</summary>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Individual run results">
+          <table>
+            <caption>One row per seed, loss rate, and strategy</caption>
+            <thead><tr><th scope="col">Seed</th><th scope="col">Loss</th><th scope="col">Strategy</th><th scope="col">Median error</th><th scope="col">95th-percentile error</th><th scope="col">Status age</th><th scope="col">Tracker time in plume</th><th scope="col">Bytes sent</th><th scope="col">Log digest</th><th scope="col">Replay</th></tr></thead>
+            <tbody id="runs"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+    <footer>Simulated results, not sea-trial measurements. The service keeps recent jobs in memory only.</footer>
+  </main>
+</body>
+</html>

@@ -33,3 +33,9 @@ UID: D-SITE
 TITLE: Hosted mission pages
 STATEMENT: The Pages site embeds the matching Rerun viewer, the docs tree, and the StrictDoc export on one origin.
 COMPONENT: site
+
+[DESIGN]
+UID: D-LAB
+TITLE: Scenario Lab service
+STATEMENT: The service validates experiment requests, bounds local CPU work, and connects a browser client to the existing simulator and recorder.
+COMPONENT: crates/shoal-lab
