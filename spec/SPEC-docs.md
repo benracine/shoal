@@ -53,6 +53,10 @@ The main text follows the order of an experimental report: Overview introduces t
 
 Architecture, Principles, Requirements, Research, Decisions, Roadmap, and Contributing are reference material. Home groups them separately from the experiment. Existing chapter URLs and shared navigation remain in place. The simulation, scoring, requirements, and ADRs do not change.
 
+## Architecture diagrams
+
+Use two views in order. Follow one observation through the runtime first: local sample, broadcast, per-receiver delivery, frame validation, and estimate on the next tick. Then show the Cargo dependencies with arrows from each crate to what it imports. Keep the simulator's ground truth and recording out of the glider data path. Explain scoring and output in prose.
+
 ## Page rhythm
 
 Each prose page opens with a quiet `Chapter N of M` marker, an H1 that matches its doc-nav label, then one short purpose paragraph (one or two sentences) with cross-links only to sibling homes for facts the page does not own. Section headings stay parallel where the topic allows. Prefer plain English complete sentences. Soft-wrap only. Avoid hire-manager / interviewer framing and "The question:" block-quote hooks. Each chapter ends with Previous/Next page-turns in DOC_NAV order; the last prose section may mention a sibling topic once, but must not invent a second nav row.
