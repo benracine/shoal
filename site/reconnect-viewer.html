@@ -14,7 +14,7 @@
 </head>
 <body>
 <!-- SHARED_SITE_HEADER -->
-<main>
+<main data-page-turn>
 <div class="top"><a href="./docs/reconnect.html">Back to experiment notes</a><!-- BEVY_PREVIEW_LINK --></div>
 <h1>When contact returns</h1>
 <p class="intro">Same six gliders, same seed, two ways to lose contact. Watch what the west group believes after the plume moves.</p>
@@ -55,8 +55,10 @@
 <p class="evidence-links"><a href="./docs/reconnect.html#first-result">Results across 12 seeds</a><a href="https://github.com/benracine/shoal/blob/37872183b37e2325a203e6b60183d6dddf01a7de/crates/shoal-sim/src/bin/reconnect.rs#L865-L901">Outage and reconnect test (R3.3)</a></p>
 </aside>
 <p class="legend"><b>West gliders</b> · <b>East gliders</b> · <b>Plume center</b> · dotted rings show the gliders’ estimates. Brief arcs show successful cross-group receptions. Depth is exaggerated 4×. The plume marker sits on a reference plane; this experiment does not model vertical concentration.</p>
+<!-- SHARED_SITE_PAGER -->
 </main>
 <script type="module" src="./reconnect-viewer.js"></script>
 <script defer src="./reconnect-controls.js"></script>
+<script src="./docs-keys.js" defer></script>
 </body>
 </html>

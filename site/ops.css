@@ -1,16 +1,4 @@
 /* The Results chapter is a short report with one figure. */
-.ops-main {
-  width: min(100%, 51rem);
-  margin-inline: auto;
-  padding: 1rem clamp(1rem, 4vw, 2rem) 2rem;
-}
-
-.ops-article h1 {
-  margin: 0.25rem 0 0.6rem;
-  font-size: clamp(2rem, 6vw, 3.1rem);
-  line-height: 1.1;
-}
-
 .ops-article h2 {
   margin: 1.65rem 0 0.45rem;
   font-size: 1.15rem;
@@ -21,10 +9,6 @@
   max-width: 66ch;
   margin-block: 0 0.8rem;
   line-height: 1.6;
-}
-
-.ops-article .ops-lede {
-  font-size: clamp(1rem, 2vw, 1.2rem);
 }
 
 .ops-chart {

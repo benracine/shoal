@@ -1,10 +1,8 @@
 /**
  * ArrowLeft / ArrowRight follow the chapter page-turn links already on the
- * page (DOC_NAV order via .chapter-prev / .chapter-next). Touch gestures
- * use those links on chapter pages.
+ * page. Touch gestures follow the same links on each reading surface.
  *
- * On the viewer page, a .chapter-next points at Home. Never steal arrows while
- * focus is inside the Rerun host (#viewer), a canvas, or an iframe.
+ * Never steal gestures that belong to the viewer or its controls.
  */
 (function () {
   function isTypingTarget(el) {
@@ -21,7 +19,7 @@
     return false;
   }
 
-  function isRerunSurface(el) {
+  function isPlayerSurface(el) {
     if (!el || el === document.body || el === document.documentElement) {
       return false;
     }
@@ -29,7 +27,7 @@
     if (tag === "CANVAS" || tag === "IFRAME") {
       return true;
     }
-    if (typeof el.closest === "function" && el.closest("#viewer")) {
+    if (typeof el.closest === "function" && el.closest("#viewer, .controls, .mobile-mode, [role=slider], [role=tablist]")) {
       return true;
     }
     return false;
@@ -42,7 +40,7 @@
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
       return;
     }
-    if (isTypingTarget(event.target) || isRerunSurface(event.target)) {
+    if (isTypingTarget(event.target) || isPlayerSurface(event.target)) {
       return;
     }
 
@@ -62,8 +60,9 @@
     window.location.assign(link.href);
   });
 
-  // Enable on chapters only, including the blank page margins.
-  var chapter = document.querySelector("main.doc, main.ops-main, main.layout_main");
+  // Enable on the reading surfaces, including the blank page margins.
+  var chapter = document.querySelector("main.doc, main.ops-main, main.layout_main") ||
+    document.querySelector("main[data-page-turn]");
   if (!chapter) return;
 
   var start = null;
@@ -74,6 +73,7 @@
 
   function canStart(target) {
     if (!target || typeof target.closest !== "function" ||
+        isPlayerSurface(target) ||
         target.closest("nav, header, footer, button, input, textarea, select, [contenteditable], canvas, iframe, pre, .table-wrap")) {
       return false;
     }

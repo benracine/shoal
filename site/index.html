@@ -32,7 +32,7 @@
   </head>
   <body>
     <!-- SHARED_SITE_HEADER -->
-    <main>
+    <main data-page-turn>
       <section class="replay-guide" aria-labelledby="replay-title">
         <h1 id="replay-title">When contact returns</h1>
         <p>A fleet split and scattered packet loss can erase about the same share of messages. Compare what the west gliders know when the plume moves at 20:00, then watch what changes when cross-group links are eligible again at 40:00.</p>
@@ -64,8 +64,8 @@
           aria-label="Rerun comparison of fleet split and scattered loss"
         ></div>
       </details>
-      <!-- Hidden page-turn for ArrowRight → Home; keys ignore focus inside #viewer. -->
-      <a class="chapter-next" href="./docs/" hidden>Home</a>
+      <!-- Page-turn links share the public reading order. -->
+      <!-- SHARED_SITE_PAGER -->
     </main>
     <script type="module" src="./main.js"></script>
     <script src="./docs-keys.js" defer></script>
