@@ -321,22 +321,23 @@ def chapter_jump(*, page_id: str, href_for, root: str) -> str:
     Home's prev is the viewer (site root), outside DOC_NAV; last chapter has no next.
     """
     i = chapter_index(page_id)
-    if i is None:
+    if i is None and page_id != "viewer":
         return ""
     prev_html = '<span class="doc-jump-slot" aria-hidden="true"></span>'
     next_html = '<span class="doc-jump-slot" aria-hidden="true"></span>'
-    _key, cur_label, _href = DOC_NAV[i]
-    if i > 0:
-        _p_key, p_label, p_href = DOC_NAV[i - 1]
-        prev_html = (
-            f'<a class="doc-jump-prev" href="{href_for(p_href)}">'
-            f"{html.escape(p_label)}</a>"
-        )
-    else:
-        # First chapter: return to the viewer without putting it in DOC_NAV.
-        prev_html = f'<a class="doc-jump-prev" href="{root}">Viewer</a>'
-    if i + 1 < len(DOC_NAV):
-        _n_key, n_label, n_href = DOC_NAV[i + 1]
+    cur_label = "Viewer" if i is None else DOC_NAV[i][1]
+    if i is not None:
+        if i > 0:
+            _p_key, p_label, p_href = DOC_NAV[i - 1]
+            prev_html = (
+                f'<a class="doc-jump-prev" href="{href_for(p_href)}">'
+                f"{html.escape(p_label)}</a>"
+            )
+        else:
+            prev_html = f'<a class="doc-jump-prev" href="{root}">Viewer</a>'
+    n = 0 if i is None else i + 1
+    if n < len(DOC_NAV):
+        _n_key, n_label, n_href = DOC_NAV[n]
         next_html = (
             f'<a class="doc-jump-next" href="{href_for(n_href)}">'
             f"{html.escape(n_label)}</a>"
@@ -349,7 +350,7 @@ def chapter_jump(*, page_id: str, href_for, root: str) -> str:
 
 
 def docs_chrome(*, page_id: str, root: str, href_for) -> str:
-    """One sticky map for docs: brand, reading path, leave escapes.
+    """One sticky map for the site: brand, reading path, project links.
 
     `root` is the href to the site root (viewer). `href_for` resolves DOC_NAV
     entries for the calling page. Narrow viewports also get a compact
@@ -361,6 +362,7 @@ def docs_chrome(*, page_id: str, root: str, href_for) -> str:
         cur = ' aria-current="page"' if key == page_id else ""
         items.append(f'<a href="{full}"{cur}>{html.escape(label)}</a>')
     jump = chapter_jump(page_id=page_id, href_for=href_for, root=root)
+    viewer_current = ' aria-current="page"' if page_id == "viewer" else ""
     return f"""<header class="bar docs-chrome">
   <div class="brand">
     <a class="name" href="{root}">shoal</a>
@@ -369,8 +371,8 @@ def docs_chrome(*, page_id: str, root: str, href_for) -> str:
     {" ".join(items)}
   </nav>
   {jump}
-  <nav class="leave" aria-label="Leave docs">
-    <a href="{root}">viewer</a>
+  <nav class="leave" aria-label="Project links">
+    <a href="{root}"{viewer_current}>viewer</a>
     <a href="{GITHUB}">code</a>
   </nav>
 </header>"""
@@ -570,6 +572,13 @@ def linked_docs_images() -> set[str]:
 def main() -> None:
     out_dir = Path(sys.argv[1] if len(sys.argv) > 1 else "site/dist/docs")
     out_dir.mkdir(parents=True, exist_ok=True)
+    if len(sys.argv) > 2:
+        viewer = Path(sys.argv[2])
+        template = viewer.read_text()
+        marker = "<!-- SHARED_SITE_HEADER -->"
+        if template.count(marker) != 1:
+            raise SystemExit(f"expected one shared header marker in {viewer}")
+        viewer.write_text(template.replace(marker, docs_chrome_from_site(site="./", page_id="viewer")))
     # Docs pages link to ../style.css, ../docs.css, and ../docs-keys.js.
     site_root = out_dir.parent
     for name in ("style.css", "docs.css", "docs-keys.js"):
