@@ -2,6 +2,13 @@
 
 #[expect(
     clippy::redundant_pub_crate,
+    reason = "recording helper is visible only to the binary"
+)]
+#[path = "reconnect/viewer.rs"]
+mod viewer;
+
+#[expect(
+    clippy::redundant_pub_crate,
     reason = "experiment helpers are visible only to the binary"
 )]
 mod model {
@@ -672,6 +679,9 @@ struct Metrics {
     bytes: u64,
 }
 
+/// Distance threshold for one west estimate to count toward recovery.
+const RECOVERY_M: f32 = 1_500.0;
+
 impl Metrics {
     /// Extract recovery and traffic from the replay record.
     fn from_run(run: &Run) -> Self {
@@ -687,7 +697,7 @@ impl Metrics {
                     .saturating_add(u32::from(vehicle.estimate.is_none()));
                 let meets = vehicle
                     .estimate
-                    .is_some_and(|p| p.distance(tick.plume_center) <= 1_500.0);
+                    .is_some_and(|p| p.distance(tick.plume_center) <= RECOVERY_M);
                 close = close.saturating_add(u8::from(meets));
             }
             streak = if close >= 2 {
@@ -826,18 +836,36 @@ fn trials() -> impl Iterator<Item = Trial> {
     })
 }
 
-/// Write the sweep and a pair of comparison recordings.
+/// Write only the paired recording used on the site, without running the sweep.
+///
+/// # Errors
+/// Returns any simulation or recording error.
+fn record_showcase(path: &Path) -> Result<(), Box<dyn Error>> {
+    let runs = trials()
+        .filter(|trial| trial.is_recording())
+        .map(|trial| simulate(trial).map(|run| (trial.loss, run)))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|err| std::io::Error::other(format!("frame: {err:?}")))?;
+    viewer::record(&runs, path)
+}
+
+/// Write the sweep and a pair of comparison recordings, or only the hosted artifact.
 ///
 /// # Errors
 /// Returns an error if the experiment cannot run or its outputs cannot be written.
 fn main() -> Result<(), Box<dyn Error>> {
     let folder = Path::new("output/reconnect");
     fs::create_dir_all(folder)?;
+    let paired = folder.join("reconnect-paired.rrd");
+    if std::env::args().nth(1).as_deref() == Some("--paired-only") {
+        return record_showcase(&paired);
+    }
     let mut csv = BufWriter::new(File::create(folder.join("comparison.csv"))?);
     writeln!(
         csv,
         "seed,loss,depth,policy,matched_loss,eligible_cross,delivered_cross,bytes_sent,west_missing_fraction,recovery_s"
     )?;
+    let mut showcase = Vec::new();
     for trial in trials() {
         let run = simulate(trial).map_err(|e| std::io::Error::other(format!("frame: {e:?}")))?;
         Metrics::from_run(&run).write(trial, &mut csv)?;
@@ -847,8 +875,10 @@ fn main() -> Result<(), Box<dyn Error>> {
             record(&run, example.join("reconnect.rrd"))?;
             write_contacts(&run, &example)?;
             write_estimates(&run, &example)?;
+            showcase.push((trial.loss, run));
         }
     }
+    viewer::record(&showcase, &paired)?;
     csv.flush()?;
     Ok(())
 }
@@ -861,6 +891,27 @@ fn main() -> Result<(), Box<dyn Error>> {
 mod tests {
     use super::{Depth, Loss, Metrics, Policy, RETURN_S, Trial, matched_loss, simulate};
     use shoal_sim::Outcome;
+
+    /// The hosted pair uses the same conditions and results as the 3D replay.
+    #[test]
+    fn hosted_pair_keeps_existing_recovery_scores() {
+        let showcase = super::trials().filter(|trial| trial.is_recording());
+        let runs: Vec<_> = showcase
+            .map(|trial| {
+                let run = simulate(trial).expect("valid showcased trial");
+                (
+                    trial.loss.name(),
+                    Metrics::from_run(&run).recovery_s,
+                    run.ticks.len(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            runs,
+            [("partition", Some(40), 361), ("independent", Some(0), 361)],
+            "same seed, depth and packing with unchanged recorded outcomes"
+        );
+    }
 
     /// @relation(R3.3, scope=function)
     #[test]
