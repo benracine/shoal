@@ -373,3 +373,33 @@ td,
 th {
   border-color: var(--line) !important;
 }
+
+/* Main destinations are links, so switching views does not require JavaScript. */
+.docs-chrome .view-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: .25rem;
+  background: transparent !important;
+}
+.docs-chrome .view-tabs a {
+  color: var(--muted);
+  font-size: .88rem;
+  font-weight: 600;
+  text-decoration: none;
+  padding: .38rem .55rem;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: .32rem;
+}
+.docs-chrome .view-tabs a:hover,
+.docs-chrome .view-tabs a[aria-current="page"] {
+  color: var(--text);
+  border-color: var(--line);
+  background: color-mix(in oklab, var(--accent) 12%, var(--panel));
+}
+@media (max-width: 900px) {
+  .docs-chrome .view-tabs:not([data-section="docs"]) + .doc-nav {
+    display: none;
+  }
+}
