@@ -1,6 +1,6 @@
 # Contributing
 
-How to set up the repo, run the usual commands, and match the prose and code rules. The engineering loop is in [Principles](docs/principles.md).
+Set up Shoal locally and run the same checks used in CI. See [Principles](docs/principles.md) for how tests link to requirements.
 
 ## Setup
 
@@ -28,21 +28,17 @@ just view     # open output/shoal.rrd in the Rerun web viewer
 
 `just docs` is the fast loop for prose. `just site` still builds everything the hosted site needs, including StrictDoc under `/requirements/`.
 
-`scripts/ci.sh` is the single definition of CI stages. GitHub Actions runs the same script in named jobs: **Housekeeping** (fmt, clippy, deny, markdown) gates **Compile**, **Prove**, **Document**, and **Specify** (requirements trace and the Pages pin check). A green `just ci` locally means a green build.
+`scripts/ci.sh` is the single definition of CI stages. GitHub Actions runs the same script in named jobs: **Housekeeping** (fmt, clippy, deny, markdown) gates **Compile**, **Prove**, **Document**, and **Specify** (requirements trace and the Pages pin check). The Pages check also covers chapter navigation and the Results page.
 
 ## Documentation
 
-The docs are part of the product. Start from the [docs reading path](docs/README.md). Keep `docs/` (prose, ADRs, research) and `requirements/` (StrictDoc + test links) as separate source trees; they join in the Pages artifact. For anything larger than a one-line fix, write or update the spec and the requirements it implies before changing code (see [AGENTS.md](AGENTS.md)).
-
-## Prose
-
-Prefer **plain English** in **complete sentences**. Use a technical term only when a plain word would be wrong or vague, then say the plain meaning next to it the first time (for example, “one speaker at a time (half-duplex)”). Avoid telegram fragments on reader-facing pages (README, hosted docs, site chrome); crate docs and requirements may stay precise.
+The [docs index](docs/README.md) links the reader-facing chapters. Pages builds those chapters from `docs/` and the StrictDoc browser from `requirements/`.
 
 **Soft wrap only.** Write each paragraph (and each list item) as one source line and let the editor or viewer wrap it. Do not hard-wrap prose at a column. Markdownlint keeps `MD013` off for that reason. `python3 scripts/softwrap_md.py` rewrites the tree; `--check` exits non-zero if anything is still hard-wrapped.
 
 ## Code standards
 
-- Clippy runs at near safety-critical strictness: no `unwrap`, `expect`, panics, indexing, `as` casts, or unchecked integer arithmetic. Fix the code; when a suppression is truly needed, use `#[expect(lint, reason = "...")]` on the smallest item.
+- Clippy checks for no `unwrap`, `expect`, panics, indexing, `as` casts, or unchecked integer arithmetic. Fix the code; when a suppression is truly needed, use `#[expect(lint, reason = "...")]` on the smallest item.
 - Simulation and protocol code must stay deterministic and free of I/O. See [Architecture · invariants](docs/architecture.md#invariants).
 - A feature is done when its state shows up in Rerun playback.
 
