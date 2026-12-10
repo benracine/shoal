@@ -346,6 +346,7 @@ CHAPTERS = (
     ("Decisions", "docs/adr/"), ("Roadmap", "docs/roadmap.html"),
     ("Contributing", "docs/contributing.html"),
     ("Reconnect experiment", "docs/reconnect.html"),
+    ("Navigation drift", "docs/navigation-drift.html"),
     ("Glossary", "docs/glossary.html"),
     ("Subject index", "docs/subject-index.html"),
 )
@@ -421,8 +422,13 @@ def test_built_navigation(dist: Path) -> None:
 
 
 def test_reference_pages(dist: Path) -> None:
-    """Keep both references out of the reading sequence and check deep links."""
-    for file, title in (("glossary.html", "Glossary"), ("subject-index.html", "Subject index")):
+    """Keep standalone references out of the reading sequence and check links."""
+    pages = (
+        ("glossary.html", "Glossary"),
+        ("subject-index.html", "Subject index"),
+        ("navigation-drift.html", "Navigation drift"),
+    )
+    for file, title in pages:
         hub = (dist / "docs" / "index.html").read_text()
         assert f'<a href="{file}">{title}</a>' in hub, f"Docs Home lost the {title} link"
         route = f"docs/{file}"
