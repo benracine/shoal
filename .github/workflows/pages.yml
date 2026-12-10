@@ -66,6 +66,8 @@ jobs:
         run: cargo build --release --locked -p shoal-sim
       - name: Record the curated scenario
         run: cargo run --release --locked -p shoal-sim --bin shoal-sim
+      - name: Record the passive-plume comparison
+        run: cargo run --release --locked -p shoal-sim --bin passive_plume
       - name: Build public Rust API docs
         env:
           RUSTDOCFLAGS: -D warnings
@@ -82,6 +84,7 @@ jobs:
       - name: Build the static site
         env:
           SHOAL_RUSTDOC_DIR: ${{ github.workspace }}/target/doc
+          SHOAL_PASSIVE_PLUME_DIR: ${{ github.workspace }}/output/passive-plume
           SHOAL_BEVY_WEB_DIR: ${{ github.workspace }}/output/bevy
         run: scripts/build_site.sh output/shoal.rrd
       - uses: actions/upload-pages-artifact@v3
