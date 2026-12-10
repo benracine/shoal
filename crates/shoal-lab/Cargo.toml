@@ -1,0 +1,27 @@
+[package]
+name = "shoal-lab"
+description = "Local HTTP service and browser client for the Shoal simulator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme.workspace = true
+
+[dependencies]
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
+serde = { version = "1.0.229", features = ["derive"] }
+shoal-protocol.workspace = true
+shoal-sim = { path = "../shoal-sim" }
+tempfile = "3"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "net", "sync", "time"] }
+
+[dev-dependencies]
+serde_json = "1.0.157"
+tower = { version = "0.5.3", features = ["util"] }
+
+[lints]
+workspace = true
