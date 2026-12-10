@@ -8,10 +8,19 @@ const scenes = Object.fromEntries(modes.map((name) => {
     status: $(name + "-status"), err: box.querySelector("[data-error]"),
     missing: box.querySelector("[data-missing]"), recovery: box.querySelector("[data-recovery]")}];
 }));
-const state = { t: 0, playing: false, camera: "guided", yaw: .4, pitch: .57 };
+const state = { t: 0, playing: false, camera: "guided", yaw: .4, pitch: .57, mobile: "partition" };
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let recordings;
 let previousTime;
+const subscribers = new Set();
+let cached;
+function notify() {
+  const second = Math.round(state.t);
+  if (cached?.second === second && cached.camera === state.camera &&
+      cached.playing === state.playing && cached.mobile === state.mobile) return;
+  cached = {second, camera: state.camera, playing: state.playing, mobile: state.mobile};
+  subscribers.forEach(listener => listener());
+}
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 const sub = (a, b) => a.map((x, i) => x - b[i]);
 const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
@@ -170,12 +179,14 @@ function setTime(t) {
   $("clock").textContent=clock(state.t)+" / 60:00";
   $("caption").textContent=describe(state.t);
   if(recordings)modes.forEach(draw);
+  notify();
 }
 
 function setPlaying(active) {
   state.playing=active;
   $("play").textContent=active?"Pause":"Play";
   $("play").setAttribute("aria-pressed",String(active));
+  notify();
 }
 
 function changeCamera(mode) {
@@ -185,20 +196,34 @@ function changeCamera(mode) {
   setTime(state.t);
 }
 
+function selectRecording(name) {
+  if (!modes.includes(name)) return;
+  state.mobile = name;
+  for(const candidate of modes){
+    scenes[candidate].box.toggleAttribute("data-mobile-visible",candidate===name);
+    $("show-"+candidate).setAttribute("aria-pressed",String(candidate===name));
+  }
+  setTime(state.t);
+}
+
+function togglePlaying() {
+  if(state.t>=3600)setTime(0);
+  setPlaying(!state.playing);
+}
+
+function seek(t) {
+  setPlaying(false);
+  setTime(t);
+}
+
 function bind() {
-  $("play").onclick=()=>{ if(state.t>=3600)setTime(0);setPlaying(!state.playing); };
+  $("play").onclick=togglePlaying;
   $("camera").onclick=()=>changeCamera("guided");
   $("overhead").onclick=()=>changeCamera(state.camera==="top"?"guided":"top");
-  $("scrub").oninput=(e)=>{setPlaying(false);setTime(Number(e.target.value));};
-  for(const b of document.querySelectorAll("[data-time]")) b.onclick=()=>{setPlaying(false);setTime(Number(b.dataset.time));};
+  $("scrub").oninput=(e)=>seek(Number(e.target.value));
+  for(const b of document.querySelectorAll("[data-time]")) b.onclick=()=>seek(Number(b.dataset.time));
   for(const name of modes){
-    $("show-"+name).onclick=()=>{
-      for(const candidate of modes){
-        scenes[candidate].box.toggleAttribute("data-mobile-visible",candidate===name);
-        $("show-"+candidate).setAttribute("aria-pressed",String(candidate===name));
-      }
-      setTime(state.t);
-    };
+    $("show-"+name).onclick=()=>selectRecording(name);
     let drag;
     const canvas=scenes[name].canvas;
     canvas.addEventListener("pointerdown",e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);});
@@ -228,7 +253,15 @@ fetch("./reconnect-replay.json").then(response=>{
 }).then(value=>{
   if(!modes.every(mode=>Array.isArray(value[mode]?.frames)&&value[mode].frames.length===361))
     throw new Error("unexpected replay format");
-  recordings=value;bind();requestAnimationFrame(loop);
+  recordings=value;
+  bind();
+  window.shoalReplay = {
+    snapshot: () => cached,
+    subscribe: (listener) => { subscribers.add(listener); return () => subscribers.delete(listener); },
+    seek, play: togglePlaying, camera: changeCamera, select: selectRecording,
+  };
+  window.dispatchEvent(new Event("shoal-replay-ready"));
+  requestAnimationFrame(loop);
 }).catch(()=>{
   $("error").hidden=false;
   for(const name of modes)scenes[name].status.textContent="Replay unavailable";

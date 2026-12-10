@@ -1,0 +1,29 @@
+.react-replay .controls .controls-row,
+.react-replay .controls .events,
+.react-replay #scrub,
+.react-replay .mobile-mode { display: none !important; }
+
+.react-replay-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.react-replay-actions time { margin-left: auto; color: #eaf5fa; font-weight: 700; font-variant-numeric: tabular-nums; }
+.react-replay-controls button,
+.replay-mobile-tabs button {
+  font: inherit; font-size: .9rem; color: #eef9fc; background: #18364a;
+  border: 1px solid #42677d; border-radius: .35rem; padding: .38rem .65rem;
+  min-height: 2.65rem; cursor: pointer;
+}
+.react-replay-controls button[aria-pressed="true"],
+.replay-mobile-tabs button[data-active] { color: #0b2631; background: #a3eade; border-color: #a3eade; }
+
+.replay-range { display: flex; align-items: center; width: 100%; min-height: 2.4rem; touch-action: none; }
+.replay-range-track { height: .34rem; width: 100%; border-radius: .22rem; background: #385868; }
+.replay-range-fill { height: 100%; border-radius: inherit; background: #9ae6d7; }
+.replay-range-thumb { width: 1.15rem; height: 1.15rem; border-radius: 50%; background: #b9f3eb; border: 2px solid #0b2631; }
+.replay-range-thumb:focus-within,
+.react-replay-controls button:focus-visible,
+.replay-mobile-tabs button:focus-visible { outline: 3px solid #ffcf8a; outline-offset: 2px; }
+.replay-mobile-tabs { display: none; }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@media (max-width:700px) {
+  .replay-mobile-tabs { display: block; }
+  .replay-mobile-tabs [role="tablist"] { display: flex; gap: .45rem; margin-bottom: .55rem; }
+}

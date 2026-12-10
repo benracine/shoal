@@ -5,19 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shoal · When contact returns</title>
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./docs.css">
+<link rel="stylesheet" href="./reconnect-controls.css">
 <style>
 :root{color-scheme:dark}body{margin:0;background:#091824;color:#edf5f9;font:16px/1.45 system-ui,sans-serif}main{max-width:1320px;margin:auto;padding:clamp(1rem,3vw,2.5rem)}a{color:#9cdeed}h1,h2,p{margin:0}h1{font-size:clamp(2rem,5.8vw,4rem);letter-spacing:-.045em;line-height:1.03}h2{font-size:1.05rem}.intro{color:#b5cbd5;max-width:58ch;margin:.6rem 0 1.1rem}.top{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.15rem}.brand{font-weight:750;letter-spacing:.06em;text-decoration:none;color:#eaf6fb}.panels{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.panel{min-width:0;background:#102535;border:1px solid #2a4657;border-radius:.65rem;overflow:hidden}.panel header{padding:.8rem .85rem;display:flex;gap:.5rem;align-items:center;justify-content:space-between}.status{color:#9cdfd1;font-size:.86rem;text-align:right}.panel canvas{display:block;width:100%;height:clamp(250px,34vw,440px);touch-action:pan-y;background:#0b2334}.scores{display:flex;flex-wrap:wrap;gap:.2rem 1.1rem;padding:.65rem .85rem;font-size:.88rem;color:#a8c2cf;background:#0d1e2d}.scores b{color:#f1f7fc;font-variant-numeric:tabular-nums;font-weight:650}.controls{margin-top:1rem;padding:.85rem;border:1px solid #2a4657;border-radius:.65rem;background:#102535}.controls-row,.events{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.clock{margin-left:auto;color:#eaf5fa;font-weight:700;font-variant-numeric:tabular-nums}.controls button,.mobile-mode button{font:inherit;font-size:.9rem;color:#eaf6fa;background:#18364a;border:1px solid #42677d;padding:.38rem .6rem;min-height:2.55rem;border-radius:.35rem;cursor:pointer}.controls button[aria-pressed=true],.mobile-mode button[aria-pressed=true]{background:#8edfd4;color:#0b2631;border-color:#8edfd4}.controls button:focus-visible,input:focus-visible{outline:3px solid #ffcf8a;outline-offset:2px}#scrub{width:100%;accent-color:#9ae6d7;margin:.8rem 0;cursor:pointer}.events button{font-size:.85rem}.caption{margin:.7rem 0 0;color:#bbd2db;min-height:2.7em}.legend{padding-top:1rem;color:#9eb9c7;font-size:.9rem}.legend b:first-child{color:#91e9ff}.legend b:nth-child(2){color:#ffbc83}.legend b:nth-child(3){color:#a9efbb}#error{color:#ffbf99}.mobile-mode{display:none}@media(max-width:700px){.panels{display:block}.panel:not([data-mobile-visible]){display:none}.panel canvas{height:44vh;min-height:230px}.mobile-mode{display:flex;margin-bottom:.7rem}.caption{min-height:3em}.top{margin-bottom:.7rem}}
 </style>
 </head>
 <body>
+<!-- SHARED_SITE_HEADER -->
 <main>
-<div class="top"><a class="brand" href="./">SHOAL</a><a href="./docs/reconnect.html">Back to docs</a></div>
+<div class="top"><a href="./docs/reconnect.html">Back to experiment notes</a></div>
 <h1>When contact returns</h1>
 <p class="intro">Same six gliders, same seed, two ways to lose contact. Watch what the west group believes after the plume moves.</p>
 <div class="controls-row mobile-mode" role="group" aria-label="Recording to show on mobile">
 <button id="show-partition" type="button" aria-pressed="true">Fleet split</button>
 <button id="show-independent" type="button" aria-pressed="false">Scattered loss</button>
 </div>
+<div id="react-recording-tabs"></div>
 <div class="panels">
 <section class="panel" id="partition" data-mobile-visible>
 <header><h2>Fleet split</h2><p class="status" id="partition-status">Loading replay</p></header>
@@ -35,10 +39,12 @@
 <input id="scrub" type="range" min="0" max="3600" value="0" step="1" aria-label="Simulation time in seconds">
 <div class="events"><button type="button" data-time="0">Start</button><button type="button" data-time="300">Split · 05:00</button><button type="button" data-time="1200">Plume moves · 20:00</button><button type="button" data-time="2400">Reconnect · 40:00</button></div>
 <p class="caption" id="caption"></p>
+<div id="react-controls"></div>
 <p id="error" hidden>The replay data could not be loaded. The <a href="./docs/reconnect.html">experiment notes</a> explain the setup and results.</p>
 </section>
 <p class="legend"><b>West gliders</b> · <b>East gliders</b> · <b>Plume center</b> · dotted rings show the gliders’ estimates. Brief arcs show successful cross-group receptions. Depth is exaggerated 4×. The plume marker sits on a reference plane; this experiment does not model vertical concentration.</p>
 </main>
 <script type="module" src="./reconnect-viewer.js"></script>
+<script defer src="./reconnect-controls.js"></script>
 </body>
 </html>
