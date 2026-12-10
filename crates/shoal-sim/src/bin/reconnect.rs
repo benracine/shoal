@@ -878,8 +878,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             showcase.push((trial.loss, run));
         }
     }
-    viewer::record(&showcase, &paired)?;
     csv.flush()?;
+    viewer::record(&showcase, &paired)?;
     Ok(())
 }
 
