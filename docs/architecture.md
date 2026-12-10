@@ -1,12 +1,8 @@
 # Architecture
 
-System map for someone about to change the code. The packing lesson lives in [overview](overview.md) and [scenario](scenario.md); how we build in [principles](principles.md); field numbers in [research](research.md); the big choices in [decisions](adr/).
+A glider can read the plume only at its current position. The simulator keeps the true plume position separately and uses it to score each glider's estimate. This page follows a reading from the sensor to a peer, then maps that path to the Rust crates.
 
-## Bird's-eye view
-
-Twelve vehicles track a drifting plume. Each keeps its own picture of the plume, built from its own observations plus whatever its peers managed to send over one shared acoustic channel. Each run compares a sending strategy against ground truth and records everything to Rerun.
-
-Vehicles do not see the truth directly. Each senses the plume where it is, keeps its own copy of the shared state, and steers by its own estimate. The simulator scores each estimate against the truth.
+## Simulation loop
 
 ```mermaid
 flowchart TD
@@ -28,7 +24,7 @@ flowchart TD
     rr --> rrd[("shoal.rrd")]
 ```
 
-How one observation travels from vehicle A to vehicle B:
+The next diagram follows one reading from the sensor to a peer.
 
 ```mermaid
 flowchart TD
@@ -51,55 +47,15 @@ flowchart TD
     plume -.->|compared with| err
 ```
 
-How runs become evidence:
+## State and messages
 
-```mermaid
-flowchart TD
-    run["One seeded run"] --> log[("Event log")]
-    log --> rrd["Rerun recording<br/>(the story)"]
-    sweep["Seed sweep"] --> pq[("Parquet")]
-    pq --> df["DataFusion SQL"] --> chart["README chart<br/>(the result)"]
-```
-
-One channel slot, from the sender's choice to the receivers' pictures:
-
-```mermaid
-sequenceDiagram
-    participant S as Sim
-    participant A as Vehicle A
-    participant C as Channel
-    participant B as Vehicle B
-    S->>A: your slot (10 s)
-    A->>A: strategy fills 32 bytes
-    A->>C: frame
-    alt delivered (in range, not lost)
-        C->>B: frame
-        B->>B: merge, re-estimate plume
-    else dropped
-        C--xB: lost
-    end
-    S->>S: record outcome, picture error, status age
-```
-
-## Core ideas
-
-What the sim proves today: with the same ocean and the same 32-byte budget, packing by value per byte keeps median picture error lowest across the seed sweep. The pieces that make that claim hold are below.
-
-- **The channel is the hard part.** One shared half-duplex acoustic channel with round-robin 10 s slots, 32-byte frames, 0% to 50% frame loss, and limited range. Modeled first and modeled carefully.
-- **Shared state** is a grow-only map of plume observations plus last-writer-wins status per vehicle (position, health). Merges are order-independent, so duplicates and reordering are harmless; the open question is what to send.
-- **Sending strategies** decide what goes in each frame:
-  - **Round-robin:** the next unsent item in a fixed order.
-  - **Freshest-first:** the newest observations.
-  - **Value per byte:** what most reduces the receiver's picture error per byte, given what the sender believes the receiver already has.
-- **Honest staleness:** every belief carries its age, and stale data is shown as stale, never as current.
-- **Metrics:** picture error (distance from each vehicle's plume estimate to the true plume center), status age, and bytes sent.
-- **The ocean is a stage:** one steady eddy and a patchy plume that is replaced every four hours. Twelve underwater gliders, two jobs: four trackers chase the plume; eight surveyors hold a heading and sample whatever they cross. A tracker holds its heading for a three-hour dive and senses the plume only where it is.
+A node stores plume observations in a grow-only map and keeps the latest status for each vehicle. Merging a duplicate observation or receiving observations in a different order does not change the merged state for the same set of inputs. A vehicle can still have a different estimate from its peers when they have received different observations. The estimator downweights old readings, and the replay carries their age separately.
 
 ## Invariants
 
 - **Determinism:** one seeded RNG, integer sim time, ordered collections. The same seed and config produce the same event log on every platform.
 - **Sans-IO protocol code:** state and strategy code takes events and "now" and returns messages; it never touches clocks, sockets, threads, or Rerun.
-- **Rerun is the UI:** a feature is not done until its state appears in playback. Logging lives only in the simulator crate.
+- **Recording:** only the simulator crate writes to Rerun. New simulation state should be visible in playback.
 
 ## Code map
 
@@ -115,16 +71,10 @@ The public viewer page must be useful before the interactive replay loads. Witho
 
 The `sweep` binary writes CSV and Parquet; `scripts/chart_sweep.py` aggregates with DataFusion when available and writes the README chart.
 
-## Stack
-
-- **Sim and protocol:** Rust, with a hand-written single-threaded discrete-event simulator.
-- **Story and results:** [Rerun](https://rerun.io/); [Arrow](https://arrow.apache.org/) / Parquet and [DataFusion](https://datafusion.apache.org/) for seed-sweep results.
-- **Assurance:** [proptest](https://github.com/proptest-rs/proptest) property tests and [StrictDoc](https://strictdoc.readthedocs.io/) requirements traced to tests, hazards, and design components.
-
 ## Deferred
 
-Thin footholds already exist where noted. See the [roadmap](roadmap.md) for ordering.
+See the [roadmap](roadmap.md) for planned work.
 
-- **Mission ops UI:** the Pages [Results](../site/ops.html) board is the first cut; a React console over the event log / Parquet comes later (Firefly-style ground software).
-- **Current-aware routing:** [`route`](../crates/shoal-environment/src/route.rs) plans minimum-time paths on the eddy (`just route` / `route_demo`); wiring it into surveyor / dive headings and Rerun is next (Sofar-style route cost).
-- Still cut for now: a satellite gateway with a QUIC shore link, delta CRDTs with version vectors, Merkle-tree sync, Kani proofs, [cargo-mutants](https://mutants.rs/) on protocol crates, and real ocean data.
+- **Mission ops UI:** the Pages [Results](../site/ops.html) board is shows the experiment. A proposed React console would read the event log or Parquet output.
+- **Current-aware routing:** [`route`](../crates/shoal-environment/src/route.rs) plans minimum-time paths on the eddy (`just route` / `route_demo`); the path planner is not used to steer vehicles in the reference run.
+- Also deferred: a satellite gateway with a QUIC shore link, delta CRDTs with version vectors, Merkle-tree sync, Kani proofs, [cargo-mutants](https://mutants.rs/) on protocol crates, and real ocean data.

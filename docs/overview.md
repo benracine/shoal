@@ -1,34 +1,17 @@
 # Overview
 
-The packing problem on an 80 bps channel, the 100-seed result, and how to run a recording. Fleet mix and timing live in the [scenario](scenario.md); the system map in [architecture](architecture.md).
+Shoal is a simulation of twelve underwater gliders tracking a drifting chemical plume. It compares three ways to decide which readings to send when the whole fleet shares one slow acoustic channel.
 
 ## The constraint
 
-Twelve underwater gliders share one acoustic channel at **[80 bits per second](https://acomms.whoi.edu/micro-modem/)** (WHOI Rate-0 style). Each turn carries 32 bytes. Frame loss can reach 50%. After they dive there is no control room and no central controller.
-
-Radio does not work through seawater, so the fleet takes turns on sound. Noise, echoes, and distance drop many frames ([why](scenario.md#how-they-talk)). Roles are fixed before launch: who surveys, who chases. Each vehicle builds its own fleet picture from local sensing and whatever peer data arrives.
-
-On each turn a glider must choose which observations fit in those 32 bytes so peers can still track a drifting plume. The project is named **shoal** for a fish group that keeps formation without a leader.
+The model uses an [80-bit-per-second acoustic link](https://acomms.whoi.edu/micro-modem/). One glider can transmit at a time. Each gets 32 bytes about once every two minutes, and a frame can be lost. While submerged, a glider estimates the plume's location from its own readings and the frames it receives. No central controller gives the fleet a common estimate.
 
 ## Scope
 
-Multi-vehicle work underwater hits a recurring limit: acoustic links are slow, lossy, and half-duplex (one speaker at a time), yet the vehicles still need a shared environmental picture. That picture supports plume tracking, spill mapping, and survey handoff when radio is unavailable. This simulation isolates one slice: given a fixed 32-byte budget and realistic frame loss, which packing rule keeps each vehicle's plume estimate closest to truth?
-
-It uses field-reported channel numbers and stays deterministic. It does not claim to reproduce any one modem or mission end to end. The [research notes](research.md) mark what is in the model versus deferred.
+The experiment changes the rule for packing those 32 bytes and the probability of frame loss. Across 100 seeds at each of four loss rates, the rule that prioritizes useful readings per byte had the lowest median error. Its lead over sending the newest readings was small. See [Scenario](scenario.md) for the setup and [Results](../site/ops.html) for the measurements and their limits.
 
 ## Reference run
 
-A twelve-hour run places four trackers and eight surveyors on a 10 km square ocean. A steady eddy advects a patchy plume that is replaced every four hours. Trackers hold one heading for a three-hour dive, then steer from their own strongest reading or estimate. Surveyors keep a survey line and sample what they cross. The [hosted viewer](https://benracine.github.io/shoal/) replays the ocean, each vehicle's picture error, status age, and channel outcomes in [Rerun](https://rerun.io/).
+The [hosted replay](https://benracine.github.io/shoal/) shows one twelve-hour run. Watch what happens to the vehicles' estimates when the simulated plume is replaced. The replay also shows last-known positions and frame deliveries. The comparison on the Results page comes from the sweep, not this recording.
 
-## Result
-
-Across 100 seeds and four frame-loss rates, **value per byte** keeps median picture error lowest. Round-robin is roughly twice as far from the truth. Freshest-first is close but still behind. Open [Results](../site/ops.html) for the interactive chart; packing diagrams also sit on the [GitHub README](https://github.com/benracine/shoal#shoal).
-
-## Run
-
-```sh
-just sim    # 12 h scenario → output/shoal.rrd
-just view   # open in the Rerun web viewer
-just sweep  # CSV + Parquet across seeds and loss rates
-just chart  # refresh the README chart
-```
+To make a recording locally, use `just sim` and then `just view`. See [Contributing](../CONTRIBUTING.md) for setup.
