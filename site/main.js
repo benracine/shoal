@@ -1,6 +1,8 @@
 const replay = document.getElementById("interactive-replay");
 const host = document.getElementById("viewer");
 const status = document.getElementById("status");
+const jumps = document.getElementById("replay-jumps");
+const reference = new URL(location.href).searchParams.get("replay") === "reference";
 
 function setStatus(message, state = "ok") {
   if (!status) {
@@ -16,7 +18,12 @@ async function main() {
   }
 
   const version = host.dataset.rerunVersion;
-  const rrd = new URL(host.dataset.rrd || "./shoal.rrd", document.baseURI).href;
+  const rrd = new URL(reference ? host.dataset.reference : host.dataset.rrd, document.baseURI).href;
+  if (reference) {
+    document.getElementById("replay-description").textContent = "12-glider reference replay";
+    host.setAttribute("aria-label", "Rerun recording of the 12-glider reference scenario");
+    document.getElementById("paired-key").hidden = true;
+  }
 
   if (version !== "0.45.0") {
     throw new Error(`viewer pin mismatch: ${version}`);
@@ -24,10 +31,37 @@ async function main() {
 
   setStatus(`Starting Rerun ${version}…`);
   const { WebViewer } = await import("./vendor/web-viewer/index.js");
-  const viewer = new WebViewer();
-  // analytics "off" skips Rerun's one-time usage-data notice and sends nothing.
-  // allowFullscreen helps phones use the canvas without our chrome in the way.
-  await viewer.start(rrd, host, {
+  const viewer = await startViewer(WebViewer);
+  await viewer.open(rrd);
+  if (reference) {
+    setStatus("Reference replay ready. Use the timeline to move through the run.");
+    return;
+  }
+
+  const seek = (seconds) => viewer.setTime({
+    timeline: "elapsed",
+    durationNanos: BigInt(seconds) * 1_000_000_000n,
+    playState: "paused",
+  });
+  await seek(0);
+  setStatus("Paired replay ready. Both maps share the same clock.");
+  for (const button of jumps.querySelectorAll("button")) {
+    button.addEventListener("click", async () => {
+      try {
+        await seek(button.dataset.seconds);
+        setStatus(button.textContent);
+      } catch (error) {
+        console.error(error);
+        setStatus("Could not jump. Use the elapsed timeline to move through the run.", "error");
+      }
+    });
+  }
+  jumps.hidden = false;
+}
+
+/** A reported WebGPU interface doesn't guarantee a usable graphics adapter. */
+async function startViewer(WebViewer) {
+  const options = {
     width: "100%",
     height: "100%",
     hideWelcomeScreen: true,
@@ -35,11 +69,22 @@ async function main() {
     allowFullscreen: true,
     checkForUpdatesOnStartup: false,
     theme: "dark",
-    // Prefer WebGL on constrained mobile GPUs; desktop still gets a solid path.
-    renderBackend: prefersWebGl() ? "webgl" : "webgpu",
     memoryLimit: "1GiB",
-  });
-  setStatus("Replay ready. Use the timeline to move through the run.");
+  };
+  const backend = prefersWebGl() ? "webgl" : "webgpu";
+  const viewer = new WebViewer();
+  try {
+    await viewer.start(undefined, host, {...options, renderBackend: backend});
+    return viewer;
+  } catch (error) {
+    if (backend === "webgl") throw error;
+    viewer.stop();
+    host.replaceChildren();
+    setStatus("WebGPU is unavailable. Trying WebGL…");
+    const fallback = new WebViewer();
+    await fallback.start(undefined, host, {...options, renderBackend: "webgl"});
+    return fallback;
+  }
 }
 
 /** True when the device looks phone-sized or WebGPU is missing. */
@@ -63,7 +108,7 @@ function startWhenOpen() {
   main().catch((err) => {
     console.error(err);
     host?.setAttribute("hidden", "");
-    setStatus("This browser could not start the replay. Use the captured clip or download the recording above.", "error");
+    setStatus("This browser could not start the replay. Use the 3D replay or download the recording above.", "error");
   });
 }
 

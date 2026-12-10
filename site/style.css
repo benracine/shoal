@@ -162,12 +162,31 @@ main {
   padding: 0.55rem 0.25rem;
 }
 
+#replay-jumps:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: 0 0 .5rem;
+}
+
+#replay-jumps button {
+  min-height: 44px;
+  padding: .35rem .65rem;
+  font: inherit;
+  color: inherit;
+  background: var(--panel, #152025);
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  cursor: pointer;
+}
+
 #viewer {
   position: relative;
   flex: 1 1 auto;
   /* Almost the whole viewport after the slim header. */
-  min-height: calc(100vh - var(--chrome));
-  min-height: calc(100dvh - var(--chrome));
+  height: calc(100vh - var(--chrome));
+  height: calc(100dvh - var(--chrome));
+  min-height: 480px;
   width: 100%;
   border: 1px solid var(--line);
   background: #000;
