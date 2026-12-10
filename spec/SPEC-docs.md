@@ -55,7 +55,7 @@ Architecture, Principles, Requirements, Research, Decisions, Roadmap, and Contri
 
 ## Architecture diagrams
 
-Use two views in order. Follow one observation through the runtime first: local sample, broadcast, per-receiver delivery, frame validation, and estimate on the next tick. Then show the Cargo dependencies with arrows from each crate to what it imports. Keep the simulator's ground truth and recording out of the glider data path. Explain scoring and output in prose.
+Start with the UML component view (which crates depend on which), then the UML activity view (how the event loop dispatches work), then the UML sequence view (who does what for one delivered frame). Use PlantUML for component and activity notation and check in the source and the rendered SVGs. Use Mermaid for the sequence, which GitHub and Pages already render. Keep ground truth and recording out of the glider data path.
 
 ## Page rhythm
 
@@ -67,6 +67,6 @@ Shared `style.css` tokens plus `docs.css` for reading width, tables, code, Merma
 
 ## Boundaries
 
-- **Always do:** plain English, soft wrap, Mermaid only, one fact one home, conclusion first, physics that match the crates.
+- **Always do:** plain English, soft wrap, Mermaid by default, one fact one home, conclusion first, physics that match the crates.
 - **Ask first:** renaming public URLs under Pages, changing the README hero media.
 - **Never do:** invent research citations; write ADR bodies; hire-manager / interviewer framing; em dashes or en dashes in new prose (prefer commas, parentheses, a hyphen range like `0-50%`, or a second sentence).
