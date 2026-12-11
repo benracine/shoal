@@ -1,6 +1,9 @@
 // Enhance fenced examples without changing what readers can select or copy.
 if (navigator.clipboard?.writeText) {
   for (const code of document.querySelectorAll("main.doc pre > code")) {
+    // Remove only the boundary newlines inserted by the Markdown renderer.
+    const source = code.textContent.replace(/^\n|\n$/g, "");
+    code.textContent = source;
     const block = code.parentElement;
     const frame = document.createElement("div");
     frame.className = "code-copy";
@@ -21,8 +24,6 @@ if (navigator.clipboard?.writeText) {
 
     let hideStatus;
     button.addEventListener("click", async () => {
-      // Remove the two boundary newlines inserted by the Markdown renderer.
-      const source = code.textContent.replace(/^\n|\n$/g, "");
       clearTimeout(hideStatus);
       try {
         await navigator.clipboard.writeText(source);

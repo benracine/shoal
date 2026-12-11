@@ -135,6 +135,10 @@ body.docs .meta {
   font-size: 0.92rem;
 }
 
+.contents-index,
+.contents-rail > nav,
+.contents-panel { display: block; }
+
 .contents-index .contents-heading {
   border-top: 1px solid var(--line);
   padding-top: 1rem;
@@ -251,12 +255,13 @@ main.layout_main {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  margin: 1rem 0;
+  margin: .35rem 0;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 0.35rem;
 }
-body.docs .code-copy > pre { margin: 0; border: 0; }
+body.docs .code-copy > pre { align-self: center; margin: 0; border: 0; }
+body.docs main.doc > .code-copy + h2 { margin-top: 1rem; }
 .code-copy-button {
   align-self: start;
   margin: 0.5rem 0.5rem 0.5rem 0;
