@@ -89,6 +89,11 @@ async function checkReaderContents(browser) {
       await copy.focus();
       await page.keyboard.press("Enter");
     }
+    const feedback = copy.getByText("Copied!", {exact: true});
+    await feedback.waitFor();
+    const tip = await feedback.boundingBox();
+    assert.ok(tip.x >= 0 && tip.x + tip.width <= width, "copy feedback stays on-screen");
+    assert.ok(Math.abs(tip.x + tip.width - hit.x - hit.width) <= 2, "copy feedback hugs the button");
     assert.equal((await page.evaluate(() => navigator.clipboard.readText())).trim(),
       "cargo run --locked -p shoal-sim --bin reconnect");
     await page.close();
