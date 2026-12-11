@@ -161,7 +161,7 @@ header.docs-chrome {
     @apply text-center whitespace-nowrap;
     padding-inline: clamp(4px, 1.8vw, 10.4px);
   }
-  .docs-chrome .project-link {
+  header.docs-chrome .project-link[href] {
     justify-content: center;
     min-width: 44px;
     font-size: 0;
