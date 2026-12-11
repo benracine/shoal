@@ -45,3 +45,19 @@ RELATIONS:
 - TYPE: Parent
   VALUE: D-SIM
   ROLE: Design
+
+[REQUIREMENT]
+UID: R5.3
+LEVEL: L2
+STATUS: Implemented
+TITLE: Isolate carried-over tracer along prescribed tracks
+STATEMENT: The moving-track comparison shall sample retained and reset fields at identical locations and times; after the source switch, the contribution from the new source shall be identical in both results.
+RATIONALE: A difference between the samples should reflect only the pre-switch tracer, not paths or the new release.
+PRIORITY: P2
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R5
+- TYPE: Parent
+  VALUE: D-SIM
+  ROLE: Design
