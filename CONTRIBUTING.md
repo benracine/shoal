@@ -4,7 +4,7 @@ Set up Shoal locally and run the same checks used in CI. See [Principles](docs/p
 
 ## Setup
 
-Requires [mdBook 0.5.2](https://github.com/rust-lang/mdBook/releases/tag/v0.5.2) for the site, Rust (pinned in `rust-toolchain.toml`), [just](https://just.systems/), Python 3, [StrictDoc](https://strictdoc.readthedocs.io/) (`uv tool install strictdoc`), and Node (for markdownlint). Optional: `cargo-deny`.
+Requires [mdBook 0.5.2](https://github.com/rust-lang/mdBook/releases/tag/v0.5.2) for the site, Rust (pinned in `rust-toolchain.toml`), [just](https://just.systems/), Python 3, [StrictDoc](https://strictdoc.readthedocs.io/) (`uv tool install strictdoc`), and Node (for Tailwind and markdownlint). Optional: `cargo-deny`.
 
 Build output goes to `~/.cache/cargo-target/swarm` (set in `.cargo/config.toml`) so it stays out of synced folders.
 
@@ -35,6 +35,12 @@ just view     # open output/shoal.rrd in the Rerun web viewer
 The [docs index](docs/README.md) links the reader-facing chapters. Pages builds those chapters with mdBook from `docs/`, and the separate StrictDoc browser from `requirements/`. The Pages build stages the chapter URLs and shared header from the same navigation data used by the rest of the site.
 
 **Soft wrap only.** Write each paragraph (and each list item) as one source line and let the editor or viewer wrap it. Do not hard-wrap prose at a column. Markdownlint keeps `MD013` off for that reason. `python3 scripts/softwrap_md.py` rewrites the tree; `--check` exits non-zero if anything is still hard-wrapped.
+
+### Site layout
+
+The Pages build compiles `site/shell.css` with the pinned Tailwind CLI. Edit the shared palette, header, rails, gutters, and widths there. Keep widget styles with the viewer and book-only adjustments in `book/shoal-book.css`. Tailwind Preflight is off so it does not reset mdBook or Rustdoc.
+
+With a built Pages preview (including Bevy) and Playwright installed, run `SHOAL_PUBLIC_PREVIEW=http://127.0.0.1:8917/shoal/ node scripts/check_unified_shell_browser.cjs` to check the layout at phone, tablet, and desktop widths.
 
 ## Code standards
 
