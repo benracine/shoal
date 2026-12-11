@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import html
 import os
+from hashlib import sha256
 import re
 import shutil
+import subprocess
+import tempfile
 import sys
 from pathlib import Path
 
@@ -36,9 +39,6 @@ PUBLISHED = {src: dest for src, dest, _ in DOCS}
 GITHUB = "https://github.com/benracine/shoal"
 GITHUB_TREE = f"{GITHUB}/tree/main"
 GITHUB_BLOB = f"{GITHUB}/blob/main"
-MERMAID_CDN = (
-    "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs"
-)
 
 ADRS = [
     (
@@ -111,158 +111,6 @@ def publish_href(href: str, src: str) -> str:
     return href
 
 
-def split_table_row(line: str) -> list[str]:
-    cells = [c.strip() for c in line.strip().strip("|").split("|")]
-    return cells
-
-
-def is_table_separator(line: str) -> bool:
-    if not line.strip().startswith("|"):
-        return False
-    cells = split_table_row(line)
-    return bool(cells) and all(re.fullmatch(r":?-{3,}:?", c or "") for c in cells)
-
-
-def render_markdown(text: str, src: str) -> str:
-    """Tiny markdown subset: headings, lists, tables, paragraphs, code, mermaid, links."""
-    lines = text.splitlines()
-    out: list[str] = []
-    in_code = False
-    code_lang = ""
-    list_tag: str | None = None
-    paragraph: list[str] = []
-    table_rows: list[list[str]] = []
-
-    def flush_paragraph() -> None:
-        nonlocal paragraph
-        if paragraph:
-            body = " ".join(paragraph)
-            out.append(f"<p>{inline(body, src)}</p>")
-            paragraph = []
-
-    def flush_list() -> None:
-        nonlocal list_tag
-        if list_tag:
-            out.append(f"</{list_tag}>")
-            list_tag = None
-
-    def flush_table() -> None:
-        nonlocal table_rows
-        if not table_rows:
-            return
-        header, *body = table_rows
-        out.append('<div class="table-wrap"><table>')
-        out.append("<thead><tr>")
-        for cell in header:
-            out.append(f"<th>{inline(cell, src)}</th>")
-        out.append("</tr></thead>")
-        if body:
-            out.append("<tbody>")
-            for row in body:
-                out.append("<tr>")
-                for cell in row:
-                    out.append(f"<td>{inline(cell, src)}</td>")
-                out.append("</tr>")
-            out.append("</tbody>")
-        out.append("</table></div>")
-        table_rows = []
-
-    def open_list(tag: str) -> None:
-        nonlocal list_tag
-        if list_tag != tag:
-            flush_list()
-            css = ' class="path"' if tag == "ol" else ""
-            out.append(f"<{tag}{css}>")
-            list_tag = tag
-
-    for raw in lines:
-        line = raw.rstrip()
-        fence = re.match(r"^```(\w*)\s*$", line)
-        if fence:
-            flush_paragraph()
-            flush_list()
-            flush_table()
-            if in_code:
-                if code_lang == "mermaid":
-                    out.append("</div>")
-                else:
-                    out.append("</code></pre>")
-                in_code = False
-                code_lang = ""
-            else:
-                code_lang = fence.group(1) or ""
-                if code_lang == "mermaid":
-                    out.append('<div class="mermaid">')
-                else:
-                    out.append("<pre><code>")
-                in_code = True
-            continue
-        if in_code:
-            out.append(html.escape(raw))
-            continue
-        if not line.strip():
-            flush_paragraph()
-            flush_list()
-            flush_table()
-            continue
-        # Pass through trusted HTML blocks from our own markdown (README images).
-        if line.lstrip().startswith("<"):
-            flush_paragraph()
-            flush_list()
-            flush_table()
-            out.append(rewrite_html(line, src))
-            continue
-        heading = re.match(r"^(#{1,4})\s+(.*)$", line)
-        if heading:
-            flush_paragraph()
-            flush_list()
-            flush_table()
-            level = len(heading.group(1))
-            title = heading.group(2)
-            slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
-            out.append(
-                f'<h{level} id="{html.escape(slug, quote=True)}">'
-                f"{inline(title, src)}</h{level}>"
-            )
-            continue
-        if line.strip().startswith("|"):
-            flush_paragraph()
-            flush_list()
-            if is_table_separator(line):
-                continue
-            table_rows.append(split_table_row(line))
-            continue
-        unordered = re.match(r"^[-*]\s+(.*)$", line)
-        if unordered:
-            flush_paragraph()
-            flush_table()
-            open_list("ul")
-            out.append(f"<li>{inline(unordered.group(1), src)}</li>")
-            continue
-        ordered = re.match(r"^\d+\.\s+(.*)$", line)
-        if ordered:
-            flush_paragraph()
-            flush_table()
-            open_list("ol")
-            out.append(f"<li>{inline(ordered.group(1), src)}</li>")
-            continue
-        if line.startswith("> "):
-            flush_paragraph()
-            flush_list()
-            flush_table()
-            out.append(f"<blockquote><p>{inline(line[2:], src)}</p></blockquote>")
-            continue
-        flush_table()
-        paragraph.append(line.strip())
-
-    flush_paragraph()
-    flush_list()
-    flush_table()
-    if in_code:
-        out.append("</div>" if code_lang == "mermaid" else "</code></pre>")
-    return "\n".join(out)
-
-
 def rewrite_html(fragment: str, src: str) -> str:
     """Rewrite href/src attributes inside a trusted HTML fragment."""
 
@@ -275,23 +123,6 @@ def rewrite_html(fragment: str, src: str) -> str:
         repl,
         fragment,
     )
-
-
-def inline(text: str, src: str) -> str:
-    text = html.escape(text)
-    text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
-
-    def link(match: re.Match[str]) -> str:
-        image, label, href = match.groups()
-        href = publish_href(href, src)
-        if image:
-            return f'<img src="{href}" alt="{label}">'
-        return f'<a href="{href}">{label}</a>'
-
-    text = re.sub(r"(!?)\[([^\]]+)\]\(([^)]+)\)", link, text)
-    text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
-    text = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", text)
-    return text
 
 
 # In-docs strip follows the hub reading path.
@@ -377,7 +208,7 @@ RENDERER_VIEWS = (
 RESULT_PAGES = {key for key, _, _ in RENDERER_VIEWS}
 
 
-def docs_chrome(*, page_id: str, root: str, href_for) -> str:
+def docs_chrome(*, page_id: str, root: str, href_for, show_picker: bool = True) -> str:
     """Render one site nav; show the chapter picker only within Docs."""
     section = "results" if page_id in RESULT_PAGES else "rustdoc" if page_id == "rustdoc" else "docs"
     views = []
@@ -390,7 +221,7 @@ def docs_chrome(*, page_id: str, root: str, href_for) -> str:
         views.append(f'<a href="{root}{href}"{current}>{label}</a>')
 
     picker = ""
-    if section == "docs" and page_id != "index":
+    if show_picker and section == "docs" and page_id != "index":
         picker_class = "contents-picker is-reference" if page_id == "requirements" else "contents-picker"
         picker = f"""<details class="{picker_class}">
     <summary>Contents</summary>
@@ -603,53 +434,6 @@ def docs_keys_script_from_site(*, site: str) -> str:
     return docs_keys_script(f"{site}docs-keys.js")
 
 
-def page(
-    title: str,
-    body: str,
-    *,
-    depth: int = 1,
-    page_id: str = "index",
-    mermaid: bool = False,
-) -> str:
-    root = "../" * depth
-    mermaid_bits = ""
-    rail = "" if page_id == "index" else contents_rail(
-        page_id=page_id, href_for=lambda href: nav_href(depth=depth, href=href)
-    )
-    if mermaid:
-        mermaid_bits = f"""
-  <script type="module">
-    import mermaid from '{MERMAID_CDN}';
-    mermaid.initialize({{ startOnLoad: true, theme: 'dark', themeVariables: {{
-      darkMode: true, background: '#12181f', primaryColor: '#161e26',
-      primaryTextColor: '#e4e9ef', lineColor: '#8f9aa8', tertiaryColor: '#1c2732'
-    }} }});
-  </script>
-"""
-    return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>{html.escape(title)} · shoal</title>
-  <link rel="stylesheet" href="{root}style.css" />
-  <link rel="stylesheet" href="{root}docs.css" />
-</head>
-<body class="docs">
-{docs_chrome_from_docs(depth=depth, page_id=page_id)}
-{rail}
-  <main class="doc">
-{chapter_meta(page_id=page_id)}
-{body}
-{chapter_pager_from_docs(depth=depth, page_id=page_id)}
-  </main>{mermaid_bits}
-{docs_keys_script_from_docs(depth=depth)}
-  <script src="{root}docs-copy.js" defer></script>
-</body>
-</html>
-"""
-
-
 def hub_body() -> str:
     """Render docs/README.md as the hosted hub body (chrome owns navigation)."""
     src = HUB_SRC
@@ -659,8 +443,8 @@ def hub_body() -> str:
     lede = re.split(r"\n\s*\n", md.strip(), maxsplit=1)[0]
     listing = contents_list(page_id="index", href_for=lambda href: href, landing=True)
     return f"""<h1 id="hub">Contents</h1>
-<p class="lede">{inline(lede, src)}</p>
-<p class="reading-hint">Use <kbd>←</kbd> and <kbd>→</kbd> to move between chapters and viewers. On a phone, swipe across the page.</p>
+<p class="lede">{html.escape(lede)}</p>
+<p class="reading-hint">Use the sidebar to browse or the search button to find a topic. Press <kbd>←</kbd> and <kbd>→</kbd> to move between chapters.</p>
 <nav class="contents-index" aria-label="Contents">
 {listing}
 </nav>
@@ -714,69 +498,119 @@ def main() -> None:
         if src_asset.is_file():
             shutil.copy2(src_asset, site_root / name)
 
-    page_ids = {
-        "walkthrough.html": "walkthrough",
-        "principles.html": "principles",
-        "overview.html": "overview",
-        "scenario.html": "scenario",
-        "reconnect.html": "reconnect",
-        "navigation-drift.html": "navigation-drift",
-        "passive-plume.html": "passive-plume",
-        "architecture.html": "architecture",
-        "research.html": "research",
-        "glossary.html": "glossary",
-        "subject-index.html": "subject-index",
-        "roadmap.html": "roadmap",
-        "contributing.html": "contributing",
-    }
-    for src_name, dest_name, title in DOCS:
-        src = ROOT / src_name
-        body = render_markdown(src.read_text(), src_name)
-        if dest_name == "walkthrough.html" and (site_root / "navigation-drift.svg").is_file():
-            evidence = ('<figure><img src="../navigation-drift.svg" alt="Final estimated plume locations'
-                        ' and the true center, on identical axes. The launch-only estimates cluster'
-                        ' far south of the true center."></figure>'
-                        '<p><a href="../navigation-drift.rrd" download>Download the Rerun recording</a>'
-                        ' · <a href="../navigation-drift-samples.csv" download>Download the samples</a></p>')
-            body = body.replace('<h2 id="2-does-it-matter-when-frames-are-lost">', evidence +
-                                '<h2 id="2-does-it-matter-when-frames-are-lost">', 1)
-        if dest_name == "passive-plume.html" and (site_root / "passive-plume.rrd").is_file():
-            media = ('<p><a href="../passive-plume.rrd" download>Download the Rerun recording</a>'
-                     ' · <a href="../passive-plume-probes.csv" download>Download the probe CSV</a></p>')
-            body = body.replace('<h2 id="run-it">Run it</h2>', media + '<h2 id="run-it">Run it</h2>', 1)
-        needs_mermaid = 'class="mermaid"' in body
-        (out_dir / dest_name).write_text(
-            page(
-                title,
-                body,
-                page_id=page_ids[dest_name],
-                mermaid=needs_mermaid,
-            )
-        )
+    build_book(out_dir)
 
-    # Hosted docs only ship images still linked from published markdown.
-    # Root README keeps the full GIF/SVG media chain on GitHub.
-    images = ROOT / "docs" / "images"
-    dest_images = out_dir / "images"
-    if dest_images.exists():
-        shutil.rmtree(dest_images)
-    needed = linked_docs_images()
-    if needed and images.is_dir():
-        dest_images.mkdir(parents=True, exist_ok=True)
-        for name in sorted(needed):
-            src_img = images / name
-            if not src_img.is_file():
-                raise SystemExit(f"docs page links missing image: {src_img}")
-            shutil.copy2(src_img, dest_images / name)
 
-    (out_dir / "index.html").write_text(page("Contents", hub_body(), page_id="index"))
+def book_source(markdown: str, source: str) -> str:
+    """Keep repository markdown untouched; resolve links at the hosting boundary."""
+    chunks = re.split(r"(^```.*?^```[^\S\n]*$)", markdown, flags=re.M | re.S)
+    for index, text in enumerate(chunks):
+        if index % 2:
+            if text.startswith("```mermaid\n"):
+                definition = text.removeprefix("```mermaid\n").removesuffix("```")
+                digest = sha256(definition.encode()).hexdigest()
+                image = ROOT / "docs/images/shoal-sequence.svg"
+                if f'data-source-sha256="{digest}"' not in image.read_text():
+                    raise SystemExit("Regenerate docs/images/shoal-sequence.svg from the Mermaid source")
+                chunks[index] = ("![Successful acoustic frame: send, receive, validate and merge,"
+                                 " then update the estimate on the next tick](images/shoal-sequence.svg)")
+            continue
+        text = re.sub(r"(\[[^\]\n]+\]\()([^ )\n]+)(\))",
+                      lambda match: match[1] + publish_href(match[2], source) + match[3], text)
+        text = rewrite_html(text, source)
+        # Match the old published slugs, including punctuation in numbered headings.
+        chunks[index] = re.sub(r"^(#{1,4} )(.+)$", lambda m: m[0] + " {#" +
+                               re.sub(r"[^a-z0-9]+", "-", m[2].lower()).strip("-") + "}",
+                               text, flags=re.M)
+    return "".join(chunks)
 
-    adr_dir = out_dir / "adr"
-    adr_dir.mkdir(parents=True, exist_ok=True)
-    (adr_dir / "index.html").write_text(
-        page("Decisions", adr_index_body(), depth=2, page_id="adr")
-    )
-    print(f"wrote {len(DOCS)} docs + hub + adr index under {out_dir}")
+
+def prep_chapter(markdown: str, name: str, site_root: Path) -> str:
+    if name == "walkthrough.html" and (site_root / "navigation-drift.svg").is_file():
+        evidence = ('<figure><img src="../navigation-drift.svg" alt="Final plume estimates and the true center.">'
+                    '</figure>\n\n<a href="../navigation-drift.rrd" download>Download the Rerun recording</a>'
+                    ' · <a href="../navigation-drift-samples.csv" download>Download the samples</a>')
+        markdown = markdown.replace("## 2. Does it matter", evidence + "\n\n## 2. Does it matter", 1)
+    if name == "passive-plume.html" and (site_root / "passive-plume.rrd").is_file():
+        media = ('<a href="../passive-plume.rrd" download>Download the Rerun recording</a>'
+                 ' · <a href="../passive-plume-probes.csv" download>Download the probe CSV</a>')
+        markdown = markdown.replace("## Run it", media + "\n\n## Run it", 1)
+    return markdown
+
+
+def book_summary() -> str:
+    """Feed the existing group/order to mdBook's native navigation."""
+    summary = ["# Summary", "", "[Contents](contents.md)"]
+    for group, entries in CONTENTS:
+        summary.extend(("", f"# {group}", "") if group == "Chapters" else ("", "---", "") if group == "Reference" else ("",))
+        for key, label, path, _ in entries:
+            if key == "requirements":
+                continue  # StrictDoc remains linked from the book landing and its prose.
+            path = {"results": "results.html", "adr": "adr/index.html"}.get(key, path)
+            bullet = "- " if group == "Chapters" else ""
+            summary.append(f"{bullet}[{label}]({Path(path).with_suffix('.md')})")
+    return "\n".join(summary) + "\n"
+
+
+def build_book(out_dir: Path) -> None:
+    expected = "mdbook v0.5.2"
+    if not shutil.which("mdbook"):
+        raise SystemExit(f"Docs require {expected}; install it and add it to PATH")
+    version = subprocess.check_output(["mdbook", "--version"], text=True).strip()
+    if version != expected:
+        raise SystemExit(f"Docs require {expected}; found {version}")
+    with tempfile.TemporaryDirectory(prefix="shoal-book-") as staging:
+        book = Path(staging)
+        shutil.copy2(ROOT / "book/book.toml", book)
+        source_dir = book / "src"
+        source_dir.mkdir()
+        theme = book / "theme"
+        theme.mkdir()
+        header = docs_chrome(page_id="index", root="{{path_to_root}}../",
+                             href_for=lambda href: href, show_picker=False)
+        (theme / "header.hbs").write_text(header)
+        (theme / "head.hbs").write_text(
+            '<link rel="stylesheet" href="{{path_to_root}}../navigation.css">\n'
+            '<script src="{{path_to_root}}../docs-keys.js" defer></script>\n')
+        palette = (ROOT / "site/style.css").read_text().split("\n}", 1)[0] + "\n}\n"
+        # mdBook owns --bg; use a separate Shoal token for the adapter.
+        palette = palette.replace("--bg:", "--shoal-book-bg:").replace("var(--bg)", "var(--shoal-book-bg)")
+        (book / "shoal-book.css").write_text(palette + (ROOT / "book/shoal-book.css").read_text())
+        (source_dir / "SUMMARY.md").write_text(book_summary())
+        (source_dir / "contents.md").write_text(hub_body().replace('href="../ops.html"', 'href="results.html"'))
+        (source_dir / "results.md").write_text(
+            "# Results\n\nCompare the packing rules across 100 seeds. The Results board has the chart, "
+            "the measurement definitions, and what the experiment leaves open.\n\n"
+            "[Open the Results chart](../ops.html).\n")
+        (source_dir / "adr").mkdir()
+        (source_dir / "adr/index.md").write_text(adr_index_body())
+        for name, dest, _ in DOCS:
+            chapter = book_source((ROOT / name).read_text(), name)
+            (source_dir / Path(dest).with_suffix(".md")).write_text(
+                prep_chapter(chapter, dest, out_dir.parent))
+        images = source_dir / "images"
+        images.mkdir()
+        for name in sorted(linked_docs_images() | {"shoal-sequence.svg"}):
+            shutil.copy2(ROOT / "docs/images" / name, images / name)
+        subprocess.run(["mdbook", "build", str(book), "--dest-dir", str(out_dir.resolve())], check=True)
+        connect_reading_path(out_dir)
+
+
+def connect_reading_path(out_dir: Path) -> None:
+    """Keep mdBook's own two arrow controls and keyboard handler on the site route."""
+    for route, relation, destination in (
+        ("index.html", "next prefetch", "overview.html"),
+        ("contents.html", "next prefetch", "overview.html"),
+        ("overview.html", "prev", "index.html"),
+        ("passive-plume.html", "next prefetch", "../rustdoc/"),
+    ):
+        path = out_dir / route
+        markup, count = re.subn(
+            rf'(<a rel="{relation}" href=")[^"]+(" class="(?:mobile-)?nav-chapters )',
+            lambda m: m[1] + destination + m[2], path.read_text())
+        if count != 2:
+            raise ValueError(f"{route}: expected native desktop and mobile chapter controls")
+        path.write_text(markup)
 
 
 if __name__ == "__main__":

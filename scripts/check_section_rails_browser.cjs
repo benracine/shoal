@@ -48,18 +48,48 @@ async function checkBounds(browser) {
 }
 
 async function checkReaderContents(browser) {
-  for (const width of [390, 1440]) {
-    const page = await browser.newPage({viewport: {width, height: 900}});
+  for (const width of [412, 1440]) {
+    const page = await browser.newPage({viewport: {width, height: 900}, isMobile: width < 500, hasTouch: width < 500});
     await page.goto(new URL("docs/", base).href);
-    const block = (locator) => locator.evaluate((node) => getComputedStyle(node).display);
-    assert.equal(await block(page.locator(".contents-index")), "block");
+    assert.deepEqual(await page.getByRole("navigation", {name: "Shoal views"}).getByRole("link").allTextContents(), ["Docs", "Rust API", "Results"]);
+    assert.equal(await page.locator(".contents-index").evaluate(node => getComputedStyle(node).display), "block");
+    assert.equal(await page.locator("#mdbook-content main h1").textContent(), "Contents");
+    const header = await page.locator("header.docs-chrome").boundingBox();
+    assert.equal(header.x, 0);
+    assert.equal(header.y, 0);
+    assert.equal(header.width, width);
+    await page.locator("#mdbook-search-toggle").click();
+    const search = page.locator("#mdbook-searchbar");
+    await search.fill("dead reckoning");
+    await search.press("End");
+    await page.locator("#mdbook-searchresults").getByRole("link", {name: /Navigation drift/i}).first().waitFor();
     await page.goto(new URL("docs/overview.html", base).href);
-    if (width === 390) {
-      await page.locator(".contents-picker summary").click();
-      assert.equal(await block(page.locator(".contents-panel")), "block");
-    } else {
-      assert.equal(await block(page.locator(".contents-rail > nav")), "block");
+    if (width < 500) await page.locator("#mdbook-sidebar-toggle").click();
+    await page.locator("#mdbook-sidebar").getByRole("link", {name: /Architecture/}).waitFor();
+    await page.goto(new URL("docs/architecture.html#one-frame-from-sender-to-receiver", base).href);
+    assert.equal(await page.locator("#one-frame-from-sender-to-receiver").innerText(), "One frame, from sender to receiver");
+    for (const art of ["components", "activity", "sequence"]) {
+      const image = page.locator(`main img[src="images/shoal-${art}.svg"]`);
+      assert.ok(await image.evaluate(node => node.complete && node.naturalWidth > 0), art);
     }
+    await page.goto(new URL("docs/reconnect.html#first-result", base).href);
+    const h = await page.locator("#first-result").boundingBox();
+    const toolbar = await page.locator("#mdbook-menu-bar").boundingBox();
+    assert.ok(h.y >= toolbar.y + toolbar.height, "deep link is visible below sticky bars");
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    const command = page.locator("#mdbook-content main pre").first();
+    const copy = command.getByRole("button", {name: /copy/i});
+    await copy.waitFor();
+    const hit = await copy.boundingBox();
+    const code = await command.locator("code").boundingBox();
+    assert.ok(hit.width >= 44 && hit.height >= 44 && code.x + code.width <= hit.x);
+    if (width < 500) await copy.tap();
+    else {
+      await copy.focus();
+      await page.keyboard.press("Enter");
+    }
+    assert.equal((await page.evaluate(() => navigator.clipboard.readText())).trim(),
+      "cargo run --locked -p shoal-sim --bin reconnect");
     await page.close();
   }
 }
@@ -126,6 +156,12 @@ async function swipe(page, selector, direction) {
 
 async function checkPageTurns(browser) {
   const moves = [
+    ["docs/", "left", "docs/overview.html"],
+    ["docs/overview.html", "right", "docs/index.html"],
+    ["docs/scenario.html", "left", "docs/results.html"],
+    ["docs/results.html", "right", "docs/scenario.html"],
+    ["docs/passive-plume.html", "left", "rustdoc/"],
+    ["rustdoc/", "right", "docs/passive-plume.html"],
     ["rustdoc/", "left", ""],
     ["", "right", "rustdoc/"],
     ["", "left", "reconnect-viewer.html"],
@@ -142,7 +178,7 @@ async function checkPageTurns(browser) {
       await page.goto(new URL(from, base).href);
       const expected = page.waitForURL(new URL(to, base).href);
       if (page === phone) {
-        await swipe(page, "h1", direction);
+        await swipe(page, from.startsWith("docs/") ? "#mdbook-content main h1" : "h1", direction);
       } else {
         await page.keyboard.press(direction === "left" ? "ArrowRight" : "ArrowLeft");
       }
