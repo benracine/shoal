@@ -141,8 +141,8 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
         assert path.is_file(), f"missing Results board file {path}"
     ops = (dist / "ops.html").read_text()
     assert 'class="bar docs-chrome"' in ops, "Results must share the docs chrome strip"
-    assert ">Packing-rule sweep</h1>" in ops
-    assert 'href="./docs/results.html">Read the Results chapter</a>' in ops
+    assert ">Acoustic Frame Packing</h1>" in ops
+    assert 'href="./docs/results.html">Read the study</a>' in ops
     assert 'class="chapter-meta"' not in ops and 'class="chapter-nav"' not in ops
     assert "Value per byte" in ops, "Results board should name the leading strategy"
     assert "strategy-sweep.svg" in ops, "Results board should show the sweep chart"
@@ -354,10 +354,10 @@ TOP_LEVEL = (
 )
 START_HERE = (("Shoal in five minutes", "docs/walkthrough.html"),)
 CHAPTERS = (
-    ("Overview", "docs/overview.html"), ("Scenario", "docs/scenario.html"), ("Results", "docs/results.html"),
-    ("Architecture", "docs/architecture.html"), ("When the fleet reconnects", "docs/reconnect.html"),
-    ("Navigation drift", "docs/navigation-drift.html"),
-    ("When the plume source moves", "docs/passive-plume.html"),
+    ("Overview", "docs/overview.html"), ("Scenario", "docs/scenario.html"), ("Acoustic Frame Packing", "docs/results.html"),
+    ("Architecture", "docs/architecture.html"), ("Network Partition vs. Independent Loss", "docs/reconnect.html"),
+    ("Dead-Reckoning Drift", "docs/navigation-drift.html"),
+    ("Tracer Persistence After a Source Switch", "docs/passive-plume.html"),
 )
 REFERENCE = (
     ("Glossary", "docs/glossary.html"), ("Subject index", "docs/subject-index.html"),
@@ -565,9 +565,10 @@ def test_optional_bevy_preview(dist: Path) -> None:
 def test_passive_plume_page(dist: Path) -> None:
     """The experiment is reachable and only offers downloads when packaged."""
     home = (dist / "docs" / "index.html").read_text()
-    assert '<a href="passive-plume.html">When the plume source moves</a>' in home
+    assert '<a href="passive-plume.html">Tracer Persistence After a Source Switch</a>' in home
     page = (dist / "docs" / "passive-plume.html").read_text()
-    assert '<h1 id="when-the-plume-source-moves">' in page
+    assert '<h1 id="tracer-persistence-after-a-source-switch">' in page
+    assert 'id="when-the-plume-source-moves"' in page
     assert 'rel="next prefetch" href="../rustdoc/"' in page
     for name in ("passive-plume.rrd", "passive-plume-probes.csv"):
         asset = dist / name

@@ -1,6 +1,8 @@
-# Navigation drift
+<a id="navigation-drift"></a>
 
-A glider can get a GPS fix at the surface. While it is underwater, it estimates where it is from the last fix and how far it thinks it has traveled. This is called dead reckoning. When the glider underestimates the current, both its position and the locations it attaches to water samples can be wrong. [Woods Hole Oceanographic Institution](https://www.whoi.edu/oceanus/feature/robots-to-the-rescue/) describes this problem in field operations.
+# Dead-Reckoning Drift
+
+A glider can measure a chemical concentration correctly and still put it in the wrong place on a map. It gets a GPS fix at the surface. Once underwater, it has to estimate how far it's traveled since that fix. That's dead reckoning. If it misses how much the current has carried it, the coordinates it sends with each reading will be off too. [Woods Hole Oceanographic Institution](https://www.whoi.edu/oceanus/feature/robots-to-the-rescue/) describes this problem in field operations.
 
 ## What changes
 
@@ -8,11 +10,11 @@ Three gliders follow the same tracks for three hours. Each measures the concentr
 
 - **Perfect position:** Each glider tags samples with its true position. This is the control and matches the original simulation's position assumption.
 - **Launch fix only:** Each glider starts at its true position, then integrates motion through the water without accounting for the current.
-- **Hourly fixes:** The same dead reckoning, corrected to the true position once per hour. That correction does not retroactively move an old reading.
+- **Hourly fixes:** The same dead reckoning, reset to the true position once per hour. This is an ideal position fix; the Rust experiment does not simulate surfacing or a GPS receiver. It does not revise the coordinates on old readings.
 
 ## What happened
 
-In this run, the gliders with only a launch fix ended less than 42 m apart in their plume estimates, but those estimates were 1.60 km from the true center on average. With perfect positions, the final mean error was 0.33 km. The gliders agreed in both cases; agreement alone could not tell which picture was closer.
+In this run, the gliders with only a launch fix ended less than 42 m apart in their plume estimates, but those estimates were 1.60 km from the true center on average. With perfect positions, the final mean error was 0.33 km. The gliders agreed in both runs. You couldn't tell which group was closer by looking at how tightly their estimates clustered.
 
 ![At 03:00:00, launch-only estimates are at most 42 meters apart and 1.60 kilometers from the true plume center on average. With perfect positions, the mean error is 0.33 kilometers.](images/navigation-drift-still.svg)
 

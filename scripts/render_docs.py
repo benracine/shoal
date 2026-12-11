@@ -22,10 +22,10 @@ DOCS = [
     ("docs/principles.md", "principles.html", "Principles"),
     ("docs/overview.md", "overview.html", "Overview"),
     ("docs/scenario.md", "scenario.html", "Scenario"),
-    ("docs/results.md", "results.html", "Results"),
-    ("docs/reconnect.md", "reconnect.html", "When the fleet reconnects"),
-    ("docs/navigation-drift.md", "navigation-drift.html", "Navigation drift"),
-    ("docs/passive-plume.md", "passive-plume.html", "When the plume source moves"),
+    ("docs/results.md", "results.html", "Acoustic Frame Packing"),
+    ("docs/reconnect.md", "reconnect.html", "Network Partition vs. Independent Loss"),
+    ("docs/navigation-drift.md", "navigation-drift.html", "Dead-Reckoning Drift"),
+    ("docs/passive-plume.md", "passive-plume.html", "Tracer Persistence After a Source Switch"),
     ("docs/architecture.md", "architecture.html", "Architecture"),
     ("docs/research.md", "research.html", "Research"),
     ("docs/glossary.md", "glossary.html", "Glossary"),
@@ -129,16 +129,16 @@ def rewrite_html(fragment: str, src: str) -> str:
 # In-docs strip follows the hub reading path.
 # The contents page, sidebar, mobile disclosure, and reading sequence share this list.
 START_HERE = (
-    ("walkthrough", "Shoal in five minutes", "walkthrough.html", "Watch two recorded results and try a local run."),
+    ("walkthrough", "Shoal in five minutes", "walkthrough.html", "Follow the blackout replay, then see what happens when a glider loses track of its own position."),
 )
 CHAPTERS = (
-    ("overview", "Overview", "overview.html", "The problem and what the simulation found."),
+    ("overview", "Overview", "overview.html", "What each glider knows and what it needs from the others."),
     ("scenario", "Scenario", "scenario.html", "The simulated ocean, fleet, and acoustic link."),
-    ("results", "Results", "results.html", "How the message-packing rules compared across 100 seeds."),
+    ("results", "Acoustic Frame Packing", "results.html", "How much it helped to send the readings another glider was missing."),
     ("architecture", "Architecture", "architecture.html", "How a measurement moves through the Rust code."),
-    ("reconnect", "When the fleet reconnects", "reconnect.html", "What changes when contact returns after a blackout."),
-    ("navigation-drift", "Navigation drift", "navigation-drift.html", "What happens when readings have the wrong positions."),
-    ("passive-plume", "When the plume source moves", "passive-plume.html", "What stays in the water after the source moves."),
+    ("reconnect", "Network Partition vs. Independent Loss", "reconnect.html", "Why two runs with similar message loss end up so far apart."),
+    ("navigation-drift", "Dead-Reckoning Drift", "navigation-drift.html", "What happens when readings have the wrong positions."),
+    ("passive-plume", "Tracer Persistence After a Source Switch", "passive-plume.html", "What stays in the water after the source moves."),
 )
 REFERENCE = (
     ("glossary", "Glossary", "glossary.html", ""),
@@ -416,9 +416,9 @@ def hub_body() -> str:
     return f"""<h1 id="hub">Contents</h1>
 <p class="lede">{html.escape(lede)}</p>
 <ul class="review-start">
-  <li><a href="../reconnect-viewer.html?t=2400">Watch a replay</a><span>Compare two ways the fleet loses contact.</span></li>
-  <li><a href="scenario.html">Understand the model</a><span>Meet the gliders, the plume, and the 32-byte link.</span></li>
-  <li><a href="architecture.html#code-map">Inspect the Rust</a><span>Follow a reading from the simulator to the frame codec and tests.</span></li>
+  <li><a href="../reconnect-viewer.html?t=2400">Watch a replay</a><span>Start at the moment the two groups can talk again.</span></li>
+  <li><a href="scenario.html">Understand the model</a><span>See where the gliders go and how often they can talk.</span></li>
+  <li><a href="architecture.html#one-frame-from-sender-to-receiver">Inspect the Rust</a><span>See how a glider checks a message before using its readings.</span></li>
 </ul>
 <nav class="contents-index" aria-label="Contents">
 {listing}

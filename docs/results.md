@@ -1,17 +1,23 @@
-# Results
+<a id="results"></a>
 
-When contact returns, the west gliders are waiting for a reading they don’t have. But a sender has only 32 bytes. Which readings should it include? Over the longer sweep, packing by estimated value per byte beat sending the newest readings by a small margin. Both outperformed a fixed rotation.
+# Acoustic Frame Packing
 
-## Which runs answer which question?
+Suppose a glider has more readings than it can fit in one message. Should it just send the newest ones? In the twelve-glider study, trying to send what the others were most likely to need helped a little. Either approach worked better than cycling through the readings in a fixed order.
+
+<a id="which-runs-answer-which-question"></a>
+
+## Which experiment is this?
 
 | Runs | Question |
 | --- | --- |
-| Twelve-glider reference and 100-seed sweep | Which way of packing the same 32-byte message keeps estimates closest to the plume over 12 hours? |
-| [Six-glider reconnect](reconnect.md) | Does the timing of lost messages change how long the west group takes to recover? |
-| [Three-glider navigation drift](navigation-drift.md) | Can the gliders agree and still be wrong because they mislabel where they sampled? |
-| [Passive plume](passive-plume.md) | What remains of an old release after a source moves? This comparison studies the tracer field, not fleet behavior. |
+| Acoustic Frame Packing (twelve gliders) | Which way of packing the same 32-byte message keeps estimates closest to the plume over 12 hours? |
+| [Network Partition vs. Independent Loss](reconnect.md) (six gliders) | Does the timing of lost messages change how long the west group takes to recover? |
+| [Dead-Reckoning Drift](navigation-drift.md) (three gliders) | Can the gliders agree and still be wrong because they mislabel where they sampled? |
+| [Tracer Persistence After a Source Switch](passive-plume.md) | What remains of an old release after a source moves? This comparison studies the tracer field, not fleet behavior. |
 
-## What the comparison measures
+<a id="what-the-comparison-measures"></a>
+
+## How the runs were scored
 
 The sweep used the same [scenario](scenario.md) and the same 100 seeds for each of three packing rules at each of four configured frame loss rates: 1,200 runs. A run's score is the median distance from a glider's estimate to the true plume center, across gliders and recorded ticks. When a glider has no estimate, the score uses the center of the simulated area as its default guess. Each number below is the median of those run scores across seeds. Lower is better. At 0% configured loss, range limits and corruption still apply.
 
@@ -26,7 +32,7 @@ The sweep used the same [scenario](scenario.md) and the same 100 seeds for each 
 
 ## How much did the result vary by seed?
 
-At each loss rate, compare the two best rules using runs with the same seed. Value per byte beat freshest-first in 84 to 86 of the 100 comparisons, depending on the loss rate. At 30% loss it won 86 times. The median improvement was **18 m**, and the middle half of differences ran from about **6 to 40 m**. The paired advantage was consistent but small.
+To see whether the gap was more than a few unusually good runs, compare the two rules seed by seed. At 30% loss, value per byte beat freshest-first in **86 of 100** pairs. The median improvement was **18 m**, and the middle half of the differences ran from about **6 to 40 m**. At the other loss rates, value per byte won 84 to 86 pairs. The 18 m paired median is smaller than one 39 m observation grid cell. An average of several cells can still move by less than a cell, but this is not evidence of an 18 m gain at sea.
 
 ## Did the extra weight make the difference?
 
@@ -37,7 +43,7 @@ To isolate that feature, rerun the same 12 seeds at 30% loss with one change: re
 | Value per byte vs. freshest-first | +24 m | +11 to +41 m | 12 / 0 / 0 |
 | Value per byte with the boost vs. without it | +1 m | −3 to +2 m | 7 / 0 / 5 |
 
-The full value-per-byte rule helped consistently in this spot check. The added weight alone made little difference and sometimes made estimates worse. We did not repeat that check across the remaining seeds or loss rates. The [stock](data/sweep-30pct-stock.csv) and [no-boost](data/sweep-30pct-no-boost.csv) CSV files contain all 36 runs for each version of the spot check.
+The full rule beat freshest-first in all twelve runs. Giving extra weight to readings from gliders still in the plume made little difference on its own: it helped in seven runs and hurt in five. This check covered only twelve seeds at 30% loss. The [stock](data/sweep-30pct-stock.csv) and [no-boost](data/sweep-30pct-no-boost.csv) CSV files contain all 36 runs for each version of the spot check.
 
 ## Location error and time in the plume
 
@@ -53,9 +59,9 @@ In the same 12-seed spot check at 30% loss, the lowest typical error did not mea
 
 ## What the follow-up experiments found
 
-- [When the fleet reconnects](reconnect.md): After a sustained split, median recovery took 40 seconds in this setup for all three packing rules. The six-byte summary did not shorten recovery.
-- [Navigation drift](navigation-drift.md): In the launch-only run, the gliders' final estimates agreed to within 42 m while averaging 1.60 km from the true plume center. Agreement was a poor proxy for accuracy.
-- [When the plume source moves](passive-plume.md): Ten minutes after the source switched, the same probe read 129 mg/m² when the old tracer was retained and 25 mg/m² when it was cleared. The difference was tracer already in the water.
+- [Network Partition vs. Independent Loss](reconnect.md): After a sustained split, median recovery took 40 seconds in this setup for all three packing rules. The six-byte summary in the recorded implementation did not shorten recovery. The study notes document the concentration-ranking limitation.
+- [Dead-Reckoning Drift](navigation-drift.md): In the launch-only run, the gliders' final estimates agreed to within 42 m while averaging 1.60 km from the true plume center. Agreement was a poor proxy for accuracy.
+- [Tracer Persistence After a Source Switch](passive-plume.md): Ten minutes after the source switched, the same probe read 129 mg/m² when the old tracer was retained and 25 mg/m² when it was cleared. The difference was tracer already in the water.
 
 ## What is grounded in field practice?
 

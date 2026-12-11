@@ -81,7 +81,7 @@ async function testPublic(browser, publicUrl) {
     await page.waitForURL(new URL("docs/walkthrough.html", site).href);
     await page.getByRole("heading", {name: "Shoal in five minutes", exact: true}).waitFor();
     await page.getByText(/within 42 m of each other/).waitFor();
-    const local = page.getByRole("link", {name: "Open local Scenario Lab"});
+    const local = page.getByRole("link", {name: "Open Scenario Lab", exact: true});
     assert.equal(await local.getAttribute("href"), "http://127.0.0.1:8787/?preset=interview");
     await page.getByRole("link", {name: "Open the 3D replay at 40:00"}).click();
     await page.waitForURL(new URL("reconnect-viewer.html?t=2400", site).href);
@@ -100,8 +100,8 @@ async function testPublic(browser, publicUrl) {
   const plain = await browser.newPage({javaScriptEnabled: false, viewport: {width: 390, height: 800}});
   try {
     await plain.goto(new URL("docs/walkthrough.html", site).href);
-    await plain.getByRole("heading", {name: /Can the fleet agree/}).waitFor();
-    await plain.getByRole("heading", {name: /Does it matter when/}).waitFor();
+    await plain.getByRole("heading", {name: /Dead-Reckoning Drift/}).waitFor();
+    await plain.getByRole("heading", {name: /Network Partition vs\. Independent Loss/}).waitFor();
   } finally {
     await plain.close();
   }

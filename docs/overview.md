@@ -1,17 +1,17 @@
 # Overview
 
-What happens when a plume moves and half the fleet can’t hear the other half? Start with [the six-glider replay](walkthrough.md). Then see how different ways of packing a 32-byte message fare in the [twelve-glider sweep](results.md).
+Shoal is a Rust simulation of underwater gliders tracking a plume. Each glider samples the water it passes through and builds its own estimate of where the plume is. It can share readings with the others, but it has to choose which ones to send.
 
 ## The constraint
 
-The model uses an [80-bit-per-second acoustic link](https://acomms.whoi.edu/micro-modem/). One glider can transmit at a time. Each gets 32 bytes about once every two minutes, and a frame can be lost. While submerged, a glider estimates the plume's location from its own readings and the frames it receives. No central controller gives the fleet a common estimate.
+In the twelve-glider study, a different glider can send every ten seconds. Each waits two minutes for its own turn, but it can pick up messages on the other eleven turns. The [underwater link](https://acomms.whoi.edu/micro-modem/) runs at 80 bits per second in the model. A 32-byte message has room for the sender's status and up to four readings.
 
 ## Scope
 
-The [scenario](scenario.md) explains the three packing rules and how the runs were scored. It is one simulated ocean and one fleet configuration. The comparison does not establish which rule would work best on a real deployment.
+[Network Partition vs. Independent Loss](reconnect.md) shows why it matters when a message goes missing. [Acoustic Frame Packing](results.md) holds the fleet and ocean fixed and compares three ways of choosing readings. Its results describe that model, not a deployment at sea.
 
 ## Reference run
 
-The [hosted replay](https://benracine.github.io/shoal/?replay=reference) shows one twelve-hour run. Watch the estimates after the plume moves to a new source. Some gliders are still working from readings of the old plume. This recording shows one run; the chart summarizes the full sweep.
+The [reference replay](https://benracine.github.io/shoal/?replay=reference) shows one twelve-hour run. Watch the estimates after the source moves: some gliders are still working with readings from the old plume.
 
 To make a recording locally, use `just sim` and then `just view`. See [Contributing](../CONTRIBUTING.md) for setup.

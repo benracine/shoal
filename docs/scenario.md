@@ -1,22 +1,24 @@
 # Scenario
 
-The comparison uses a twelve-hour run on a 10 km by 10 km patch of simulated ocean. Four gliders try to follow a chemical plume. The other eight survey along fixed headings and sample whatever they cross. Those roles are assigned before launch.
+Four gliders follow a chemical plume while eight survey the surrounding water on fixed headings. They spend twelve hours in the same 10 km by 10 km patch of simulated ocean. In [Acoustic Frame Packing](results.md), the gliders keep the same jobs. What changes is how they pick which readings to send.
 
 ## A reference run
 
-A circular current carries the plume, which spreads as it drifts. The simulation replaces it every four hours with a source at least 4 km away. Gliders sample concentration at their own position every 20 seconds. A tracker holds its heading for a three-hour dive. At the next dive it aims at the strongest sample it collected, or at its own estimate if it detected nothing.
+A circular current carries the plume, which spreads as it drifts. Every four hours the simulation clears the plume and starts a new one at least 4 km away. Gliders sample concentration at their own position every 20 seconds. A tracker holds its heading for a three-hour dive. At the next dive it aims at the strongest sample it collected, or at its own estimate if it detected nothing.
 
-Each glider combines its own readings with those it receives. To estimate the plume center, it averages detections near the strongest recent reading, giving more weight to stronger and newer readings. Detections older than three hours are ignored.
+Each glider puts its own readings and the ones it receives on the same map. To estimate the plume center, the [node](../crates/shoal-protocol/src/node.rs) starts with the detection that has the greatest concentration after weighting for age. It averages the detections within 1.5 km of that point with the same weights and skips weights at or below 0.000001. The estimate does not drop a reading at a fixed age. Three hours is the age limit for choosing observations to transmit under the value-per-byte rule.
 
 ## How they talk
 
-One glider broadcasts in each 10-second slot. With twelve gliders in a fixed rotation, each transmits once every two minutes. A frame holds the sender's status, up to four observations, and a checksum. Beyond 5 km a frame does not arrive. Within range the model can drop the frame or flip one bit in a frame that survives. The checksum lets a receiver discard a corrupted frame.
+One glider broadcasts every ten seconds. The other eleven can receive on that turn. It takes two minutes for the rotation to come back around to the same sender. A frame holds the sender's status, up to four observations, and a checksum. Beyond 5 km a frame does not arrive. Within range the model can drop the frame or flip one bit in a frame that survives. The checksum lets a receiver discard a corrupted frame.
 
 <p align="center">
   <img src="images/turn-taking.svg" alt="Timeline of twelve 10-second slots on one shared channel; each vehicle waits about two minutes between turns" width="720" />
 </p>
 
-## What the project compares
+<a id="what-the-project-compares"></a>
+
+## Choosing which readings to send
 
 The three rules fill the same 32-byte frame:
 
@@ -44,6 +46,6 @@ The sweep runs each rule with seeds 1 through 100 at 0%, 10%, 30%, and 50% confi
 | Position resolution | About 39 m (256 × 256 cells) |
 | Current | Circular; peaks at 0.2 m/s at a radius of 3 km |
 | Plume | Patchy Gaussian; replaced every 4 h, at least 4 km away |
-| Observation age | Weight falls to about 37% after 30 min; readings older than 3 h are ignored |
+| Observation age | Weight falls to about 37% after 30 min; 3 h cutoff applies only to value-per-byte send candidates |
 
 See [Research](research.md) for the source of the modem rate and the assumptions behind the other parameters.

@@ -1,29 +1,20 @@
 # Home
 
-Shoal tests how twelve simulated underwater gliders share measurements of a drifting plume. Each glider gets a 32-byte message about once every two minutes. What should it send?
+Three underwater gliders are still putting a plume near its old source. Three others have sampled it farther east, but their readings haven't made it across. The two groups can talk again at minute forty.
 
-- **Watch a replay:** [Shoal in five minutes](walkthrough.md) starts with two recorded comparisons you can open without installing anything.
-- **Understand the model:** [Scenario](scenario.md) describes the simulated ocean, gliders, and acoustic link.
-- **Inspect the Rust:** [Architecture](architecture.md#follow-one-requirement) takes one requirement through the implementation and the test that checks it.
+[Open the replay and walkthrough](walkthrough.md).
 
-## The experiment
+## Experiments
 
-1. [Overview](overview.md): the problem, the main finding, and a replay of one run.
-2. [Scenario](scenario.md): the simulated ocean, the rules for packing a frame, and how the runs were scored.
-3. [Results](results.md): how the three rules compare and what the experiment leaves open.
+- [Network Partition vs. Independent Loss](reconnect.md) compares a blackout with messages lost here and there.
+- [Dead-Reckoning Drift](navigation-drift.md) shows what happens when the readings arrive with the wrong locations.
+- [Tracer Persistence After a Source Switch](passive-plume.md) traces the material that stays in the water after the original source shuts off.
 
-## Follow-up experiments
-
-- [When the fleet reconnects](reconnect.md) compares packing rules after a long interruption.
-- [Navigation drift](navigation-drift.md) measures how incorrect sample locations move the shared plume estimate.
-- [Plume source change](passive-plume.md) shows what stays in the water after the source moves.
+- [Acoustic Frame Packing](results.md) compares three ways to fill a 32-byte message. The reference replay shows one run from that twelve-glider study. See [how it was set up](scenario.md).
 
 ## Reference
 
-- [Glossary](glossary.md): short definitions of the terms used in Shoal.
-- [Subject index](subject-index.md): find where a topic is explained or tested.
-- [Architecture](architecture.md): how a measurement moves through the Rust code.
-- [API](https://benracine.github.io/shoal/rustdoc/): crate reference, source, and search.
-- [Principles](principles.md) and [Requirements](../requirements/): development rules and the requirements linked to tests.
-- [Research](research.md): which parameters have field sources and which are assumptions.
-- [Decisions](adr/), [Roadmap](roadmap.md), and [Contributing](../CONTRIBUTING.md): design records, open work, and local setup.
+- [Glossary](glossary.md) and [subject index](subject-index.md)
+- [Architecture](architecture.md), [API](https://benracine.github.io/shoal/rustdoc/), and [requirements and tests](../requirements/)
+- [Research notes](research.md), [engineering principles](principles.md), and [design decisions](adr/)
+- [Roadmap](roadmap.md) and [how to contribute](../CONTRIBUTING.md)

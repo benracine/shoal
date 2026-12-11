@@ -1,6 +1,8 @@
-# When the plume source moves
+<a id="when-the-plume-source-moves"></a>
 
-At minute 30, the west source shuts off and a new source starts 750 m east. In the reset comparison, the old plume disappears as soon as the new source starts. In the history comparison, the dissolved material stays where it is. The eddy keeps carrying it while it spreads and gets more dilute. Clearing the old plume gives us a comparison case to measure the effect of retaining past releases. It is not a physical model for what happens when a source shuts off. The two panels use the same current, releases, and color scale.
+# Tracer Persistence After a Source Switch
+
+At minute 30, one source shuts off and another starts 750 m to the east. The material from the old source is still in the water. The current keeps carrying it as it spreads and thins out. The replay shows that on the left. On the right, the simulation clears the old material at the moment of the switch so you can see what the new source would produce on its own. Both panels use the same current and color scale.
 
 ## What the model does
 

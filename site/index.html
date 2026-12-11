@@ -36,13 +36,13 @@
     <main data-page-turn>
       <section class="replay-guide page-turn-copy" aria-labelledby="replay-title">
         <p class="project-credit">Shoal · Built by <a href="https://benracine.github.io/">Ben Racine</a></p>
-        <h1 id="replay-title">The plume moved. Half the fleet didn’t know.</h1>
-        <p id="replay-intro">Six underwater gliders share plume readings in 32-byte messages. Watch what happens when the plume moves while half the fleet can’t hear the other half.</p>
+        <h1 id="replay-title">The plume moved during a blackout</h1>
+        <p id="replay-intro">Three underwater gliders find a plume to the east. A blackout keeps those readings from reaching the other three. This replay starts when the two groups can talk again.</p>
         <div id="front-evidence">
           <a class="watch-comparison" href="./reconnect-viewer.html?t=2400">Watch the comparison</a>
           <figure class="replay-still">
             <figcaption>
-              <p class="still-label">How far off the west gliders were at 40:00</p>
+              <p class="still-label">How far the west gliders’ estimates were from the plume at 40:00</p>
               <dl class="still-scores" aria-label="Median error in the west gliders’ plume estimates">
                 <div><dt>Fleet blackout</dt><dd data-landing-score="partition">3.91 km</dd></div>
                 <div><dt>Scattered loss</dt><dd data-landing-score="independent">0.22 km</dd></div>
@@ -52,21 +52,21 @@
               alt="Two plume replays at the same moment: the west gliders’ estimates are far from the plume after the blackout and close under scattered loss.">
             <div class="still-legend" aria-hidden="true"><span>Left: estimates lag behind</span><span>Right: estimates near the plume</span></div>
           </figure>
-          <p class="still-note">The west gliders could hear the east again at 40:00. In one replay they were still looking in the old place. In the other, a few readings had already made it through.</p>
+          <p class="still-note">In the run without a blackout, a few messages had already made it west. That's why those estimates are closer before the other group even gets a chance to catch up.</p>
         </div>
         <nav class="replay-start" aria-label="Read the results">
           <a href="./docs/reconnect.html#first-result">Why recovery takes time</a>
           <a href="./docs/walkthrough.html">Shoal in five minutes</a>
-          <a href="./ops.html">Packing-rule sweep</a>
+          <a href="./ops.html">Acoustic Frame Packing</a>
         </nav>
         <div class="project-proof">
-          <p><strong>Can they agree and still be wrong?</strong> In a separate three-glider run, estimates ended less than 42 m apart while averaging 1.6 km off. <a href="./docs/navigation-drift.html#what-happened">Read the drift study</a>.</p>
-          <p>Shoal is a deterministic Rust simulation. <strong>How the 32-byte limit holds:</strong> <a href="https://github.com/benracine/shoal/blob/8786fd42faa233cd31750930f537b5a725ce05d4/crates/shoal-protocol/src/codec.rs#L1-L131">Read the frame codec</a> · <a href="https://github.com/benracine/shoal/blob/8786fd42faa233cd31750930f537b5a725ce05d4/crates/shoal-protocol/src/codec.rs#L177-L190">See the frame-size test</a>.</p>
+          <p>Messages can get through and still put the plume in the wrong place. In a separate run, three gliders agree within 42 m, but they're 1.6 km off on average. <a href="./docs/navigation-drift.html#what-happened">Dead-Reckoning Drift</a>.</p>
+          <p>Shoal is a Rust simulation. A message has to fit in 32 bytes. <a href="https://github.com/benracine/shoal/blob/8786fd42faa233cd31750930f537b5a725ce05d4/crates/shoal-protocol/src/codec.rs#L1-L131">Read the frame codec</a> · <a href="https://github.com/benracine/shoal/blob/8786fd42faa233cd31750930f537b5a725ce05d4/crates/shoal-protocol/src/codec.rs#L177-L190">See the frame-size test</a>.</p>
         </div>
         <details class="recording-links">
           <summary>Recordings and downloads</summary>
           <ul>
-            <li><a href="./?replay=reference">Open the 12-glider reference replay</a></li>
+            <li><a href="./?replay=reference">Open Acoustic Frame Packing: reference run</a></li>
             <li><a href="./shoal-rerun.gif">Watch the reference clip (GIF)</a></li>
             <li><a href="./reconnect-paired.rrd" download>Download the paired recording</a></li>
             <li><a href="./shoal.rrd" download>Download the reference recording</a></li>
