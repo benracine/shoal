@@ -6,19 +6,19 @@ const SERIES = [
     label: "Value per byte",
     color: "#6abcc9",
     // median-of-medians picture error (m) at loss 0, 0.1, 0.3, 0.5
-    values: [1138, 1137, 1145, 1154],
+    values: [1189, 1188, 1191, 1193],
   },
   {
     id: "freshest_first",
     label: "Freshest-first",
     color: "#fbbf24",
-    values: [1178, 1174, 1173, 1192],
+    values: [1219, 1217, 1221, 1226],
   },
   {
     id: "round_robin",
     label: "Round-robin",
     color: "#94a3b8",
-    values: [2217, 2133, 2202, 2141],
+    values: [2208, 2166, 2129, 2039],
   },
 ];
 
