@@ -93,3 +93,19 @@ RELATIONS:
 - TYPE: Parent
   VALUE: D-SIM
   ROLE: Design
+
+[REQUIREMENT]
+UID: R3.6
+LEVEL: L2
+STATUS: Implemented
+TITLE: Apply reconnect frames at nominal arrival
+STATEMENT: The current reconnect comparison shall apply a successful acoustic reception to a sample only if its nominal arrival is at or before the sample time.
+RATIONALE: A frame still in flight cannot contribute to an earlier estimate. This requirement does not apply to reproducing the archived recording.
+PRIORITY: P2
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R3
+- TYPE: Parent
+  VALUE: D-SIM
+  ROLE: Design
