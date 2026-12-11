@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 232" role="img" aria-labelledby="title desc">
+  <title id="title">Navigation drift: final mean plume location error</title>
+  <desc id="desc">With exact positions the estimates were 0.33 km from the true center on average. Using only the launch fix, estimates were 1.60 km from the true center even though the largest gap between them was 42 m.</desc>
+  <!-- Source: navigation-drift-samples.csv, seconds=10800. Mean plume_error_m by case; max pairwise disagreement_m for launch_only. Axis: 152 pixels/km. -->
+  <rect width="480" height="232" rx="12" fill="#10212c"/>
+  <g font-family="system-ui, sans-serif" fill="#edf6fa">
+    <text x="20" y="31" font-size="19" font-weight="650">Plume location error at 03:00:00</text>
+    <text x="20" y="58" font-size="14" fill="#bdd1dc">Mean distance from the true center</text>
+    <text x="20" y="98" font-size="15">Exact positions</text>
+    <rect x="146" y="81" width="50" height="23" rx="3" fill="#67c8d1"/>
+    <text x="205" y="98" font-size="15" font-weight="650">0.33 km</text>
+    <text x="20" y="143" font-size="15">Launch fix only</text>
+    <rect x="146" y="126" width="243" height="23" rx="3" fill="#f2ac69"/>
+    <text x="398" y="143" font-size="15" font-weight="650">1.60 km</text>
+    <path d="M 146,160 H 450 M 146,160 v 5 M 298,160 v 5 M 450,160 v 5" fill="none" stroke="#86a0ae"/>
+    <g fill="#bdd1dc" text-anchor="middle" font-size="12">
+      <text x="146" y="182">0</text><text x="298" y="182">1 km</text><text x="450" y="182">2 km</text>
+    </g>
+    <text x="20" y="212" font-size="15" font-weight="600" fill="#f2ac69">Launch-only estimates were only 42 m apart.</text>
+  </g>
+</svg>

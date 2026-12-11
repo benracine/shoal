@@ -40,6 +40,7 @@ async function main() {
     document.getElementById("replay-description").textContent = "Reference recording";
     host.setAttribute("aria-label", "Rerun recording of the 12-glider reference scenario");
     document.getElementById("paired-key").hidden = true;
+    document.getElementById("paired-fallback").hidden = true;
   }
 
   if (version !== "0.45.0") {
@@ -66,6 +67,7 @@ async function main() {
   await seek(lastBookmark);
   openViewer = viewer;
   setStatus("Paired replay ready. Both maps share the same clock.");
+  document.getElementById("paired-fallback").hidden = true;
   for (const button of jumps.querySelectorAll("button")) {
     button.addEventListener("click", async () => {
       try {

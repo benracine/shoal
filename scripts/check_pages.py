@@ -130,24 +130,15 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
         assert path.is_file(), f"missing Results board file {path}"
     ops = (dist / "ops.html").read_text()
     assert 'class="bar docs-chrome"' in ops, "Results must share the docs chrome strip"
-    assert ">Results</h1>" in ops, "Results title must match the doc-nav label"
-    assert 'aria-current="page">Results</a>' in ops, "Results must mark itself current in doc-nav"
-    assert 'class="chapter-meta"' in ops and "Chapter 3 of 7" in ops, (
-        "Results must mark chapter position from DOC_NAV"
-    )
-    assert 'class="chapter-nav"' in ops, "Results must offer chapter page-turns"
-    assert 'class="chapter-prev" href="./docs/scenario.html"' in ops
-    assert 'class="chapter-next" href="./docs/architecture.html"' in ops
-    assert 'src="./docs-keys.js"' in ops, "Results must load chapter arrow-key navigation"
+    assert ">Packing-rule sweep</h1>" in ops
+    assert 'href="./docs/results.html">Read the Results chapter</a>' in ops
+    assert 'class="chapter-meta"' not in ops and 'class="chapter-nav"' not in ops
     assert "Value per byte" in ops, "Results board should name the leading strategy"
     assert "strategy-sweep.svg" in ops, "Results board should show the sweep chart"
     assert ">ops<" not in ops, "cryptic ops label must not appear in Results chrome"
     # Source board must not hand-maintain the reading-path bar (inject fills it).
     ops_src = (ROOT / "site" / "ops.html").read_text()
     assert "inject_ops_chrome" in ops_src, "Results source must point at DOC_NAV inject"
-    assert ops_src.count('href="./docs/') == 0, (
-        "Results source must not hand-maintain docs chapter hrefs"
-    )
     for name in ("shoal.rrd", "reconnect-paired.rrd", "reconnect-paired-legacy.rrd"):
         rrd = dist / name
         assert rrd.is_file() and rrd.stat().st_size > 0, f"missing recording at {rrd}"
@@ -167,7 +158,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert (dist / "reconnect-viewer.js").is_file(), "missing replay script asset"
     assert (dist / "reconnect-controls.js").is_file(), "missing React controls bundle"
     assert (dist / "reconnect-controls.css").is_file(), "missing React controls styles"
-    assert 'href="./" aria-current="location">Results</a>' in reconnect.read_text()
+    assert 'href="./" aria-current="location">Viewers</a>' in reconnect.read_text()
     replay = json.loads((dist / "reconnect-replay.json").read_text())
     for mode in ("partition", "independent"):
         frames = replay[mode]["frames"]
@@ -336,11 +327,11 @@ SITE_URL = "https://example.invalid/shoal/"
 NAV_LINK = re.compile(r'<a href="([^"]+)"(?: aria-current="([^"]+)")?>([^<]+)</a>')
 TOP_LEVEL = (
     ("Docs", "docs/"), ("API", "rustdoc/"),
-    ("Results", ""),
+    ("Viewers", ""),
 )
 START_HERE = (("Shoal in five minutes", "docs/walkthrough.html"),)
 CHAPTERS = (
-    ("Overview", "docs/overview.html"), ("Scenario", "docs/scenario.html"), ("Results", "ops.html"),
+    ("Overview", "docs/overview.html"), ("Scenario", "docs/scenario.html"), ("Results", "docs/results.html"),
     ("Architecture", "docs/architecture.html"), ("When the fleet reconnects", "docs/reconnect.html"),
     ("Navigation drift", "docs/navigation-drift.html"),
     ("When the plume source moves", "docs/passive-plume.html"),
@@ -400,7 +391,7 @@ def test_built_navigation(dist: Path) -> None:
         page = dist / route
         check_shared_header(dist, page / "index.html" if page.is_dir() else page, label)
     book = dist / "docs"
-    order = [route.removeprefix("docs/") if route != "ops.html" else "results.html"
+    order = [route.removeprefix("docs/")
              for _, route in CHAPTERS]
     toc = (book / "toc.html").read_text()
     chapter_links = re.findall(r'<a href="([^"]+)" target="_parent">', toc)
@@ -411,8 +402,11 @@ def test_built_navigation(dist: Path) -> None:
         assert f'rel="prev" href="{previous}"' in (book / following).read_text()
     chapter = (book / "results.html").read_text()
     assert 'href="../ops.html"' in chapter
-    table = re.search(r"<tbody>(.*?)</tbody>", chapter, re.S)
-    assert table, "the book must report the main sweep, not just link to it"
+    score_tables = [table for table in re.findall(r"<table>(.*?)</table>", chapter, re.S)
+                    if "<th>Configured frame loss</th>" in table]
+    assert len(score_tables) == 1, "the book must report the main sweep exactly once"
+    table = re.search(r"<tbody>(.*?)</tbody>", score_tables[0], re.S)
+    assert table, "the sweep table must contain measured scores"
     chart_series = re.findall(r"values: \[([0-9, ]+)\]", (dist / "ops.js").read_text())
     assert len(chart_series) == 3, "expected the three published packing rules"
     expected = list(zip(*(map(int, series.split(",")) for series in chart_series), strict=True))
@@ -531,14 +525,14 @@ def test_optional_bevy_preview(dist: Path) -> None:
         section = re.search(r'<nav class="view-tabs"[^>]*>(.*?)</nav>', markup, re.S)
         assert section
         assert [(label, value) for _, value, label in NAV_LINK.findall(section[1]) if value] == [
-            ("Results", "page" if active == "Rerun" else "location")
+            ("Viewers", "page" if active == "Rerun" else "location")
         ], route
     assert (dist / "viewer-links.js").is_file()
     if preview.is_file():
         text = preview.read_text()
         assert '<main class="renderer-page" data-page-turn>' in text
         assert 'src="./bevy-preview.js"' in text and 'id="bevy-canvas"' in text
-        assert 'aria-current="location">Results</a>' in text
+        assert 'aria-current="location">Viewers</a>' in text
         assert 'class="chapter-prev" href="./reconnect-viewer.html"' in text
         for asset in ("bevy-preview.js", "bevy-preview.css",
                       "bevy-runtime/shoal_bevy_preview.js", "bevy-runtime/shoal_bevy_preview_bg.wasm"):

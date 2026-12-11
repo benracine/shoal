@@ -1,34 +1,26 @@
-# shoal
+# Shoal
 
-Shoal is a Rust simulation of twelve underwater gliders tracking a drifting chemical plume. They share an [80-bit-per-second acoustic link](https://acomms.whoi.edu/micro-modem/), and each glider can send 32 bytes about once every two minutes. Each has to decide which readings to send so the others can estimate where the plume is.
+**Similar packet loss. Very different outcomes.** In Shoal’s reconnect experiment, six underwater gliders share readings in 32-byte acoustic frames. At the same point in two recorded runs, the west gliders’ median plume location error was **3.91 km** after a sustained blackout and **0.22 km** under scattered loss. These are simulation results, not field measurements.
 
-<p align="center">
-  <img src="docs/images/shoal-rerun.gif" alt="Rerun playback of twelve gliders tracking a drifting plume: ocean view, picture error, status age, and channel charts" width="720" />
-</p>
+**[Open the replay at 40:00](https://benracine.github.io/shoal/reconnect-viewer.html?t=2400)** · [Read the 12-seed comparison](https://benracine.github.io/shoal/docs/reconnect.html#first-result) · [Read the frame codec](crates/shoal-protocol/src/codec.rs#L1-L131) · [See the 32-byte test](crates/shoal-protocol/src/codec.rs#L177-L190)
 
-## Result
+Ben Racine built Shoal as a deterministic Rust simulation of a fleet trying to locate a drifting chemical plume. The modem's [80-bit-per-second rate](https://acomms.whoi.edu/micro-modem/) grounds the bandwidth constraint; the ocean, gliders, and packet delivery are modeled.
 
-Value per byte had the lowest median error at every loss setting in the 100-seed comparison. Freshest-first was close; round-robin was well behind. The [Results page](https://benracine.github.io/shoal/ops.html) explains what the chart measures and what it leaves out.
+## The experiments
 
-<p align="center">
-  <img src="docs/images/strategy-sweep.svg" alt="Line chart of median picture error versus frame loss for value per byte, freshest-first, and round-robin" width="720" />
-</p>
+| Experiment | What it asks |
+| --- | --- |
+| [Reference fleet and packing sweep](https://benracine.github.io/shoal/docs/results.html) | With twelve gliders, which observations should go into each frame? |
+| [Reconnect](https://benracine.github.io/shoal/docs/reconnect.html) | With six gliders, does losing messages all at once change when the west group catches up? |
+| [Navigation drift](https://benracine.github.io/shoal/docs/navigation-drift.html#what-happened) | With three gliders, can their estimates agree when the readings carry the wrong coordinates? |
+| [Plume history](https://benracine.github.io/shoal/docs/passive-plume.html) | What stays in the water after the source moves? |
 
-<p align="center">
-  <img src="docs/images/strategies.svg" alt="Three packing strategies for a 32-byte frame: round-robin, freshest-first, and value per byte" width="720" />
-</p>
+## Run a quick check
 
-## Run
-
-Watch a [recorded run](https://benracine.github.io/shoal/) or generate one locally:
+From a clean checkout with Rust installed:
 
 ```sh
-just chart  # refresh the README chart
-just sim    # 12 h scenario → output/shoal.rrd
-just sweep  # CSV + Parquet across seeds and loss rates
-just view   # open in the Rerun web viewer
+cargo test --locked -p shoal-protocol a_full_frame_fits_the_modem
 ```
 
-## Read more
-
-Start with the [overview](docs/overview.md), then read the [scenario](docs/scenario.md) and [results](https://benracine.github.io/shoal/ops.html). The [docs index](docs/README.md) lists the code and requirements references.
+Expect one passing test that fills a frame and verifies it fits in 32 bytes. The first run downloads and compiles dependencies. For a quick tour of recorded runs or a local scenario batch, see [Shoal in five minutes](https://benracine.github.io/shoal/docs/walkthrough.html). For build and verification commands, see [Contributing](CONTRIBUTING.md).

@@ -1,6 +1,6 @@
 # When the plume source moves
 
-At minute 30, the west source shuts off and a new source starts 750 m east. In the reset comparison, the old plume disappears as soon as the new source starts. In the history comparison, the dissolved material stays where it is. The eddy keeps carrying it while it spreads and gets more dilute. The two panels use the same current, releases, and color scale.
+At minute 30, the west source shuts off and a new source starts 750 m east. In the reset comparison, the old plume disappears as soon as the new source starts. In the history comparison, the dissolved material stays where it is. The eddy keeps carrying it while it spreads and gets more dilute. Clearing the old plume gives us a comparison case to measure the effect of retaining past releases. It is not a physical model for what happens when a source shuts off. The two panels use the same current, releases, and color scale.
 
 ## What the model does
 
@@ -14,13 +14,15 @@ At the switch, the west source had released 180 kg. The first east release added
 
 Ten minutes later, the fixed midpoint probe read 129 mg/m² in the history model and 25 mg/m² in the reset. The extra 104 mg/m² came from the earlier release. At the west probe, the old tracer fell from 872 mg/m² at the switch to 219 mg/m² by the end, even though its mass stayed at 180 kg. The material spread and moved away from the probe.
 
+![At 40:00, the midpoint probe reads 129 milligrams per square meter with the old tracer retained, versus 25 when it is cleared. The old tracer accounts for the 104 milligram difference.](images/passive-plume-still.svg)
+
 ## Run it
 
 ```sh
 cargo run --locked -p shoal-sim --bin passive_plume
 ```
 
-Open `output/passive-plume/passive-plume.rrd` in Rerun. Go just before 30:00, then step through the switch. The left panel retains the first release history; the right panel isolates what the tracer would look like if that history had been erased. The raw values are in `output/passive-plume/probes.csv`.
+Open `output/passive-plume/passive-plume.rrd` in Rerun. Set the clock to **40:00** to read the midpoint probe at the exact comparison shown above, or step through **30:00** to see the sources switch. The left panel retains the first release history; the right panel isolates what the tracer would look like if that history had been erased. The raw values are in `output/passive-plume/probes.csv`.
 
 ## Limits
 

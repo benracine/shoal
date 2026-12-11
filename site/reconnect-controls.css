@@ -55,7 +55,7 @@
   border-radius: .65rem;
   background: #102535;
 }
-.controls-row,.events {
+.controls-row {
   display: flex;
   gap: .5rem;
   align-items: center;
@@ -93,27 +93,10 @@
   margin: .8rem 0;
   cursor: pointer;
 }
-.events button {
-  font-size: .85rem;
-}
 .caption {
   margin: .7rem 0 0;
   color: #bbd2db;
   min-height: 2.7em;
-}
-.legend {
-  padding-top: 1rem;
-  color: #9eb9c7;
-  font-size: .9rem;
-}
-.legend b:first-child {
-  color: #91e9ff;
-}
-.legend b:nth-child(2) {
-  color: #ffbc83;
-}
-.legend b:nth-child(3) {
-  color: #a9efbb;
 }
 #error {
   color: #ffbf99;
@@ -187,79 +170,82 @@
   }
 }
 
-.react-replay .controls .controls-row,
-.react-replay .controls .events,
-.react-replay #scrub,
-.react-replay .mobile-mode { display: none !important; }
-
-.react-replay-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
-.react-replay-actions time { margin-left: auto; color: #eaf5fa; font-weight: 700; font-variant-numeric: tabular-nums; }
-.react-replay-controls button,
-.replay-mobile-tabs button {
-  font: inherit; font-size: .9rem; color: #eef9fc; background: #18364a;
-  border: 1px solid #42677d; border-radius: .35rem; padding: .38rem .65rem;
-  min-height: 2.65rem; cursor: pointer;
+/* Shared player. Fallback controls remain usable if the bundle cannot load. */
+.replay-stage { display: grid; align-items: start; gap: .45rem; }
+.replay-stage .controls { padding: .45rem .75rem; margin: 0; }
+.react-replay .replay-stage :is(.controls-row,.native-camera,.native-recording,#scrub,.mobile-mode) { display: none; }
+.react-replay-actions { display: flex; align-items: center; gap: .65rem; }
+.react-replay-actions time { flex: 1; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.replay-jump-positioner { z-index: 20; }
+.replay-jump-menu { border: 1px solid #42677d; border-radius: .5rem; background: #102535; padding: .25rem; box-shadow: 0 .5rem 1.7rem #0008; }
+.replay-jump-menu [role=menuitem] {
+  display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
+  min-height: 44px; padding: .3rem .55rem; cursor: pointer; border-radius: .3rem;
 }
-.react-replay-controls button[aria-pressed="true"],
+.replay-jump-menu [role=menuitem][data-highlighted] { background: #2c4e61; }
+.replay-jump-menu [role=menuitem] span { color: #a8c2cf; font-variant-numeric: tabular-nums; }
+.controls button.replay-play { min-width: 5rem; background: #a3eade; color: #0b2631; font-weight: 700; }
+.replay-play span { display: inline-block; width: 1em; }
+.replay-camera-toggle { display: inline-flex; }
+.replay-camera-toggle button, .replay-mobile-tabs button, .replay-stage select {
+  font: inherit; font-size: .85rem; color: #eef9fc; background: #18364a;
+  border: 1px solid #42677d; border-radius: .4rem; padding: .35rem .65rem;
+  min-height: 44px; cursor: pointer;
+}
+.replay-camera-toggle button:not(:first-child) { border-inline-start: 0; }
+.replay-camera-toggle button:not(:only-child):first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
+.replay-camera-toggle button:not(:only-child):last-child { border-start-start-radius: 0; border-end-start-radius: 0; }
+.replay-camera-toggle button:not(:first-child):not(:last-child) { border-radius: 0; }
+.replay-camera-toggle button[aria-pressed=true],
 .replay-mobile-tabs button[data-active] { color: #0b2631; background: #a3eade; border-color: #a3eade; }
-
-/* Base UI positions the thumb absolutely within its control. */
-.replay-range { position: relative; display: flex; align-items: center; width: 100%; min-height: 2.4rem; touch-action: none; }
-.replay-range-track { height: .34rem; width: 100%; border-radius: .22rem; background: #385868; }
+#react-recording-tabs:not(:empty) { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .75rem; }
+#react-recording-tabs:empty { display: none; }
+.replay-camera-toggle::before { content: "Camera"; align-self: center; margin-right: .4rem; font-size: .8rem; color: #a8c2cf; }
+.replay-mobile-tabs { display: none; }
+.bevy-replay .replay-mobile-tabs { display: block; }
+.replay-mobile-tabs [role=tablist] { display: flex; gap: .25rem; }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.scene-guide { color: #abc3ce; font-size: .8rem; line-height: 1.4; }
+.scene-guide p { margin: 0; }
+.scene-guide b:nth-of-type(1) { color: #91e9ff; }
+.scene-guide b:nth-of-type(2) { color: #ffbc83; }
+.scene-guide b:nth-of-type(3) { color: #a9efbb; }
+.panel canvas { height: clamp(230px,38svh,440px); }
+.replay-score-table {
+  table-layout: fixed;
+  border-collapse: collapse;
+  width: 100%;
+  font-size: .83rem;
+  font-variant-numeric: tabular-nums;
+  background: #102535;
+}
+.replay-score-table caption { text-align: left; font-weight: 700; padding: .35rem .4rem; }
+.replay-score-table :is(th, td) { text-align: left; padding: .3rem .4rem; border: 1px solid #2a4657; }
+.mobile-scores { display: none; }
+.replay-stage .caption { min-height: 0; font-size: .9rem; }
+.replay-range { position: relative; display: flex; align-items: center; width: 100%; min-height: 1.8rem; touch-action: none; }
+.replay-range-track { position: relative; height: .33rem; width: 100%; border-radius: .22rem; background: #385868; }
 .replay-range-fill { height: 100%; border-radius: inherit; background: #9ae6d7; }
+.replay-mark { position: absolute; top: 50%; translate: -50% -50%; width: 3px; height: .68rem; border-radius: .15rem; background: #e3bd82; pointer-events: none; }
 .replay-range-thumb { width: 1.15rem; height: 1.15rem; border-radius: 50%; background: #b9f3eb; border: 2px solid #0b2631; }
 .replay-range-thumb:focus-within,
-.react-replay-controls button:focus-visible,
-.replay-mobile-tabs button:focus-visible { outline: 3px solid #ffcf8a; outline-offset: 2px; }
-.replay-mobile-tabs { display: none; }
-.sr-only { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-@media (max-width:700px) {
-  .replay-mobile-tabs { display: block; }
-  .replay-mobile-tabs [role="tablist"] { display: flex; gap: .45rem; margin-bottom: .55rem; }
-}
-
-/* Use one set of controls: above the scene on phones, below on desktop. */
-.mobile-scores { display: none; }
-@media (min-width: 701px) {
-  .replay-stage { display: flex; flex-direction: column; }
-  .replay-stage > .panels { order: -1; }
-}
+.replay-stage :is(button, select):focus-visible { outline: 3px solid #ffcf8a; outline-offset: 2px; }
+.native-camera, .native-recording, .native-jump { font-size: .82rem; color: #a8c2cf; }
+.native-jump select { max-width: 8rem; }
 @media (max-width: 700px) {
-  .js-replay main.renderer-page { padding-block-start: .45rem; }
-  .js-replay .renderer-page .renderer-title { font-size: clamp(1.65rem, 7vw, 2.3rem); }
-  .js-replay .renderer-page .renderer-intro { margin: .25rem 0 .45rem; font-size: .875rem; }
-  .replay-stage .controls { margin: 0 0 .45rem; padding: .3rem .45rem; }
-  .replay-stage :is(.controls-row, .react-replay-actions) { gap: .2rem; }
-  .replay-stage :is(.controls button, .replay-mobile-tabs button) {
-    min-block-size: 44px;
-    font-size: .75rem;
-    line-height: 1.15;
-    padding: .2rem .3rem;
-  }
-  .replay-stage :is(.clock, .react-replay-actions time) { font-size: .75rem; }
-  .replay-stage .replay-duration { display: none; }
-  .replay-stage :is(.events, .react-replay-actions[aria-label]) {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .replay-stage #scrub { margin: .25rem 0; }
-  .replay-stage .replay-range { min-height: 1.6rem; }
-  .replay-stage :is(.mobile-mode, .replay-mobile-tabs [role="tablist"]) { margin-bottom: .35rem; }
+  :is(.js-replay,.bevy-replay) main.renderer-page { padding-block-start: .45rem; }
+  :is(.js-replay,.bevy-replay) .renderer-title { font-size: clamp(1.65rem, 7vw, 2.3rem); }
+  :is(.js-replay,.bevy-replay) .renderer-intro { margin: .25rem 0 .45rem; font-size: .875rem; }
+  .replay-stage .controls { padding: .25rem .5rem; }
+  .replay-stage :is(button,select) { min-height: 44px; padding: .25rem .45rem; font-size: .8rem; }
+  .replay-stage :is(.clock, .react-replay-actions time) { margin: 0; font-size: .8rem; }
+  .replay-stage .native-jump > span { display: none; }
+  .replay-stage #scrub { margin: .3rem 0; }
+  .replay-mobile-tabs { display: block; }
+  .replay-stage .mobile-mode { margin: 0; }
   .replay-stage .panel header { padding: .28rem .45rem; justify-content: end; }
   .replay-stage .panel header h2 { display: none; }
-  .replay-stage .panel canvas { height: clamp(230px, 38svh, 320px); }
   .replay-stage .panel .status { font-size: .75rem; }
   .replay-stage .scores { display: none; }
-  .mobile-scores {
-    display: table;
-    table-layout: fixed;
-    border-collapse: collapse;
-    width: 100%;
-    margin-top: .4rem;
-    font-size: .78rem;
-    font-variant-numeric: tabular-nums;
-    background: #102535;
-  }
-  .mobile-scores caption { text-align: left; font-weight: 700; padding: .35rem .4rem; }
-  .mobile-scores :is(th, td) { text-align: left; padding: .3rem .4rem; border: 1px solid #2a4657; }
+  .mobile-scores { display: table; }
 }

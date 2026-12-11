@@ -27,7 +27,7 @@
     if (tag === "CANVAS" || tag === "IFRAME") {
       return true;
     }
-    if (typeof el.closest === "function" && el.closest("#viewer, .controls, .bevy-controls, .mobile-mode, [role=slider], [role=tablist]")) {
+    if (typeof el.closest === "function" && el.closest("#viewer, .controls, .replay-camera-toggle, .native-camera, .native-recording, .mobile-mode, .replay-jump-menu, [role=slider], [role=tablist]")) {
       return true;
     }
     return false;
@@ -55,6 +55,14 @@
 
   prepareContents();
   const book = document.getElementById?.("mdbook-content");
+  if (book) {
+    const search = document.getElementById("mdbook-searchbar");
+    const contents = document.getElementById("mdbook-sidebar-toggle-anchor");
+    search?.addEventListener("focus", () => {
+      // The phone drawer otherwise covers the search field and its results.
+      if (contents?.checked && window.matchMedia("(width < 620px)").matches) contents.click();
+    });
+  }
 
   document.addEventListener("keydown", function (event) {
     if (book || event.defaultPrevented) {

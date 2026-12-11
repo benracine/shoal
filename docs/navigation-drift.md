@@ -14,6 +14,8 @@ Three gliders follow the same tracks for three hours. Each measures the concentr
 
 In this run, the gliders with only a launch fix ended less than 42 m apart in their plume estimates, but those estimates were 1.60 km from the true center on average. With perfect positions, the final mean error was 0.33 km. The gliders agreed in both cases; agreement alone could not tell which picture was closer.
 
+![At 03:00:00, launch-only estimates are at most 42 meters apart and 1.60 kilometers from the true plume center on average. With perfect positions, the mean error is 0.33 kilometers.](images/navigation-drift-still.svg)
+
 At the first hourly fix, the worst position error fell from 613 m at the preceding sample to zero. The group’s mean plume error at the fix was still 753 m. Changes to new readings gradually help the shared picture. A GPS fix cannot move a measurement that already carries the wrong coordinates.
 
 | Position available to each glider | Worst position error during the run | Mean plume error during the run |
@@ -25,6 +27,8 @@ At the first hourly fix, the worst position error fell from 613 m at the precedi
 Mean plume error averages 541 sample times for each of the three gliders. All supplied an estimate at all 1,623 glider samples per condition. These numbers describe one prescribed track and current field, not what to expect at sea.
 
 ## How to read the replay
+
+At **01:00:00**, the reported glider positions jump to the true positions, but the plume estimate stays about 753 m from the true center. The fix changes where the next sample is placed; it does not correct the coordinates on old samples. For a finished recording and its source data, see [Shoal in five minutes](walkthrough.md#1-can-the-fleet-agree-and-still-be-wrong). To regenerate the replay locally:
 
 ```sh
 cargo run --locked -p shoal-sim --bin navigation_drift

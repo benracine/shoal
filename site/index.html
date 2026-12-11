@@ -6,10 +6,10 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <title>Shoal | When contact returns</title>
+    <title>Shoal | Underwater glider simulation</title>
     <meta
       name="description"
-      content="Six simulated underwater gliders track a drifting chemical plume. Compare what they know after a blackout and after scattered packet loss."
+      content="Ben Racine’s deterministic Rust simulation of underwater gliders sharing plume observations in 32-byte acoustic messages."
     />
     <!-- Pinned to the same Rerun release as Cargo.toml / justfile. R2.3. -->
     <meta name="shoal-rerun-version" content="0.45.0" />
@@ -35,28 +35,34 @@
     <!-- RENDERER_TABS -->
     <main data-page-turn>
       <section class="replay-guide page-turn-copy" aria-labelledby="replay-title">
-        <h1 id="replay-title">When contact returns</h1>
-        <p id="replay-intro">Six underwater gliders track a drifting chemical plume, but a blackout leaves them farther off than scattered packet loss does in this run.</p>
+        <p class="project-credit">Shoal · Built by <a href="https://benracine.github.io/">Ben Racine</a></p>
+        <h1 id="replay-title">Similar packet loss. Very different outcomes.</h1>
+        <p id="replay-intro">Shoal is a deterministic Rust simulator for underwater gliders. Each gets 32 bytes to share its readings over an acoustic link. Does it matter whether those messages disappear one by one or all at once?</p>
         <div id="front-evidence">
+          <a class="watch-comparison" href="./reconnect-viewer.html?t=2400">Watch the comparison</a>
           <figure class="replay-still">
             <figcaption>
-              <p class="still-label">At 40:00, when contact can return</p>
+              <p class="still-label">Plume location error at 40:00, when contact returns</p>
               <dl class="still-scores" aria-label="Median error in the west gliders’ plume estimates">
                 <div><dt>Fleet blackout</dt><dd data-landing-score="partition">3.91 km</dd></div>
                 <div><dt>Scattered loss</dt><dd data-landing-score="independent">0.22 km</dd></div>
               </dl>
             </figcaption>
             <img src="./reconnect-40m.webp" width="960" height="216"
-              alt="Paused replay: the west gliders’ estimate rings are far from the plume under blackout, but near it under scattered loss.">
+              alt="Two plume replays at the same moment: the west gliders’ estimates are far from the plume after the blackout and close under scattered loss.">
+            <div class="still-legend" aria-hidden="true"><span>Left: estimates lag behind</span><span>Right: estimates near the plume</span></div>
           </figure>
-          <p class="still-note">Median distance from the true plume center for west gliders with an estimate. One simulated pair, not a field result.</p>
-          <a class="watch-comparison" href="./reconnect-viewer.html?t=2400">Watch the comparison</a>
+          <p class="still-note">One six-glider replay pair. Scores are the median error among west gliders with an estimate. Across 12 seeds, the west group needed a median of 40 more seconds after the blackout; under scattered loss it was already there.</p>
         </div>
         <nav class="replay-start" aria-label="Read the results">
           <a href="./docs/reconnect.html#first-result">Reconnect results across 12 seeds</a>
           <a href="./docs/walkthrough.html">Shoal in five minutes</a>
-          <a href="./ops.html">Message-packing study</a>
+          <a href="./ops.html">Packing-rule sweep</a>
         </nav>
+        <div class="project-proof">
+          <p><strong>Can they agree and still be wrong?</strong> In a separate three-glider run, estimates ended less than 42 m apart while averaging 1.6 km off. <a href="./docs/navigation-drift.html#what-happened">Read the drift study</a>.</p>
+          <p><strong>How the 32-byte limit holds:</strong> <a href="https://github.com/benracine/shoal/blob/8786fd42faa233cd31750930f537b5a725ce05d4/crates/shoal-protocol/src/codec.rs#L1-L131">Read the frame codec</a> · <a href="https://github.com/benracine/shoal/blob/8786fd42faa233cd31750930f537b5a725ce05d4/crates/shoal-protocol/src/codec.rs#L177-L190">See the frame-size test</a>.</p>
+        </div>
         <details class="recording-links">
           <summary>Recordings and downloads</summary>
           <ul>
@@ -79,6 +85,7 @@
         <noscript>The interactive replay needs JavaScript. The links above still work.</noscript>
         <p id="paired-key" class="status">On each map: blue gliders, amber west estimates, green plume center and successful cross-group links. Recovery counts when at least two west gliders are within 1.5 km for three consecutive samples.</p>
         <p id="status" class="status" role="status"></p>
+        <p class="status replay-fallback" id="paired-fallback">While Rerun starts, <a href="./reconnect-viewer.html?t=2400">open the fast replay</a> or <a href="./reconnect-paired.rrd" download>download the same recording</a>.</p>
         <div
           id="viewer"
           data-rrd="./reconnect-paired.rrd"

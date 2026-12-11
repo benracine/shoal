@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 229" role="img" aria-labelledby="title desc">
+  <title id="title">Tracer at the midpoint 10 minutes after the source moved</title>
+  <desc id="desc">Keeping old tracer produces a reading of 129 milligrams per square meter: 104 old plus 25 new. Clearing old tracer leaves 25, all from the new source.</desc>
+  <!-- Source: passive-plume-probes.csv, seconds=2400. midpoint_old_mg_m2 and midpoint_new_mg_m2. Axis: 2 pixels per mg/m². -->
+  <rect width="480" height="229" rx="12" fill="#10212c"/>
+  <g font-family="system-ui, sans-serif" fill="#edf6fa">
+    <text x="20" y="31" font-size="19" font-weight="650">Midpoint probe at 40:00</text>
+    <text x="20" y="58" font-size="14" fill="#bdd1dc">Ten minutes after the source moved</text>
+    <text x="20" y="100" font-size="15">Keep old tracer</text>
+    <rect x="142" y="82" width="208" height="24" fill="#67c8d1"/>
+    <rect x="350" y="82" width="49" height="24" fill="#f2ac69"/>
+    <text x="408" y="100" font-size="15" font-weight="650">129</text>
+    <text x="20" y="146" font-size="15">Clear old tracer</text>
+    <rect x="142" y="128" width="49" height="24" fill="#f2ac69"/>
+    <text x="201" y="146" font-size="15" font-weight="650">25</text>
+    <path d="M 142,163 H 442 M 142,163 v 5 M 242,163 v 5 M 342,163 v 5 M 442,163 v 5" fill="none" stroke="#86a0ae"/>
+    <g fill="#bdd1dc" text-anchor="middle" font-size="12">
+      <text x="142" y="184">0</text><text x="242" y="184">50</text><text x="342" y="184">100</text><text x="442" y="184">150 mg/m²</text>
+    </g>
+    <rect x="20" y="200" width="12" height="12" fill="#67c8d1"/><text x="39" y="211" font-size="14">Old source</text>
+    <rect x="137" y="200" width="12" height="12" fill="#f2ac69"/><text x="156" y="211" font-size="14">New source</text>
+  </g>
+</svg>

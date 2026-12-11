@@ -21,8 +21,8 @@ async function checkBounds(browser) {
       const navigation = page.getByRole("navigation", {name: label});
       assert.equal(await navigation.count(), 1, route);
       const header = page.getByRole("navigation", {name: "Shoal views"});
-      assert.deepEqual(await header.getByRole("link").allTextContents(), ["Docs", "API", "Results"], route);
-      assert.equal(await header.locator("[aria-current]").textContent(), active ? "Results" : "API");
+      assert.deepEqual(await header.getByRole("link").allTextContents(), ["Docs", "API", "Viewers"], route);
+      assert.equal(await header.locator("[aria-current]").textContent(), active ? "Viewers" : "API");
       const rail = await navigation.boundingBox();
       const main = await page.locator("main").boundingBox();
       assert.ok(rail && main, route);
@@ -52,7 +52,7 @@ async function checkReaderContents(browser) {
   for (const width of [412, 1440]) {
     const page = await browser.newPage({viewport: {width, height: 900}, isMobile: width < 500, hasTouch: width < 500});
     await page.goto(new URL("docs/", base).href);
-    assert.deepEqual(await page.getByRole("navigation", {name: "Shoal views"}).getByRole("link").allTextContents(), ["Docs", "API", "Results"]);
+    assert.deepEqual(await page.getByRole("navigation", {name: "Shoal views"}).getByRole("link").allTextContents(), ["Docs", "API", "Viewers"]);
     assert.equal(await page.locator(".contents-index").evaluate(node => getComputedStyle(node).display), "block");
     assert.equal(await page.locator("#mdbook-content main h1").textContent(), "Contents");
     const header = await page.locator("header.docs-chrome").boundingBox();
@@ -81,6 +81,7 @@ async function checkReaderContents(browser) {
     const command = page.locator("#mdbook-content main pre").first();
     const copy = command.getByRole("button", {name: /copy/i});
     await copy.waitFor();
+    await copy.scrollIntoViewIfNeeded();
     const hit = await copy.boundingBox();
     const code = await command.locator("code").boundingBox();
     assert.ok(hit.width >= 44 && hit.height >= 44 && code.x + code.width <= hit.x);
@@ -95,7 +96,7 @@ async function checkReaderContents(browser) {
     assert.ok(tip.x >= 0 && tip.x + tip.width <= width, "copy feedback stays on-screen");
     assert.ok(Math.abs(tip.x + tip.width - hit.x - hit.width) <= 2, "copy feedback hugs the button");
     assert.equal((await page.evaluate(() => navigator.clipboard.readText())).trim(),
-      "cargo run --locked -p shoal-sim --bin reconnect");
+      "cargo run --release --locked -p shoal-sim --bin reconnect");
     await page.close();
   }
 }
@@ -137,8 +138,9 @@ async function checkHandoff(browser) {
   await page.locator("#clock").filter({hasText: "20:00"}).waitFor({state: "attached"});
   await nav.getByRole("link", {name: "Bevy"}).click();
   assert.equal(new URL(page.url()).searchParams.get("t"), "1200");
-  await page.locator("#clock").filter({hasText: "20:00"}).waitFor({timeout: 60000});
-  await page.locator("button[data-time='2400']").click();
+  await page.locator(".react-replay-actions time").filter({hasText: "20:00"}).waitFor({timeout: 60000});
+  await page.getByRole("button", {name: "Jump to event"}).click();
+  await page.getByRole("menuitem", {name: "Reconnect 40:00"}).click();
   await nav.getByRole("link", {name: "Rerun"}).click();
   assert.equal(new URL(page.url()).searchParams.get("t"), "2400");
   await page.locator("#status").filter({hasText: "Paired replay ready"}).waitFor({timeout: 60000});

@@ -86,8 +86,8 @@ async function testPublic(browser, publicUrl) {
     await page.getByRole("link", {name: "Open the 3D replay at 40:00"}).click();
     await page.waitForURL(new URL("reconnect-viewer.html?t=2400", site).href);
     await page.locator("#clock").filter({hasText: /^40:00 \/ 60:00$/}).waitFor({state: "attached"});
-    await page.getByText("Waiting", {exact: true}).waitFor();
-    await page.getByText("Already there", {exact: true}).waitFor();
+    await page.locator("#partition").getByText("Not recovered yet", {exact: true}).waitFor();
+    await page.locator("#independent").getByText("Already recovered", {exact: true}).waitFor();
     await page.goto(new URL("reconnect-viewer.html?t=bad", site).href);
     await page.locator("#clock").filter({hasText: /^00:00 \/ 60:00$/}).waitFor({state: "attached"});
     await page.goto(new URL("docs/walkthrough.html", site).href);

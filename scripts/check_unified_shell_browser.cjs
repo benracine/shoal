@@ -9,9 +9,9 @@ const widths = [320, 390, 412, 768, 1150, 1440];
 const surfaces = [
   {name:"Docs", route:"docs/overview.html", top:"Docs", rail:"#mdbook-sidebar", narrow:true},
   {name:"API", route:"rustdoc/", top:"API", rail:"nav.crate-rail", narrow:true},
-  {name:"Rerun", route:"", top:"Results", rail:"nav.renderer-tabs", renderer:"Rerun"},
-  {name:"JavaScript", route:"reconnect-viewer.html", top:"Results", rail:"nav.renderer-tabs", renderer:"JavaScript"},
-  {name:"Bevy", route:"bevy-replay.html", top:"Results", rail:"nav.renderer-tabs", renderer:"Bevy"},
+  {name:"Rerun", route:"", top:"Viewers", rail:"nav.renderer-tabs", renderer:"Rerun"},
+  {name:"JavaScript", route:"reconnect-viewer.html", top:"Viewers", rail:"nav.renderer-tabs", renderer:"JavaScript"},
+  {name:"Bevy", route:"bevy-replay.html", top:"Viewers", rail:"nav.renderer-tabs", renderer:"Bevy"},
 ];
 const close = (a, b, message, epsilon = 1.5) =>
   assert.ok(Math.abs(a - b) <= epsilon, `${message}: got ${a}, expected ${b}`);
@@ -25,8 +25,8 @@ async function read(page, surface, width) {
   const response = await page.goto(new URL(surface.route, base).href);
   assert.equal(response.status(), 200, surface.route);
   const header = page.getByRole("navigation", {name:"Shoal views"});
-  assert.deepEqual(await header.getByRole("link").allTextContents(), ["Docs", "API", "Results"]);
-  const globalDestination = new URL(await header.getByRole("link", {name:"Results", exact:true}).getAttribute("href"), page.url());
+  assert.deepEqual(await header.getByRole("link").allTextContents(), ["Docs", "API", "Viewers"]);
+  const globalDestination = new URL(await header.getByRole("link", {name:"Viewers", exact:true}).getAttribute("href"), page.url());
   assert.equal(globalDestination.href, new URL("", base).href);
   const active = header.locator("[aria-current]");
   assert.equal(await active.count(), 1);
@@ -149,7 +149,7 @@ async function navigateNative(page) {
   await page.goto(new URL(back,page.url()).href);
   await page.keyboard.press("ArrowRight");
   await page.waitForURL(new URL("rustdoc/", base).href);
-  await page.getByRole("navigation", {name:"Shoal views"}).getByRole("link", {name:"Results",exact:true}).click();
+  await page.getByRole("navigation", {name:"Shoal views"}).getByRole("link", {name:"Viewers",exact:true}).click();
   await page.waitForURL(new URL("",base).href);
   assert.equal(await page.getByRole("navigation", {name:"Replay renderers"}).locator("[aria-current=page]").textContent(), "Rerun");
 }
@@ -180,7 +180,7 @@ async function navigateNative(page) {
       if ([412,1440].includes(width)) {
         const page = await context.newPage();
         try { await offlineEngine(page); await navigateNative(page); }
-        catch (error) { errors.push(`${width} Docs → API → Results: ${error.message}`); }
+        catch (error) { errors.push(`${width} Docs → API → Viewers: ${error.message}`); }
         finally { await page.close(); }
       }
       await context.close();

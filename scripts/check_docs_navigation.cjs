@@ -7,18 +7,23 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "../site/docs-keys.js"), "utf8");
 
-function scenario({ hasChapter = true, hasNext = true, hasView = false, hasBook = false } = {}) {
+function scenario({ hasChapter = true, hasNext = true, hasView = false, hasBook = false, narrowBook = true } = {}) {
   const routes = [];
   const events = new Map();
   const body = { closest: () => null };
   const wrapper = { closest: () => null, parentElement: body };
   const chapter = { parentElement: wrapper, contains: (el) => el.parentElement === chapter };
   const link = (href) => ({ href, getAttribute: () => href });
+  let focusSearch;
+  const drawer = { checked: true, click() { this.checked = !this.checked; } };
   const document = {
     body,
     getElementById(id) {
-      assert.equal(id, "mdbook-content");
-      return hasBook ? {querySelector: () => chapter} : null;
+      if (!hasBook) return null;
+      if (id === "mdbook-content") return {querySelector: () => chapter};
+      if (id === "mdbook-searchbar") return {addEventListener: (_, handler) => { focusSearch = handler; }};
+      if (id === "mdbook-sidebar-toggle-anchor") return drawer;
+      throw new Error(`Unexpected ID: ${id}`);
     },
     addEventListener: (kind, handler) => events.set(kind, handler),
     querySelector(selector) {
@@ -34,6 +39,7 @@ function scenario({ hasChapter = true, hasNext = true, hasView = false, hasBook 
   };
   const window = {
     innerWidth: 390,
+    matchMedia: () => ({matches: narrowBook}),
     location: { assign: (href) => routes.push(href) },
     getSelection: () => "",
     getComputedStyle: (el) => ({ overflowX: el.overflowX }),
@@ -43,6 +49,8 @@ function scenario({ hasChapter = true, hasNext = true, hasView = false, hasBook 
   const touch = (clientX, clientY, identifier = 1) => ({ clientX, clientY, identifier });
   return {
     routes,
+    drawer,
+    focusSearch,
     fire,
     touch,
     start(x, y, props = {}) {
@@ -106,6 +114,15 @@ for (const [name, options, action, expected] of cases) {
   action(state);
   assert.deepEqual(state.routes, expected, name);
 }
+
+const phoneSearch = scenario({hasBook: true});
+phoneSearch.focusSearch();
+assert.equal(phoneSearch.drawer.checked, false, "phone search closes the drawer");
+phoneSearch.focusSearch();
+assert.equal(phoneSearch.drawer.checked, false, "search does not open a closed drawer");
+const desktopSearch = scenario({hasBook: true, narrowBook: false});
+desktopSearch.focusSearch();
+assert.equal(desktopSearch.drawer.checked, true, "desktop search leaves the sidebar open");
 
 const linkedText = scenario();
 let canceled = false;

@@ -1,6 +1,6 @@
 # Shoal in five minutes
 
-Shoal simulates underwater gliders trying to locate a drifting chemical plume. A glider sends at most 32 bytes when it gets a turn on the acoustic link. **Watch online:** The first two examples use saved simulation results and open right here, with no setup. **Run your own:** Start Scenario Lab on your computer, then open it in a browser on that same computer. The public site does not run new simulations.
+Shoal simulates underwater gliders tracking a drifting chemical plume over an acoustic link. Each message can carry at most 32 bytes. The two studies below use saved simulation results and need no setup. To change the inputs and run new cases, use Scenario Lab on your own computer. The public site serves recordings; it does not run the simulator.
 
 ## 1. Can the fleet agree and still be wrong?
 
@@ -14,16 +14,14 @@ The gliders sampled the same water. What changed was the location each glider wr
 
 **Yes. Scattered loss and a sustained blackout let through roughly the same share of eligible frames in the comparison, but only the blackout left the west group behind when contact returned.**
 
-[Open the 3D replay at 40:00](../site/reconnect-viewer.html?t=2400). At the moment contact returns, compare **Waiting** in Fleet split with **Already there** in Scattered loss. On a phone, tap the two recording tabs to compare the same point on the clock. To see why, jump back to **Plume moves** and watch the west estimates. [Read the experiment notes](reconnect.md#first-result).
+[Open the 3D replay at 40:00](../site/reconnect-viewer.html?t=2400). At the moment contact returns, compare the west gliders’ plume location error for the blackout and scattered loss. Both views use the same clock. Press Play to see the west group catch up, or choose **Plume moves** to see when the estimates first fall behind. [Read the experiment notes](reconnect.md#first-result).
 
 ## 3. Run a batch with your own settings
 
-Scenario Lab runs on your computer. From a current Shoal checkout, start it before sharing your screen:
+Skip this step if you only want to see the recorded studies. To run a batch, open a terminal in your Shoal checkout and start the local server:
 
 ```sh
 cargo run --release --locked -p shoal-lab
 ```
 
-[Open local Scenario Lab](http://127.0.0.1:8787/?preset=interview) **on the same computer.** The interview preset fills in a quick eight-run comparison. Change a loss rate or a packing rule, then press **Run**. The service runs your choices and lets you download the results as CSV or open a run in Rerun.
-
-If you are just visiting the website, use the two recorded answers above. They do not need a running server.
+Once the command is listening on port 8787, [Open local Scenario Lab](http://127.0.0.1:8787/?preset=interview) in a browser on **that same computer**. This link requires the local server; it will not open from another device. The preset fills in eight cases without running them. Change a loss rate or packing rule, then press **Run**. Download the results as CSV or open a selected run in Rerun.

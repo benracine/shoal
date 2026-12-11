@@ -45,7 +45,7 @@ async function coldLanding(browser, width, height) {
   else await hero.click();
   await page.waitForURL(new URL("reconnect-viewer.html?t=2400", base).href);
   await page.locator("#clock").filter({hasText: "40:00"}).waitFor({state: "attached"});
-  for (const [mode, score, recovery] of [["partition", "3.91 km", "Waiting"], ["independent", "0.22 km", "Already there"]]) {
+  for (const [mode, score, recovery] of [["partition", "3.91 km", "Not recovered yet"], ["independent", "0.22 km", "Already recovered"]]) {
     const error = phone ? page.locator(`[data-mobile-score="${mode} error"]`) : page.locator(`#${mode} [data-error]`);
     const state = phone ? page.locator(`[data-mobile-score="${mode} recovery"]`) : page.locator(`#${mode} [data-recovery]`);
     assert.equal(await error.textContent(), score);
