@@ -1,10 +1,10 @@
 # Architecture
 
-Shoal runs the ocean, the gliders, and the acoustic link in one process. Each glider keeps its own observations and last-known peer positions. There is no fleet-wide copy of that state.
+The simulator knows where the plume is. Each glider gets only the water samples it collects and the messages that reach it. Even though the ocean, gliders, and acoustic link run in one process, the gliders keep separate records of what they've seen.
 
 ## Component diagram
 
-Which crates depend on which? The dashed arrows point from a crate to a dependency. The simulator uses all three libraries; the vehicle library also uses the environment. The protocol library has no dependency on the other Shoal crates. See the [simulator’s crate dependencies](../crates/shoal-sim/Cargo.toml).
+The dashed arrows point from each crate to the crates it uses. The simulator uses all three libraries; the vehicle library also uses the environment. The protocol library has no dependency on the other Shoal crates. See the [simulator’s crate dependencies](../crates/shoal-sim/Cargo.toml).
 
 ![UML component diagram: shoal-sim depends on environment, vehicle and protocol; vehicle also depends on environment.](images/shoal-components.svg)
 
@@ -64,7 +64,7 @@ The `sweep` binary writes CSV and Parquet; `scripts/chart_sweep.py` aggregates w
 
 ## Follow one requirement
 
-A corrupted transmission must not turn into a plume reading. [Requirement R1.4](../requirements/r1-fleet-picture.sdoc#L96-L113) says to discard a frame that fails its integrity check, and record it as dropped. In [the receiver](../crates/shoal-protocol/src/node.rs#L135-L162), decoding must succeed before the picture changes. The [arrival handler](../crates/shoal-sim/src/run.rs#L486-L503) records a failed receive as `Corrupt`, not `Delivered`.
+A bit can flip while a message is in flight. The receiver has to catch that before it adds a reading to its map. [Requirement R1.4](../requirements/r1-fleet-picture.sdoc#L96-L113) says to discard a frame that fails its integrity check, and record it as dropped. In [the receiver](../crates/shoal-protocol/src/node.rs#L135-L162), decoding must succeed before the picture changes. The [arrival handler](../crates/shoal-sim/src/run.rs#L486-L503) records a failed receive as `Corrupt`, not `Delivered`.
 
 The [linked simulator test](../crates/shoal-sim/src/run.rs#L610-L633) forces bit errors and checks that every affected frame is marked corrupt, including frames that finish arriving after the last simulation tick. Its `@relation(R1.4)` marker points back to the requirement. The protocol [unit test](../crates/shoal-protocol/src/node.rs#L600-L610) separately checks that a corrupt frame leaves the observations empty and the sender status unknown.
 

@@ -1,12 +1,12 @@
 # Scenario
 
-The comparison uses a twelve-hour run on a 10 km by 10 km patch of simulated ocean. Four gliders try to follow a chemical plume. The other eight survey along fixed headings and sample whatever they cross. Those roles are assigned before launch.
+Four gliders follow a chemical plume while eight survey the surrounding water on fixed headings. They spend twelve hours in the same 10 km by 10 km patch of simulated ocean. The study changes how they choose which readings to send, not what job each glider is given.
 
 ## A reference run
 
-A circular current carries the plume, which spreads as it drifts. The simulation replaces it every four hours with a source at least 4 km away. Gliders sample concentration at their own position every 20 seconds. A tracker holds its heading for a three-hour dive. At the next dive it aims at the strongest sample it collected, or at its own estimate if it detected nothing.
+A circular current carries the plume, which spreads as it drifts. Every four hours the simulation clears the plume and starts a new one at least 4 km away. Gliders sample concentration at their own position every 20 seconds. A tracker holds its heading for a three-hour dive. At the next dive it aims at the strongest sample it collected, or at its own estimate if it detected nothing.
 
-Each glider combines its own readings with those it receives. To estimate the plume center, it averages detections near the strongest recent reading, giving more weight to stronger and newer readings. Detections older than three hours are ignored.
+Each glider puts its own readings and the ones it receives on the same map. To estimate the plume center, it starts with the strongest recent detection and averages the detections nearby. Stronger and newer readings count for more. After three hours a reading drops out.
 
 ## How they talk
 
@@ -16,7 +16,7 @@ One glider broadcasts in each 10-second slot. With twelve gliders in a fixed rot
   <img src="images/turn-taking.svg" alt="Timeline of twelve 10-second slots on one shared channel; each vehicle waits about two minutes between turns" width="720" />
 </p>
 
-## What the project compares
+## Choosing which readings to send
 
 The three rules fill the same 32-byte frame:
 

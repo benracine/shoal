@@ -1,20 +1,20 @@
 # Shoal in five minutes
 
-At 20:00 the plume moves east. The east gliders pick up new readings, but a blackout keeps them from telling the west group. In the other recording, messages drop one by one and a few of the new readings get through.
+Twenty minutes into the run, a new plume appears to the east. The gliders on that side pick it up. For the next twenty minutes, the three to the west hear nothing from them. In the comparison run there's no blackout: some messages still go missing, but a few new readings make it west.
 
 ## 1. Does it matter when frames are lost?
 
-[Open the 3D replay at 40:00](../site/reconnect-viewer.html?t=2400). Contact has just returned. The west group is **3.91 km off** in the blackout recording and **0.22 km off** under scattered loss, measured as the median plume location error in each recording.
+[Open the 3D replay at 40:00](../site/reconnect-viewer.html?t=2400). That's when the two groups can talk again. Compare the west gliders' estimates with the green plume marker. After the blackout, their median error is **3.91 km**. With scattered loss it's **0.22 km**.
 
-Use **Jump to → First new west readings** to stop at 40:30, the first recorded send slot after reconnect in which new readings from the east reach the west. Under **Speed, step, share**, advance one ten-second sample. The blackout run now begins meeting the recovery rule. The scattered-loss run had already met it.
+In **Jump to**, choose **First new west readings**. The first recorded send slot that gets new readings to the west is **40:30**. Step forward ten seconds using **Speed, step, share**. At **40:40**, at least two west gliders are within 1.5 km and stay there for the next two samples. The west group in the other run was already that close when contact returned.
 
-[Read why the wait depends on who gets to speak](reconnect.md#first-result). Both recordings are from the same simulated setup; they are not measurements from the ocean.
+[See what changes when a different glider transmits first](reconnect.md#does-forty-seconds-generalize). Both recordings are from the simulation.
 
 ## 2. Can the fleet agree and still be wrong?
 
-**Yes. Their estimates were within 42 m of each other and averaged 1.6 km from the true plume center.** That happened after three hours of dead reckoning from the launch fix. In the same run with perfect positions, the final mean error was 0.33 km.
+In the next experiment, all the messages get through. After three hours, three gliders put the plume **within 42 m** of each other. On average, their estimates are **1.6 km from the true center**.
 
-This time, messages got through. The gliders sampled the same water. What changed was the location each glider wrote on its readings. They agreed on the wrong place because their position errors pointed in much the same direction.
+The gliders can't get a GPS fix underwater, and their estimates of their own positions drift in much the same direction. They share good measurements with bad coordinates. Give them their true positions on the same tracks and their final average error drops to **0.33 km**.
 
 [Read the navigation-drift study](navigation-drift.md#what-happened).
 
@@ -22,10 +22,10 @@ This time, messages got through. The gliders sampled the same water. What change
 
 ## 3. Run a batch with your own settings
 
-The recordings above need no setup. The public site does not run new simulations. To run a batch, open a terminal in your Shoal checkout and start the local server:
+You can watch either recording online. To try a different loss rate or sending rule, start Scenario Lab from your Shoal checkout:
 
 ```sh
 cargo run --release --locked -p shoal-lab
 ```
 
-Once the command is listening on port 8787, [Open local Scenario Lab](http://127.0.0.1:8787/?preset=interview) in a browser on **that same computer**. This link requires the local server; it will not open from another device. The preset fills in eight cases without running them. Change a loss rate or packing rule, then press **Run**. Download the results as CSV or open a selected run in Rerun.
+[Open Scenario Lab](http://127.0.0.1:8787/?preset=interview) on the same computer. The link fills in eight cases. Edit them if you like, then press **Run**. You can download the scores as CSV or open an individual run in Rerun.

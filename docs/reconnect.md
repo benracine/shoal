@@ -1,6 +1,6 @@
 # When the fleet reconnects
 
-In the six-glider experiment, a sustained blackout left the west group behind when contact returned at 40:00. Scattered loss let about the same share of in-range frames through over the hour, but the west group had already caught up. The six-byte peer summary did not shorten recovery compared with either simpler rule in this setup. The [twelve-glider sweep](results.md) asks a separate question about error over a longer run.
+The two runs deliver roughly the same share of messages over an hour. They deliver them at different times. After a blackout, the west gliders need another 40 seconds to catch up. With messages lost here and there instead, the west gliders have already caught up by the time the blackout would have lifted. Sending a six-byte summary of recent readings didn't close that gap.
 
 To reproduce this experiment:
 
@@ -41,7 +41,7 @@ For the published pair, these are successful cross-group receptions divided by e
 | 38:00–40:00 | 0 / 20 | 9 / 20 |
 | 40:00–42:00 | 19 / 19 | 9 / 19 |
 
-Matching loss over the full hour does not match opportunities at the time of the plume move. Receptions here count traffic in both directions, not how many messages brought a useful new west-group reading.
+Look at the two minutes after the plume moves: seven messages make it across in the scattered-loss run, and none in the blackout. The table counts traffic in both directions. It doesn't tell us how many messages brought the west group something new.
 
 ### A snapshot is not the whole run
 
