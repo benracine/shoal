@@ -67,7 +67,7 @@ jobs:
         run: cargo build --release --locked -p shoal-sim
       - name: Record the curated scenario
         run: cargo run --release --locked -p shoal-sim --bin shoal-sim
-      - name: Record the paired reconnect replay
+      - name: Record the paired reconnect replay and archive
         run: cargo run --release --locked -p shoal-sim --bin reconnect -- --paired-only
       - name: Record the navigation-drift walkthrough
         run: cargo run --release --locked -p shoal-sim --bin navigation_drift

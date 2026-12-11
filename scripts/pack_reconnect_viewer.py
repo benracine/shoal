@@ -43,7 +43,7 @@ def main():
         row["loss"]: int(row["recovery_s"]) if row["recovery_s"] else None
         for row in rows(RUNS / "comparison.csv")
         if row["seed"] == "1"
-        and row["depth"] == "cycle"
+        and row["depth"] == "glide"
         and row["policy"] == "peer_summary"
     }
     data = {mode: panel(mode, scores[mode]) for mode in ("partition", "independent")}
