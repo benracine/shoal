@@ -212,3 +212,5 @@ body.rail-page > main {
 .still-legend > span { padding: .35rem .65rem; }
 .still-legend > span + span { border-inline-start: 1px solid var(--line); }
 .replay-fallback { margin-block: .45rem; }
+
+.replay-guide .build-stamp { margin-block: .75rem 0; color: var(--muted); font-size: .8rem; }
