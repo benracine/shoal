@@ -1,3 +1,5 @@
+import { bindRendererClock, openingSecond } from "./viewer-links.js";
+
 // A dependency-free perspective preview of the paired Rust simulation logs.
 const modes = ["partition", "independent"];
 const colors = ["#90e8ff", "#ffbc83"];
@@ -266,11 +268,6 @@ function seek(t) {
   setTime(t);
 }
 
-function openingSlot() {
-  const seconds = new URLSearchParams(window.location.search).get("t");
-  return seconds !== null && /^\d{1,4}$/.test(seconds) ? clamp(Number(seconds), 0, 3600) : 0;
-}
-
 function bind() {
   $("play").onclick=togglePlaying;
   $("camera").onclick=()=>changeCamera("guided");
@@ -291,7 +288,8 @@ function bind() {
     for(const type of ["pointerup","pointercancel"]) canvas.addEventListener(type,()=>{drag=null;});
     new ResizeObserver(()=>setTime(state.t)).observe(canvas);
   }
-  setTime(openingSlot());
+  setTime(openingSecond());
+  bindRendererClock(() => state.t);
 }
 
 function loop(ms) {

@@ -42,6 +42,7 @@ async function pairedPage(browser, settings) {
     await page.locator("#viewer").screenshot({path: process.env.SHOAL_PAIRED_SCREENSHOT});
   }
 
+  await page.getByText("Recordings and downloads", {exact: true}).click();
   await page.getByRole("link", {name: "Open the 12-glider reference replay"}).click();
   await page.getByText("Reference replay ready.", {exact: false}).waitFor({timeout: 60000});
   const reference = await page.evaluate(() => window.pairedRerunTestViewer.getState());

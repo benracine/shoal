@@ -7,7 +7,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "../site/docs-keys.js"), "utf8");
 
-function scenario({ hasChapter = true, hasNext = true } = {}) {
+function scenario({ hasChapter = true, hasNext = true, hasView = false } = {}) {
   const routes = [];
   const events = new Map();
   const body = { closest: () => null };
@@ -18,7 +18,9 @@ function scenario({ hasChapter = true, hasNext = true } = {}) {
     body,
     addEventListener: (kind, handler) => events.set(kind, handler),
     querySelector(selector) {
+      if (selector === "details.contents-picker") return null;
       if (selector.startsWith("main.")) return hasChapter ? chapter : null;
+      if (selector === "main[data-page-turn]") return hasView ? chapter : null;
       if (selector === "a.chapter-prev") return link("/previous");
       if (selector === "a.chapter-next") return hasNext ? link("/next") : null;
       throw new Error(`Unexpected selector: ${selector}`);
@@ -47,8 +49,8 @@ function scenario({ hasChapter = true, hasNext = true } = {}) {
     end(x, y, onCancel = () => {}) {
       fire("touchend", { touches: [], changedTouches: [touch(x, y)], cancelable: true, preventDefault: onCancel });
     },
-    key(key) {
-      fire("keydown", { key, target: body, preventDefault() {} });
+    key(key, target = body) {
+      fire("keydown", { key, target, preventDefault() {} });
     },
   };
 }
@@ -74,7 +76,15 @@ const cases = [
     s.end(230, 120);
   }, []],
   ["cancelled", {}, (s) => { s.start(100, 120); s.fire("touchcancel", {}); s.end(230, 120); }, []],
-  ["viewer", { hasChapter: false }, (s) => { s.start(100, 120); s.end(230, 120); }, []],
+  ["view prose joins reading order", { hasChapter: false, hasView: true }, (s) => {
+    s.start(100, 120); s.end(230, 120);
+  }, ["/previous"]],
+  ["viewer gestures stay on the player", { hasChapter: false, hasView: true }, (s) => {
+    const player = { closest: (selector) => selector.includes("#viewer") ? {} : null };
+    s.start(100, 120, player); s.end(230, 120);
+    s.key("ArrowRight", player);
+  }, []],
+  ["reference page", { hasChapter: false }, (s) => { s.start(100, 120); s.end(230, 120); }, []],
   ["last chapter", { hasNext: false }, (s) => { s.start(250, 120); s.end(150, 120); }, []],
   ["keyboard", {}, (s) => { s.key("ArrowRight"); s.key("ArrowLeft"); }, ["/next", "/previous"]],
 ];

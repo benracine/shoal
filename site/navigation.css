@@ -4,7 +4,7 @@ header.docs-chrome {
   top: 0;
   z-index: var(--shoal-nav-layer, 40);
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 0 0.8rem;
   padding: 0.3rem clamp(0.55rem, 2vw, 1.25rem);
@@ -14,7 +14,7 @@ header.docs-chrome {
   font: 0.875rem/1.25 var(--sans);
 }
 
-.docs-chrome :is(.brand .name, .project-link, .view-tabs a, summary, .doc-nav a) {
+.docs-chrome :is(.brand .name, .project-link, .view-tabs a) {
   display: flex;
   align-items: center;
   min-block-size: 44px;
@@ -26,7 +26,7 @@ header.docs-chrome {
 
 .docs-chrome .brand { grid-column: 1; grid-row: 1; }
 .docs-chrome .brand .name { color: var(--text); font-size: 1.05rem; }
-.docs-chrome .project-link { grid-column: 4; grid-row: 1; }
+.docs-chrome .project-link { grid-column: 3; grid-row: 1; }
 
 .docs-chrome nav.view-tabs {
   grid-column: 2;
@@ -44,8 +44,8 @@ header.docs-chrome {
   border-radius: 0.35rem;
 }
 
-.docs-chrome :is(.view-tabs a, .doc-nav a)[aria-current],
-.docs-chrome :is(.view-tabs a, .doc-nav a):hover {
+.docs-chrome .view-tabs a[aria-current],
+.docs-chrome .view-tabs a:hover {
   color: var(--text);
   background: var(--panel-2);
 }
@@ -59,47 +59,85 @@ header.docs-chrome {
   outline-offset: -2px;
 }
 
-.docs-chrome .chapter-picker {
-  grid-column: 3;
-  grid-row: 1;
-  position: relative;
+/* The same grouped list appears on the index, the reading rail, and phones. */
+.contents-picker {
+  display: none;
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
 }
-
-.docs-chrome summary {
-  cursor: pointer;
-  justify-content: space-between;
-  gap: 0.45em;
-  padding-inline: 0.45rem;
+.contents-picker.is-reference { display: block; }
+.contents-picker summary {
   color: var(--text);
+  cursor: pointer;
+  padding-inline: .65rem;
+  line-height: 44px;
 }
-
-.docs-chrome summary::after { content: "▾" / ""; }
-.docs-chrome summary::-webkit-details-marker { display: none; }
-.docs-chrome .chapter-picker[open] summary::after { content: "▴" / ""; }
-
-.docs-chrome nav.doc-nav {
+.contents-panel {
   position: absolute;
-  inset: 100% 0 auto auto;
-  display: grid;
-  width: min(16rem, calc(100vw - 1.1rem));
-  max-height: min(55vh, 24rem);
+  inset: 100% auto auto clamp(.55rem, 2vw, 1.25rem);
+  width: min(22rem, calc(100vw - 1.1rem));
+  max-height: min(65dvh, 34rem);
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 0.3rem;
+  padding: .65rem .85rem;
   box-sizing: border-box;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 0.4rem;
-  box-shadow: 0 0.4rem 1rem #0005;
+  border-radius: .45rem;
+  box-shadow: 0 .4rem 1rem #0005;
 }
-
-.docs-chrome .doc-nav a { padding-inline: 0.7rem; border-radius: 0.25rem; }
-.docs-chrome .doc-nav a[aria-current] { box-shadow: inset 2px 0 var(--accent); }
-
+.contents-rail { display: none; }
+.contents-heading {
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 650;
+  margin: .9rem 0 .15rem;
+}
+.contents-panel .contents-links,
+.contents-rail .contents-links { margin: 0; padding-inline-start: 1.45rem; }
+.contents-panel li,
+.contents-rail li { padding-inline-start: .15rem; color: var(--muted); }
+:is(.contents-panel, .contents-rail) a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  color: var(--text);
+  text-decoration: none;
+}
+:is(.contents-panel, .contents-rail) a[aria-current],
+:is(.contents-panel, .contents-rail) a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+:is(.contents-panel, .contents-rail) a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (min-width: 901px) {
+  :is(body.docs, body.ops):has(> .contents-rail, .contents-index) {
+    display: grid;
+    grid-template-columns: clamp(13rem, 20vw, 17rem) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
+  body:has(> .contents-rail, .contents-index) > header.docs-chrome { grid-column: 1 / -1; }
+  body.docs:has(.contents-index) > main.doc { grid-column: 2; }
+  .contents-rail {
+    display: block;
+    position: sticky;
+    top: 3.5rem;
+    max-height: calc(100dvh - 4rem);
+    overflow: auto;
+    padding: .85rem 1rem 1rem;
+    border-inline-end: 1px solid var(--line);
+  }
+}
+@media (max-width: 900px) {
+  .contents-picker { display: block; }
+  .contents-panel a { min-height: 44px; }
+}
 @media (max-width: 640px) {
-  header.docs-chrome { grid-template-columns: auto 1fr auto; }
-  .docs-chrome .project-link { grid-column: 3; }
-  .docs-chrome .chapter-picker { grid-column: 2; justify-self: end; position: static; }
   .docs-chrome nav.view-tabs {
     grid-column: 1 / -1;
     grid-row: 2;
@@ -107,5 +145,53 @@ header.docs-chrome {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .docs-chrome .view-tabs a { padding-inline: 0.15rem; text-align: center; }
-  .docs-chrome nav.doc-nav { inset: 100% 0.55rem auto auto; }
+  .contents-picker { grid-column: 1 / -1; grid-row: 3; }
+}
+
+/* Renderer links are page navigation: they work and deep-link without JavaScript. */
+body.view-3d { background: #091824; color: #edf5f9; }
+main.renderer-page {
+  width: 100%;
+  max-width: 82.5rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+.renderer-page h1.renderer-title {
+  margin: 0;
+  font-size: clamp(2rem, 5.8vw, 4rem);
+  letter-spacing: -.045em;
+  line-height: 1.03;
+}
+.renderer-page :is(.renderer-intro, .renderer-notes) { margin: .6rem 0 1.1rem; }
+.renderer-page .renderer-intro { color: #b5cbd5; max-width: 60ch; }
+.renderer-tabs {
+  display: flex;
+  gap: .25rem;
+  margin: 0 0 1rem;
+  padding: .2rem;
+  width: fit-content;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+}
+.renderer-tabs[hidden] { display: none; }
+.renderer-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 .75rem;
+  color: var(--muted);
+  font-size: .9rem;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: .25rem;
+}
+.renderer-tabs a[aria-current], .renderer-tabs a:hover {
+  background: var(--panel-2);
+  color: var(--text);
+}
+.renderer-tabs a[aria-current] { box-shadow: inset 0 -2px var(--accent); }
+.renderer-tabs a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }

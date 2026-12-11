@@ -86,7 +86,7 @@ UID: R2.5
 LEVEL: L2
 STATUS: Implemented
 TITLE: Consistent hosted navigation
-STATEMENT: The published Rerun, 3D Replay, Docs, and Rust API views shall each offer links to the same four destinations without JavaScript; generated API pages shall offer a link back to the Rust API index.
+STATEMENT: The published Docs, Rust API, Rerun, and 3D View views shall each offer links to the same four destinations without JavaScript; generated API pages shall offer a link back to the Rust API index. The Docs index and chapter navigation shall show the same numbered reading order, with reference pages outside the Previous/Next sequence. The sequence shall connect Docs contents, the numbered chapters, Rust API, Rerun, and 3D View in that order and in both directions.
 RATIONALE: A reviewer entering from a deep link must be able to find the other views without guessing the URL or relying on browser history.
 PRIORITY: P1
 VERIFICATION: Test

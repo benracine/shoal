@@ -10,7 +10,8 @@ body.ops {
   flex-direction: column;
 }
 
-body.docs main.doc {
+body.docs main.doc,
+body.ops main.ops-main {
   flex: 1;
   width: 100%;
   max-width: 46rem;
@@ -18,15 +19,17 @@ body.docs main.doc {
   padding: 1.35rem 1.25rem 3rem;
 }
 
-body.docs main.doc > .chapter-meta + h1 {
-  margin-top: 0.2rem;
+body.docs main.doc > h1,
+body.ops main.ops-main > h1 {
+  margin: 0.2rem 0 0.9rem;
+  font-size: 1.65rem;
+  font-weight: 600;
+  line-height: 1.25;
 }
 
-body.docs main.doc > h1:first-child {
-  margin-top: 0.15rem;
-}
-
-.chapter-meta {
+body.docs p.chapter-meta,
+body.ops p.chapter-meta {
+  line-height: 1.45;
   margin: 0 0 0.15rem;
   color: var(--muted);
   font-size: 0.78rem;
@@ -132,30 +135,15 @@ body.docs .meta {
   font-size: 0.92rem;
 }
 
-body.docs ol.path {
-  list-style: none;
-  padding-left: 0;
-  max-width: 40rem;
-  counter-reset: chapter;
+.contents-index .contents-heading {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+  margin-top: 1.4rem;
 }
-
-body.docs ol.path li {
-  position: relative;
-  margin: 0.7rem 0;
-  padding-left: 2.4rem;
-  counter-increment: chapter;
-}
-
-body.docs ol.path li::before {
-  content: counter(chapter, decimal-leading-zero);
-  position: absolute;
-  left: 0;
-  top: 0.05rem;
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-}
+.contents-index .contents-links { padding-inline-start: 1.45rem; margin: .4rem 0 0; }
+.contents-index .contents-links li { padding: .3rem 0 .5rem .25rem; }
+.contents-index .contents-links a { font-weight: 650; }
+.contents-index .contents-links p { margin: .15rem 0 0; color: var(--muted); }
 
 body.docs ul {
   padding-left: 1.2rem;
@@ -241,11 +229,13 @@ body.docs th {
 }
 
 @media (max-width: 900px) {
-  body.docs main.doc {
+  body.docs main.doc,
+  body.ops main.ops-main {
     padding: 1rem 0.85rem 2.5rem;
   }
 
-  body.docs h1 {
+  body.docs main.doc > h1,
+  body.ops main.ops-main > h1 {
     font-size: 1.45rem;
   }
 }
@@ -295,3 +285,6 @@ body.docs .code-copy > pre { margin: 0; border: 0; }
   font-size: 0.85rem;
   pointer-events: none;
 }
+
+body.docs .reading-hint { color: var(--muted); font-size: .9rem; }
+.reading-hint kbd { font-family: var(--mono); color: var(--text); }

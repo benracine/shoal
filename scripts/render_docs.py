@@ -281,34 +281,71 @@ def inline(text: str, src: str) -> str:
     text = re.sub(r"`([^`]+)`", r"<code>\1</code>", text)
 
     def link(match: re.Match[str]) -> str:
-        label, href = match.group(1), match.group(2)
-        return f'<a href="{publish_href(href, src)}">{label}</a>'
+        image, label, href = match.groups()
+        href = publish_href(href, src)
+        if image:
+            return f'<img src="{href}" alt="{label}">'
+        return f'<a href="{href}">{label}</a>'
 
-    text = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, text)
+    text = re.sub(r"(!?)\[([^\]]+)\]\(([^)]+)\)", link, text)
     text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
     text = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"<em>\1</em>", text)
     return text
 
 
 # In-docs strip follows the hub reading path.
-# Results is the packing board at ops.html; Requirements is hosted StrictDoc.
-DOC_NAV = [
-    ("index", "Home", "index.html"),
-    ("overview", "Overview", "overview.html"),
-    ("scenario", "Scenario", "scenario.html"),
-    ("results", "Results", "../ops.html"),
-    ("architecture", "Architecture", "architecture.html"),
-    ("principles", "Principles", "principles.html"),
-    ("requirements", "Requirements", "../requirements/"),
-    ("research", "Research", "research.html"),
-    ("adr", "Decisions", "adr/"),
-    ("roadmap", "Roadmap", "roadmap.html"),
-    ("contributing", "Contributing", "contributing.html"),
-]
+# The contents page, sidebar, mobile disclosure, and reading sequence share this list.
+START_HERE = (
+    ("walkthrough", "Shoal in five minutes", "walkthrough.html", "Watch two recorded results and try a local run."),
+)
+CHAPTERS = (
+    ("overview", "Overview", "overview.html", "The problem and what the simulation found."),
+    ("scenario", "Scenario", "scenario.html", "The simulated ocean, fleet, and acoustic link."),
+    ("results", "Results", "../ops.html", "How the message-packing rules compared across 100 seeds."),
+    ("architecture", "Architecture", "architecture.html", "How a measurement moves through the Rust code."),
+    ("reconnect", "When the fleet reconnects", "reconnect.html", "What changes when contact returns after a blackout."),
+    ("navigation-drift", "Navigation drift", "navigation-drift.html", "What happens when readings have the wrong positions."),
+    ("passive-plume", "When the plume source moves", "passive-plume.html", "What stays in the water after the source moves."),
+)
+REFERENCE = (
+    ("glossary", "Glossary", "glossary.html", ""),
+    ("subject-index", "Subject index", "subject-index.html", ""),
+    ("principles", "Principles", "principles.html", ""),
+    ("requirements", "Requirements", "../requirements/", ""),
+    ("research", "Research", "research.html", ""),
+    ("adr", "Decisions", "adr/", ""),
+    ("roadmap", "Roadmap", "roadmap.html", ""),
+    ("contributing", "Contributing", "contributing.html", ""),
+)
+CONTENTS = (("Start here", START_HERE), ("Chapters", CHAPTERS), ("Reference", REFERENCE))
+
+
+def contents_list(*, page_id: str, href_for, landing: bool = False) -> str:
+    """Give each presentation the same ordering, labels, links, and current page."""
+    parts = []
+    if not landing:
+        parts.append(f'<a class="contents-home" href="{href_for("index.html")}">All contents</a>')
+    for title, entries in CONTENTS:
+        tag = "ol" if title == "Chapters" else "ul"
+        slug = title.lower().replace(" ", "-")
+        anchor = f' id="{slug}"' if landing else ""
+        heading = "h2" if landing else "p"
+        parts.append(f'<{heading} class="contents-heading"{anchor}>{title}</{heading}>')
+        parts.append(f'<{tag} class="contents-links">')
+        for key, label, href, description in entries:
+            current = ' aria-current="page"' if key == page_id else ""
+            description = f'<p>{html.escape(description)}</p>' if landing and description else ""
+            parts.append(f'<li><a href="{href_for(href)}"{current}>{html.escape(label)}</a>{description}</li>')
+        parts.append(f'</{tag}>')
+    return "\n".join(parts)
+
+
+def contents_rail(*, page_id: str, href_for) -> str:
+    return f'<aside class="contents-rail"><nav aria-label="Contents">{contents_list(page_id=page_id, href_for=href_for)}</nav></aside>'
 
 
 def nav_href(*, depth: int, href: str) -> str:
-    """Resolve a DOC_NAV href for a page under docs/ (depth levels below site root)."""
+    """Resolve a documentation href for a page under docs/ (depth levels below site root)."""
     if href.startswith(("http://", "https://")):
         return href
     if href.startswith("../"):
@@ -318,7 +355,7 @@ def nav_href(*, depth: int, href: str) -> str:
 
 
 def nav_href_from_site(site: str, href: str) -> str:
-    """Resolve a DOC_NAV href given a prefix to the site root (e.g. '../')."""
+    """Resolve a documentation href given a prefix to the site root (e.g. '../')."""
     if href.startswith(("http://", "https://")):
         return href
     if href.startswith("../"):
@@ -326,19 +363,22 @@ def nav_href_from_site(site: str, href: str) -> str:
     return f"{site}docs/{href}"
 
 
+SITE_VIEWS = (
+    ("docs", "Docs", "docs/"),
+    ("rustdoc", "Rust API", "rustdoc/"),
+    ("viewer", "Rerun", ""),
+    ("replay", "3D View", "reconnect-viewer.html"),
+)
+VIEW_DESTINATION = {key: (label, href) for key, label, href in SITE_VIEWS}
+
+
 def docs_chrome(*, page_id: str, root: str, href_for) -> str:
     """Render one site nav; show the chapter picker only within Docs."""
-    routes = (
-        ("viewer", "Rerun", ""),
-        ("replay", "3D Replay", "reconnect-viewer.html"),
-        ("docs", "Docs", "docs/"),
-        ("rustdoc", "Rust API", "rustdoc/"),
-    )
     section = page_id if page_id in ("viewer", "replay", "rustdoc") else "docs"
     if page_id == "bevy":
         section = "replay"
     views = []
-    for key, label, href in routes:
+    for key, label, href in SITE_VIEWS:
         current = ""
         if key == section:
             mode = "location" if (key == "docs" and page_id != "index") or page_id == "bevy" else "page"
@@ -346,23 +386,11 @@ def docs_chrome(*, page_id: str, root: str, href_for) -> str:
         views.append(f'<a href="{root}{href}"{current}>{label}</a>')
 
     picker = ""
-    if section == "docs":
-        chapters = [
-            *DOC_NAV,
-            ("walkthrough", "Shoal in five minutes", "walkthrough.html"),
-            ("passive-plume", "Plume source change", "passive-plume.html"),
-            ("reconnect", "Reconnect experiment", "reconnect.html"),
-            ("navigation-drift", "Navigation drift", "navigation-drift.html"),
-            ("glossary", "Glossary", "glossary.html"),
-            ("subject-index", "Subject index", "subject-index.html"),
-        ]
-        items = []
-        for key, label, href in chapters:
-            current = ' aria-current="page"' if key == page_id else ""
-            items.append(f'<a href="{href_for(href)}"{current}>{html.escape(label)}</a>')
-        picker = f"""<details class="chapter-picker">
-    <summary>Chapters</summary>
-    <nav class="doc-nav" aria-label="Documentation chapters">{" ".join(items)}</nav>
+    if section == "docs" and page_id != "index":
+        picker_class = "contents-picker is-reference" if page_id == "requirements" else "contents-picker"
+        picker = f"""<details class="{picker_class}">
+    <summary>Contents</summary>
+    <nav class="contents-panel" aria-label="Contents">{contents_list(page_id=page_id, href_for=href_for)}</nav>
   </details>"""
     return f"""<header class="bar docs-chrome">
   <div class="brand"><a class="name" href="{root}">Shoal</a></div>
@@ -374,11 +402,29 @@ def docs_chrome(*, page_id: str, root: str, href_for) -> str:
 </header>"""
 
 
+def renderer_tabs(markup: str, *, active: str, bevy: bool) -> str:
+    """Place both direct renderer links in the same location on each view."""
+    marker = "<!-- RENDERER_TABS -->"
+    if markup.count(marker) != 1:
+        raise ValueError("expected one renderer tabs marker")
+    links = []
+    renderers = [("Rerun", "./"), ("JavaScript", "./reconnect-viewer.html")]
+    if bevy:
+        renderers.append(("Bevy", "./bevy-replay.html"))
+    for name, route in renderers:
+        current = ' aria-current="page"' if name == active else ""
+        links.append(f'<a href="{route}"{current}>{name}</a>')
+    return markup.replace(
+        marker, f'<nav class="renderer-tabs" aria-label="3D renderer">{" ".join(links)}</nav>'
+    )
+
+
 def insert_site_header(template: str, *, site: str, page_id: str) -> str:
     marker = "<!-- SHARED_SITE_HEADER -->"
     if template.count(marker) != 1:
         raise ValueError("expected one shared header marker")
-    return template.replace(marker, docs_chrome_from_site(site=site, page_id=page_id))
+    chrome = docs_chrome_from_site(site=site, page_id=page_id)
+    return template.replace(marker, chrome).replace("<!-- SHARED_SITE_PAGER -->", site_pager(site, page_id))
 
 
 def add_rustdoc_navigation(root: Path) -> None:
@@ -422,7 +468,7 @@ def docs_chrome_from_site(*, site: str, page_id: str) -> str:
 
 
 def chapter_index(page_id: str) -> int | None:
-    keys = [key for key, _, _ in DOC_NAV]
+    keys = [key for key, _, _, _ in CHAPTERS]
     try:
         return keys.index(page_id)
     except ValueError:
@@ -434,42 +480,61 @@ def chapter_meta(*, page_id: str) -> str:
     i = chapter_index(page_id)
     if i is None:
         return ""
-    n = len(DOC_NAV)
+    n = len(CHAPTERS)
     return (
         f'<p class="chapter-meta">Chapter {i + 1} of {n}</p>'
     )
 
 
 def chapter_pager(*, page_id: str, href_for, root: str) -> str:
-    """Prev/next page-turn at the end of a chapter (same order as DOC_NAV).
-
-    Home's Previous is the viewer (site root). The last chapter has no Next
-    (does not jump to code). Viewer is not a DOC_NAV entry.
-    """
+    """Prev/next steps through numbered chapters; references have no pager."""
     i = chapter_index(page_id)
-    if i is None:
+    if i is None and page_id != "index":
         return ""
-    prev_html = '<span class="chapter-slot"></span>'
-    next_html = '<span class="chapter-slot"></span>'
+    if i is None:
+        return turn_links(next_href=href_for(CHAPTERS[0][2]), next_label=CHAPTERS[0][1])
     if i > 0:
-        _p_key, p_label, p_href = DOC_NAV[i - 1]
-        prev_html = (
-            f'<a class="chapter-prev" href="{href_for(p_href)}">'
-            f'<span class="chapter-dir">Previous</span>'
-            f'<span class="chapter-title">{html.escape(p_label)}</span></a>'
-        )
+        _, prev_label, prev_href, _ = CHAPTERS[i - 1]
     else:
-        prev_html = (
-            f'<a class="chapter-prev" href="{root}">'
-            f'<span class="chapter-dir">Previous</span>'
-            f'<span class="chapter-title">Viewer</span></a>'
-        )
-    if i + 1 < len(DOC_NAV):
-        _n_key, n_label, n_href = DOC_NAV[i + 1]
+        prev_label, prev_href = "Contents", "index.html"
+    if i + 1 < len(CHAPTERS):
+        _, next_label, next_href, _ = CHAPTERS[i + 1]
+        return turn_links(href_for(prev_href), prev_label, href_for(next_href), next_label)
+    return turn_links(href_for(prev_href), prev_label, root + "rustdoc/", "Rust API")
+
+
+def site_pager(site: str, page_id: str) -> str:
+    """Join the non-chapter destinations to the reading order."""
+    if page_id == "bevy":
+        page_id = "replay"
+    view_keys = [key for key, _, _ in SITE_VIEWS]
+    if page_id not in view_keys or page_id == "docs":
+        return ""
+    position = view_keys.index(page_id)
+    if page_id == "rustdoc":
+        _, previous_label, href, _ = CHAPTERS[-1]
+        previous_href = nav_href_from_site(site, href)
+    else:
+        previous_label, href = VIEW_DESTINATION[view_keys[position - 1]]
+        previous_href = site + href
+    if position + 1 == len(view_keys):
+        return turn_links(previous_href, previous_label)
+    next_label, href = VIEW_DESTINATION[view_keys[position + 1]]
+    return turn_links(previous_href, previous_label, site + href, next_label)
+
+
+def turn_links(prev_href: str = "", prev_label: str = "", next_href: str = "", next_label: str = "") -> str:
+    prev_html = (
+        f'<a class="chapter-prev" href="{prev_href}">'
+        f'<span class="chapter-dir">Previous</span>'
+        f'<span class="chapter-title">{html.escape(prev_label)}</span></a>'
+    ) if prev_href else '<span class="chapter-slot"></span>'
+    next_html = '<span class="chapter-slot"></span>'
+    if next_href:
         next_html = (
-            f'<a class="chapter-next" href="{href_for(n_href)}">'
+            f'<a class="chapter-next" href="{next_href}">'
             f'<span class="chapter-dir">Next</span>'
-            f'<span class="chapter-title">{html.escape(n_label)}</span></a>'
+            f'<span class="chapter-title">{html.escape(next_label)}</span></a>'
         )
     return f"""<nav class="chapter-nav" aria-label="Chapter">
   {prev_html}
@@ -516,6 +581,9 @@ def page(
 ) -> str:
     root = "../" * depth
     mermaid_bits = ""
+    rail = "" if page_id == "index" else contents_rail(
+        page_id=page_id, href_for=lambda href: nav_href(depth=depth, href=href)
+    )
     if mermaid:
         mermaid_bits = f"""
   <script type="module">
@@ -537,6 +605,7 @@ def page(
 </head>
 <body class="docs">
 {docs_chrome_from_docs(depth=depth, page_id=page_id)}
+{rail}
   <main class="doc">
 {chapter_meta(page_id=page_id)}
 {body}
@@ -555,15 +624,16 @@ def hub_body() -> str:
     md = (ROOT / src).read_text()
     # Drop the H1; the page chrome already titles the hub.
     md = re.sub(r"^# .+\n+", "", md, count=1)
-    # First paragraph is the singular lede; do not inject a second intro.
-    parts = re.split(r"\n\s*\n", md.strip(), maxsplit=1)
-    lede = parts[0].strip()
-    rest = parts[1] if len(parts) > 1 else ""
-    body = render_markdown(rest, src) if rest else ""
-    return f"""<h1 id="hub">Home</h1>
+    lede = re.split(r"\n\s*\n", md.strip(), maxsplit=1)[0]
+    listing = contents_list(page_id="index", href_for=lambda href: href, landing=True)
+    return f"""<h1 id="hub">Contents</h1>
 <p class="lede">{inline(lede, src)}</p>
-{body}
+<p class="reading-hint">Use <kbd>←</kbd> and <kbd>→</kbd> to move between chapters and viewers. On a phone, swipe across the page.</p>
+<nav class="contents-index" aria-label="Contents">
+{listing}
+</nav>
 """
+
 
 
 def adr_index_body() -> str:
@@ -666,7 +736,7 @@ def main() -> None:
                 raise SystemExit(f"docs page links missing image: {src_img}")
             shutil.copy2(src_img, dest_images / name)
 
-    (out_dir / "index.html").write_text(page("Home", hub_body(), page_id="index"))
+    (out_dir / "index.html").write_text(page("Contents", hub_body(), page_id="index"))
 
     adr_dir = out_dir / "adr"
     adr_dir.mkdir(parents=True, exist_ok=True)

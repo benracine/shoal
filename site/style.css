@@ -237,3 +237,10 @@ main {
     gap: 0.25rem;
   }
 }
+
+.replay-start { margin-top: .45rem; }
+.replay-start a:first-child { font-weight: 700; }
+.recording-links { margin-top: .45rem; }
+.recording-links summary { cursor: pointer; width: fit-content; min-height: 44px; display: list-item; align-content: center; }
+.recording-links ul { margin-top: .25rem; }
+.recording-links li { padding-block: .2rem; }

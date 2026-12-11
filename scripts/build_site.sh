@@ -29,7 +29,7 @@ fi
 rm -rf site/dist
 mkdir -p site/dist/vendor/web-viewer
 
-cp site/index.html site/main.js site/style.css site/docs.css site/docs-keys.js \
+cp site/index.html site/main.js site/viewer-links.js site/style.css site/docs.css site/docs-keys.js \
     site/ops.html site/ops.css site/ops.js site/strategy-sweep.svg \
     site/reconnect-viewer.html site/reconnect-viewer.js site/reconnect-replay.json site/dist/
 (cd site && npm run build:reconnect)
@@ -88,14 +88,20 @@ from render_docs import insert_site_header
 dist = Path("site/dist")
 preview = Path("site/bevy/index.html").read_text()
 (dist / "bevy-replay.html").write_text(insert_site_header(preview, site="./", page_id="bevy"))
-existing = dist / "reconnect-viewer.html"
-marker = "<!-- BEVY_PREVIEW_LINK -->"
-html = existing.read_text()
-if html.count(marker) != 1:
-    raise SystemExit("expected one Bevy preview link marker")
-existing.write_text(html.replace(marker, '<a href="./bevy-replay.html">Try Bevy preview</a>'))
 PYTHON
 fi
+
+PYTHONPATH=scripts python3 - <<'PYTHON'
+from pathlib import Path
+from render_docs import renderer_tabs
+
+dist = Path("site/dist")
+bevy = (dist / "bevy-replay.html").is_file()
+for route, name in (("index.html", "Rerun"), ("reconnect-viewer.html", "JavaScript"), ("bevy-replay.html", "Bevy")):
+    page = dist / route
+    if page.is_file():
+        page.write_text(renderer_tabs(page.read_text(), active=name, bevy=bevy))
+PYTHON
 
 python3 scripts/check_pages.py site/dist
 echo "site ready under site/dist (Rerun $RERUN_VERSION)"
