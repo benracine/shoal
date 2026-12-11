@@ -175,7 +175,7 @@ body.rail-page > main {
   padding: .35rem .8rem;
   background: var(--accent);
   border-radius: .4rem;
-  color: var(--bg);
+  color: var(--shoal-bg);
   font-weight: 700;
   text-decoration: none;
 }

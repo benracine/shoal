@@ -172,6 +172,9 @@ header.docs-chrome {
   max-width: var(--shoal-viewer-width);
   padding-inline: var(--shoal-gutter);
 }
+/* Keep generated reader links native; style only the surrounding Shoal pages. */
+:where(body.rail-page, body.ops) > main a { color: var(--accent); }
+:where(body.rail-page, body.ops) > main a:hover { color: var(--accent-hover); }
 :is(body.rail-page > main.page-turn-copy, body.ops > main.ops-main) {
   max-width: calc(var(--shoal-reading-width) + var(--shoal-gutter) * 2);
 }
