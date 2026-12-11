@@ -409,7 +409,18 @@ def test_built_navigation(dist: Path) -> None:
         text = (book / previous).read_text()
         assert re.search(rf'<a rel="next prefetch" href="{re.escape(following)}"', text)
         assert f'rel="prev" href="{previous}"' in (book / following).read_text()
-    assert 'href="../ops.html"' in (book / "results.html").read_text()
+    chapter = (book / "results.html").read_text()
+    assert 'href="../ops.html"' in chapter
+    table = re.search(r"<tbody>(.*?)</tbody>", chapter, re.S)
+    assert table, "the book must report the main sweep, not just link to it"
+    chart_series = re.findall(r"values: \[([0-9, ]+)\]", (dist / "ops.js").read_text())
+    assert len(chart_series) == 3, "expected the three published packing rules"
+    expected = list(zip(*(map(int, series.split(",")) for series in chart_series), strict=True))
+    displayed = [
+        tuple(int(cell.replace(",", "")) for cell in re.findall(r"<td[^>]*>([\d,]+) m</td>", row))
+        for row in re.findall(r"<tr>(.*?)</tr>", table[1], re.S)
+    ]
+    assert displayed == expected, "the Results chapter and published chart disagree"
     assert 'rel="next prefetch" href="overview.html"' in (book / "index.html").read_text()
     assert 'rel="prev" href="index.html"' in (book / "overview.html").read_text()
     for page in [book / "index.html", *(book / item for item in chapter_links)]:

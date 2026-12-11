@@ -22,6 +22,7 @@ DOCS = [
     ("docs/principles.md", "principles.html", "Principles"),
     ("docs/overview.md", "overview.html", "Overview"),
     ("docs/scenario.md", "scenario.html", "Scenario"),
+    ("docs/results.md", "results.html", "Results"),
     ("docs/reconnect.md", "reconnect.html", "When the fleet reconnects"),
     ("docs/navigation-drift.md", "navigation-drift.html", "Navigation drift"),
     ("docs/passive-plume.md", "passive-plume.html", "When the plume source moves"),
@@ -544,10 +545,6 @@ def build_book(out_dir: Path) -> None:
         shutil.copy2(ROOT / "book/shoal-book.css", book)
         (source_dir / "SUMMARY.md").write_text(book_summary())
         (source_dir / "contents.md").write_text(hub_body().replace('href="../ops.html"', 'href="results.html"'))
-        (source_dir / "results.md").write_text(
-            "# Results\n\nCompare the packing rules across 100 seeds. The Results board has the chart, "
-            "the measurement definitions, and what the experiment leaves open.\n\n"
-            "[Open the Results chart](../ops.html).\n")
         (source_dir / "adr").mkdir()
         (source_dir / "adr/index.md").write_text(adr_index_body())
         for name, dest, _ in DOCS:
