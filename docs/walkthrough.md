@@ -8,7 +8,7 @@ Twenty minutes into the run, a new plume appears to the east. The gliders on tha
 
 [Open the 3D replay at 40:00](../site/reconnect-viewer.html?t=2400). That's when the two groups can talk again. Compare the west gliders' estimates with the green plume marker. After the blackout, their median error is **3.92 km**. With scattered loss it's **0.11 km**.
 
-In **Jump to**, choose **First new west readings**. **40:30** is the first east-to-west send slot in which a west glider accepts readings it hasn't seen. The replay doesn't show when those readings were taken. Step forward ten seconds using **Speed, step, share**. Starting at **40:40**, at least two west estimates are within 1.5 km of the plume center at each of the next three samples, including that one. The west group in the other run was already that close when contact returned.
+In **Jump to**, choose **First new west readings**. At **40:30**, the east sends a frame with readings the west hasn't seen, the first such send after contact returns. In the simulation the frame finishes reaching the west at about **40:36**, so **40:40** is the first estimate that can use it. The replay marks the send slot; it doesn't show when the readings were taken. Step forward ten seconds using **Speed, step, share**. Starting at **40:40**, at least two west estimates are within 1.5 km of the plume center at each of the next three samples, including that one. The west group in the other run was already that close when contact returned.
 
 [See what changes when a different glider transmits first](reconnect.md#does-forty-seconds-generalize). Both recordings are from the simulation.
 
