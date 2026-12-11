@@ -44,7 +44,8 @@ async function runControls(browser, device, options) {
     await page.goto(prior);
     await page.getByText("Completed 8 runs.", {exact: true}).waitFor();
     assert.equal(posts.length, 1);
-    await page.getByLabel("Preset", {exact: true}).selectOption("reference");
+    await page.getByLabel("Seeds", {exact: true}).fill("1, 2, 3, 4, 5, 6, 7, 8");
+    await page.getByLabel("Packet loss (%)", {exact: true}).fill("0, 30, 60");
 
     await press(page.getByRole("button", {name: "Run batch"}));
     await press(page.getByRole("button", {name: "Cancel batch"}));

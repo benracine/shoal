@@ -449,7 +449,7 @@ def test_built_navigation(dist: Path) -> None:
         destinations += (("bevy-replay.html", "reconnect-viewer.html", None),)
     for route, previous, following in destinations:
         text = (dist / route).read_text()
-        assert re.search(r'<script src="[^"]*docs-keys.js" defer>', text), route
+        assert re.search(r'<script src="[^"]*docs-keys(?:-[0-9a-f]{16})?\.js" defer>', text), route
         for direction, destination in (("prev", previous), ("next", following)):
             link = re.search(rf'class="chapter-{direction}" href="([^"]+)"', text)
             if destination is None:
