@@ -1,3 +1,5 @@
+import { bindRendererClock, openingSecond } from "./viewer-links.js";
+
 // Thin browser controls. Rust decodes the recording, draws the scene, and scores it.
 const $ = id => document.getElementById(id);
 const canvas = $("bevy-canvas");
@@ -6,8 +8,9 @@ const time = $("time"), mode = $("recording"), camera = $("camera"), play = $("p
 const jumps = [...document.querySelectorAll("[data-time]")];
 const controls = [time, mode, camera, play, ...jumps];
 const END = Number(time.max);
-let bevy, second = 0, playing = false, yaw = 0.4, pitch = 0.57, last, lastScore;
+let bevy, second = openingSecond(END), playing = false, yaw = 0.4, pitch = 0.57, last, lastScore;
 let drag;
+bindRendererClock(() => second);
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
 const pad = n => String(n).padStart(2, "0");
 
