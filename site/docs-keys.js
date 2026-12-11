@@ -33,6 +33,28 @@
     return false;
   }
 
+  function prepareContents() {
+    const picker = document.querySelector("details.contents-picker");
+    if (!picker) return;
+    const panel = picker.querySelector(".contents-panel");
+    picker.addEventListener("toggle", () => {
+      if (!picker.open) return;
+      const current = panel.querySelector('[aria-current="page"]');
+      if (!current) return;
+      const panelTop = panel.getBoundingClientRect().top;
+      const itemTop = current.getBoundingClientRect().top;
+      panel.scrollTop += itemTop - panelTop - panel.clientHeight / 2 + current.clientHeight / 2;
+    });
+    picker.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !picker.open) return;
+      event.preventDefault();
+      picker.open = false;
+      picker.querySelector("summary").focus();
+    });
+  }
+
+  prepareContents();
+
   document.addEventListener("keydown", function (event) {
     if (event.defaultPrevented) {
       return;
@@ -40,7 +62,8 @@
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
       return;
     }
-    if (isTypingTarget(event.target) || isPlayerSurface(event.target)) {
+    if (isTypingTarget(event.target) || isPlayerSurface(event.target) ||
+        event.target?.closest?.(".contents-picker[open]")) {
       return;
     }
 

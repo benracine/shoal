@@ -33,18 +33,24 @@
   <body>
     <!-- SHARED_SITE_HEADER -->
     <main data-page-turn>
+      <!-- RENDERER_TABS -->
       <section class="replay-guide" aria-labelledby="replay-title">
         <h1 id="replay-title">When contact returns</h1>
-        <p>A fleet split and scattered packet loss can erase about the same share of messages. Compare what the west gliders know when the plume moves at 20:00, then watch what changes when cross-group links are eligible again at 40:00.</p>
-        <nav aria-label="Shoal replay and reference links">
+        <p id="replay-intro">A fleet split and scattered packet loss can erase about the same share of messages. Compare what the west gliders know when the plume moves at 20:00, then watch what changes when cross-group links are eligible again at 40:00.</p>
+        <nav class="replay-start" aria-label="Start here">
           <a href="./docs/walkthrough.html">Shoal in five minutes</a>
           <a href="./ops.html">Results and chart</a>
-          <a href="./reconnect-viewer.html">Open the 3D reconnect replay</a>
-          <a href="./?replay=reference">Open the 12-glider reference replay</a>
-          <a href="./shoal-rerun.gif">Watch the reference clip (GIF)</a>
-          <a href="./reconnect-paired.rrd" download>Download the paired recording</a>
-          <a href="./shoal.rrd" download>Download the reference recording</a>
         </nav>
+        <details class="recording-links">
+          <summary>Recordings and downloads</summary>
+          <ul>
+            <li><a href="./?replay=reference">Open the 12-glider reference replay</a></li>
+            <li><a href="./shoal-rerun.gif">Watch the reference clip (GIF)</a></li>
+            <li><a href="./reconnect-paired.rrd" download>Download the paired recording</a></li>
+            <li><a href="./shoal.rrd" download>Download the reference recording</a></li>
+          </ul>
+        </details>
+        <p id="paired-return" hidden><a href="./">Back to the paired reconnect replay</a></p>
       </section>
       <details id="interactive-replay" open>
         <summary id="replay-description">Paired reconnect replay</summary>

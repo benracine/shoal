@@ -1,3 +1,5 @@
+import { bindRendererClock, openingSecond } from "./viewer-links.js";
+
 const replay = document.getElementById("interactive-replay");
 const host = document.getElementById("viewer");
 const status = document.getElementById("status");
@@ -20,7 +22,12 @@ async function main() {
   const version = host.dataset.rerunVersion;
   const rrd = new URL(reference ? host.dataset.reference : host.dataset.rrd, document.baseURI).href;
   if (reference) {
-    document.getElementById("replay-description").textContent = "12-glider reference replay";
+    const rendererTabs = document.querySelector(".renderer-tabs");
+    if (rendererTabs) rendererTabs.hidden = true;
+    document.getElementById("replay-title").textContent = "12-glider reference replay";
+    document.getElementById("replay-intro").textContent = "The original reference scenario, recorded separately from the two reconnect runs.";
+    document.getElementById("paired-return").hidden = false;
+    document.getElementById("replay-description").textContent = "Reference recording";
     host.setAttribute("aria-label", "Rerun recording of the 12-glider reference scenario");
     document.getElementById("paired-key").hidden = true;
   }
@@ -43,7 +50,12 @@ async function main() {
     durationNanos: BigInt(seconds) * 1_000_000_000n,
     playState: "paused",
   });
-  await seek(0);
+  await seek(openingSecond());
+  bindRendererClock(async () => {
+    const { recordings } = await viewer.getState();
+    const current = recordings[0]?.currentTime;
+    return current?.timeline === "elapsed" ? Number(current.time) / 1e9 : openingSecond();
+  });
   setStatus("Paired replay ready. Both maps share the same clock.");
   for (const button of jumps.querySelectorAll("button")) {
     button.addEventListener("click", async () => {

@@ -229,11 +229,13 @@ body.docs th {
 }
 
 @media (max-width: 900px) {
-  body.docs main.doc {
+  body.docs main.doc,
+  body.ops main.ops-main {
     padding: 1rem 0.85rem 2.5rem;
   }
 
-  body.docs h1 {
+  body.docs main.doc > h1,
+  body.ops main.ops-main > h1 {
     font-size: 1.45rem;
   }
 }
@@ -283,3 +285,6 @@ body.docs .code-copy > pre { margin: 0; border: 0; }
   font-size: 0.85rem;
   pointer-events: none;
 }
+
+body.docs .reading-hint { color: var(--muted); font-size: .9rem; }
+.reading-hint kbd { font-family: var(--mono); color: var(--text); }
