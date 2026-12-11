@@ -21,3 +21,7 @@ Keep additional controls separate: swap group/track assignments, use a linear ra
 For the separate packing-rule sweep, retain the existing location score for compatibility and add availability, estimated-only error, and detection utility to each run. The location score substitutes the domain center when there is no estimate; the new score does not. Count utility as the existing share of tracker-ticks spent in the plume, not a field detection probability. Build the same seed grid either in one run or contiguous chunks; the merge rejects missing and duplicate result cells.
 
 Rank the intensity term using the concentration decoded from the inverse log-scale wire byte. Check that stronger readings rank higher at equal age and peer knowledge and that the strongest reading fits into the selected frame. The archived fast-dive mode keeps its original estimator inputs and byte-level ranking. Review refreshed replay scores and sensitivity results together before release.
+
+### Nominal arrival ordering
+
+The current experiment applies accepted frames at the sender's payload-completion time plus modeled propagation, not when the send step starts. Before a sample, apply all queued arrivals at or before its time; when times tie, keep send-record order. A sender with a fixed offset can use frames that arrive between sampling and its send. Finish already scheduled arrivals after the last sample without creating another score sample. Preserve the published legacy recording's send-slot application. The browser still groups by send slot.
