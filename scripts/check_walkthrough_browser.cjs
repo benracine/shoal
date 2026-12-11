@@ -81,7 +81,7 @@ async function testPublic(browser, publicUrl) {
     await page.waitForURL(new URL("docs/walkthrough.html", site).href);
     await page.getByRole("heading", {name: "Shoal in five minutes", exact: true}).waitFor();
     await page.getByText(/within 42 m of each other/).waitFor();
-    const local = page.getByRole("link", {name: "Open local Scenario Lab"});
+    const local = page.getByRole("link", {name: "Open Scenario Lab", exact: true});
     assert.equal(await local.getAttribute("href"), "http://127.0.0.1:8787/?preset=interview");
     await page.getByRole("link", {name: "Open the 3D replay at 40:00"}).click();
     await page.waitForURL(new URL("reconnect-viewer.html?t=2400", site).href);
