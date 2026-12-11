@@ -36,13 +36,13 @@
     <main data-page-turn>
       <section class="replay-guide page-turn-copy" aria-labelledby="replay-title">
         <p class="project-credit">Shoal · Built by <a href="https://benracine.github.io/">Ben Racine</a></p>
-        <h1 id="replay-title">Similar packet loss. Very different outcomes.</h1>
-        <p id="replay-intro">Shoal is a deterministic Rust simulator for underwater gliders. Each gets 32 bytes to share its readings over an acoustic link. Does it matter whether those messages disappear one by one or all at once?</p>
+        <h1 id="replay-title">The plume moved. Half the fleet didn’t know.</h1>
+        <p id="replay-intro">Six underwater gliders share plume readings in 32-byte messages. Watch what happens when the plume moves while half the fleet can’t hear the other half.</p>
         <div id="front-evidence">
           <a class="watch-comparison" href="./reconnect-viewer.html?t=2400">Watch the comparison</a>
           <figure class="replay-still">
             <figcaption>
-              <p class="still-label">Plume location error at 40:00, when contact returns</p>
+              <p class="still-label">How far off the west gliders were at 40:00</p>
               <dl class="still-scores" aria-label="Median error in the west gliders’ plume estimates">
                 <div><dt>Fleet blackout</dt><dd data-landing-score="partition">3.91 km</dd></div>
                 <div><dt>Scattered loss</dt><dd data-landing-score="independent">0.22 km</dd></div>
@@ -52,16 +52,16 @@
               alt="Two plume replays at the same moment: the west gliders’ estimates are far from the plume after the blackout and close under scattered loss.">
             <div class="still-legend" aria-hidden="true"><span>Left: estimates lag behind</span><span>Right: estimates near the plume</span></div>
           </figure>
-          <p class="still-note">One six-glider replay pair. Scores are the median error among west gliders with an estimate. Across 12 seeds, the west group needed a median of 40 more seconds after the blackout; under scattered loss it was already there.</p>
+          <p class="still-note">The west gliders could hear the east again at 40:00. In one replay they were still looking in the old place. In the other, a few readings had already made it through.</p>
         </div>
         <nav class="replay-start" aria-label="Read the results">
-          <a href="./docs/reconnect.html#first-result">Reconnect results across 12 seeds</a>
+          <a href="./docs/reconnect.html#first-result">Why recovery takes time</a>
           <a href="./docs/walkthrough.html">Shoal in five minutes</a>
           <a href="./ops.html">Packing-rule sweep</a>
         </nav>
         <div class="project-proof">
           <p><strong>Can they agree and still be wrong?</strong> In a separate three-glider run, estimates ended less than 42 m apart while averaging 1.6 km off. <a href="./docs/navigation-drift.html#what-happened">Read the drift study</a>.</p>
-          <p><strong>How the 32-byte limit holds:</strong> <a href="https://github.com/benracine/shoal/blob/8786fd42faa233cd31750930f537b5a725ce05d4/crates/shoal-protocol/src/codec.rs#L1-L131">Read the frame codec</a> · <a href="https://github.com/benracine/shoal/blob/8786fd42faa233cd31750930f537b5a725ce05d4/crates/shoal-protocol/src/codec.rs#L177-L190">See the frame-size test</a>.</p>
+          <p>Shoal is a deterministic Rust simulation. <strong>How the 32-byte limit holds:</strong> <a href="https://github.com/benracine/shoal/blob/8786fd42faa233cd31750930f537b5a725ce05d4/crates/shoal-protocol/src/codec.rs#L1-L131">Read the frame codec</a> · <a href="https://github.com/benracine/shoal/blob/8786fd42faa233cd31750930f537b5a725ce05d4/crates/shoal-protocol/src/codec.rs#L177-L190">See the frame-size test</a>.</p>
         </div>
         <details class="recording-links">
           <summary>Recordings and downloads</summary>
