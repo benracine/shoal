@@ -10,7 +10,7 @@ Each glider puts its own readings and the ones it receives on the same map. To e
 
 ## How they talk
 
-One glider broadcasts in each 10-second slot. With twelve gliders in a fixed rotation, each transmits once every two minutes. A frame holds the sender's status, up to four observations, and a checksum. Beyond 5 km a frame does not arrive. Within range the model can drop the frame or flip one bit in a frame that survives. The checksum lets a receiver discard a corrupted frame.
+One glider broadcasts every ten seconds. The other eleven can receive on that turn. It takes two minutes for the rotation to come back around to the same sender. A frame holds the sender's status, up to four observations, and a checksum. Beyond 5 km a frame does not arrive. Within range the model can drop the frame or flip one bit in a frame that survives. The checksum lets a receiver discard a corrupted frame.
 
 <p align="center">
   <img src="images/turn-taking.svg" alt="Timeline of twelve 10-second slots on one shared channel; each vehicle waits about two minutes between turns" width="720" />

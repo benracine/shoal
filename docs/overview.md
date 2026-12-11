@@ -4,7 +4,7 @@ Shoal is a Rust simulation of underwater gliders tracking a plume. Each glider s
 
 ## The constraint
 
-One glider can talk at a time over the [80-bit-per-second acoustic link](https://acomms.whoi.edu/micro-modem/). In the twelve-glider study, each gets a turn every two minutes. A 32-byte message holds the sender's status and up to four readings. A glider can miss a message entirely if it's out of range.
+In the twelve-glider study, a different glider can send every ten seconds. Each waits two minutes for its own turn, but it can pick up messages on the other eleven turns. The [underwater link](https://acomms.whoi.edu/micro-modem/) runs at 80 bits per second in the model. A 32-byte message has room for the sender's status and up to four readings.
 
 ## Scope
 
