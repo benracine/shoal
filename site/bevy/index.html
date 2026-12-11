@@ -8,14 +8,12 @@
 <link rel="stylesheet" href="./docs.css">
 <link rel="stylesheet" href="./bevy-preview.css">
 </head>
-<body>
+<body class="view-3d">
 <!-- SHARED_SITE_HEADER -->
-<main class="bevy-page">
-  <header class="bevy-intro">
-    <a href="./reconnect-viewer.html">← JS replay</a>
-    <h1>Bevy preview</h1>
-    <p>The same reconnect recordings, rendered in Rust with Bevy. Switch recordings to compare what the west gliders know at the same moment.</p>
-  </header>
+<main class="renderer-page" data-page-turn>
+  <!-- RENDERER_TABS -->
+  <h1 class="renderer-title">When contact returns</h1>
+  <p class="renderer-intro">The same reconnect recordings, rendered in Rust with Bevy. Switch recordings to compare what the west gliders know at the same moment.</p>
   <p id="bevy-status" role="status">Loading the Bevy renderer…</p>
   <noscript><p>Bevy needs JavaScript to start WebAssembly. See the <a href="./reconnect-viewer.html">original replay</a> for the other viewer.</p></noscript>
   <div class="bevy-controls">
@@ -43,8 +41,10 @@
     </div>
   </section>
   <p class="bevy-legend"><strong>Blue:</strong> west gliders. <strong>Orange:</strong> east gliders. <strong>Green disc:</strong> true plume center on a reference plane. Small rings mark glider estimates. Depth is exaggerated 4×. Drag the scene to orbit, or use the camera menu.</p>
-  <p><a href="./docs/reconnect.html">Read the experiment</a></p>
+  <p class="renderer-notes"><a href="./docs/reconnect.html">Read the experiment</a></p>
+  <!-- SHARED_SITE_PAGER -->
 </main>
 <script type="module" src="./bevy-preview.js"></script>
+<script src="./docs-keys.js" defer></script>
 </body>
 </html>
