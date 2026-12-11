@@ -188,7 +188,7 @@ def nav_href_from_site(site: str, href: str) -> str:
 
 SITE_VIEWS = (
     ("docs", "Docs", "docs/"),
-    ("rustdoc", "Rust API", "rustdoc/"),
+    ("rustdoc", "API", "rustdoc/"),
     ("results", "Results", ""),
 )
 RENDERER_VIEWS = (
@@ -278,7 +278,7 @@ def add_rustdoc_navigation(root: Path) -> None:
         depth = len(page_path.relative_to(root).parts) - 1
         back = "../" * depth or "./"
         trail = (
-            '<p class="shoal-api-links"><a href="' + back + '" target="_top">Rust API</a>'
+            '<p class="shoal-api-links"><a href="' + back + '" target="_top">API</a>'
             ' · <a href="' + back + '../docs/" target="_top">Shoal Docs</a></p>'
         )
         updated = content.sub(lambda match: match[0] + trail, source, count=1)
@@ -346,13 +346,13 @@ def chapter_pager(*, page_id: str, href_for, root: str) -> str:
     if i + 1 < len(CHAPTERS):
         _, next_label, next_href, _ = CHAPTERS[i + 1]
         return turn_links(href_for(prev_href), prev_label, href_for(next_href), next_label)
-    return turn_links(href_for(prev_href), prev_label, root + "rustdoc/", "Rust API")
+    return turn_links(href_for(prev_href), prev_label, root + "rustdoc/", "API")
 
 
 def site_pager(site: str, page_id: str, *, bevy: bool) -> str:
     """Join the non-chapter destinations to the reading order."""
     renderers = RENDERER_VIEWS if bevy or page_id == "bevy" else RENDERER_VIEWS[:-1]
-    api = ("rustdoc", "Rust API", "rustdoc/")
+    api = ("rustdoc", "API", "rustdoc/")
     order = (api, *renderers)
     position = next((i for i, (key, _, _) in enumerate(order) if key == page_id), None)
     if position is None:
