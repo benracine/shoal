@@ -402,15 +402,18 @@ def docs_chrome(*, page_id: str, root: str, href_for) -> str:
 </header>"""
 
 
-def renderer_tabs(markup: str, *, active: str) -> str:
+def renderer_tabs(markup: str, *, active: str, bevy: bool) -> str:
     """Place both direct renderer links in the same location on each view."""
     marker = "<!-- RENDERER_TABS -->"
     if markup.count(marker) != 1:
         raise ValueError("expected one renderer tabs marker")
     links = []
-    for name, route in (("JavaScript", "reconnect-viewer.html"), ("Bevy", "bevy-replay.html")):
+    renderers = [("Rerun", "./"), ("JavaScript", "./reconnect-viewer.html")]
+    if bevy:
+        renderers.append(("Bevy", "./bevy-replay.html"))
+    for name, route in renderers:
         current = ' aria-current="page"' if name == active else ""
-        links.append(f'<a href="./{route}"{current}>{name}</a>')
+        links.append(f'<a href="{route}"{current}>{name}</a>')
     return markup.replace(
         marker, f'<nav class="renderer-tabs" aria-label="3D renderer">{" ".join(links)}</nav>'
     )
@@ -625,6 +628,7 @@ def hub_body() -> str:
     listing = contents_list(page_id="index", href_for=lambda href: href, landing=True)
     return f"""<h1 id="hub">Contents</h1>
 <p class="lede">{inline(lede, src)}</p>
+<p class="reading-hint">Use <kbd>←</kbd> and <kbd>→</kbd> to move between chapters and viewers. On a phone, swipe across the page.</p>
 <nav class="contents-index" aria-label="Contents">
 {listing}
 </nav>

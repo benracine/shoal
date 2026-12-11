@@ -83,6 +83,10 @@ def check_replay_fallback(html: str) -> None:
     assert 'href="./requirements/"' not in intro, "Requirements belongs in Docs"
     for link in ("ops.html", "shoal-rerun.gif", "shoal.rrd", "reconnect-paired.rrd"):
         assert f'href="./{link}"' in intro, f"missing static replay fallback: {link}"
+    primary = re.search(r'<nav class="replay-start"[^>]*>(.*?)</nav>', intro, re.S)
+    assert primary and primary[1].count("<a ") == 2
+    assert 'href="./docs/walkthrough.html"' in primary[1]
+    assert '<summary>Recordings and downloads</summary>' in intro
     assert "Paired reconnect replay</summary>" in replay
     assert "<noscript>" in replay
 
@@ -181,6 +185,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert (docs / "adr" / "index.html").is_file(), "docs/adr index missing"
     hub_text = hub.read_text()
     assert ">Contents</h1>" in hub_text
+    assert 'class="reading-hint"' in hub_text and "<kbd>→</kbd>" in hub_text
     assert hub_text.count('class="lede"') == 1, "docs hub must have exactly one lede"
     assert "Four pages tell the story" not in hub_text, "hub must not use story/pitch framing"
     assert "One path through the project" not in hub_text, (
@@ -429,7 +434,11 @@ def test_built_navigation(dist: Path) -> None:
         assert 'navigation.css">' in page.read_text(), f"{route}: missing shared stylesheet"
 
     rustdoc = dist / "rustdoc"
-    for crate in ("shoal_sim", "shoal_protocol", "shoal_vehicle", "shoal_environment"):
+    api_index = (rustdoc / "index.html").read_text()
+    assert re.findall(r'<article><a href="[^"]+">(shoal-[^<]+)</a>', api_index) == [
+        "shoal-environment", "shoal-protocol", "shoal-sim", "shoal-vehicle"
+    ]
+    for crate in ("shoal_environment", "shoal_protocol", "shoal_sim", "shoal_vehicle"):
         assert (rustdoc / crate / "index.html").is_file(), f"missing generated docs for {crate}"
     source_pages = list((rustdoc / "src").rglob("*.html"))
     assert source_pages, "expected generated Rust source pages"
@@ -472,19 +481,22 @@ def test_reference_pages(dist: Path) -> None:
 
 def test_optional_bevy_preview(dist: Path) -> None:
     """The JS replay links to Bevy only when the renderer is actually bundled."""
-    replay = (dist / "reconnect-viewer.html").read_text()
     preview = dist / "bevy-replay.html"
-    assert ('aria-label="3D renderer"' in replay) == preview.is_file()
+    expected = [("./", "Rerun"), ("./reconnect-viewer.html", "JavaScript")]
+    routes = [("index.html", "Rerun"), ("reconnect-viewer.html", "JavaScript")]
+    if preview.is_file():
+        expected.append(("./bevy-replay.html", "Bevy"))
+        routes.append(("bevy-replay.html", "Bevy"))
+    for route, active in routes:
+        markup = (dist / route).read_text()
+        tabs = re.search(r'<nav class="renderer-tabs"[^>]*>(.*?)</nav>', markup, re.S)
+        assert tabs
+        assert [(href, label) for href, _, label in NAV_LINK.findall(tabs[1])] == expected
+        assert [(label, value) for _, value, label in NAV_LINK.findall(tabs[1]) if value] == [(active, "page")]
+    assert (dist / "viewer-links.js").is_file()
     if preview.is_file():
         text = preview.read_text()
-        for markup, active in ((replay, "JavaScript"), (text, "Bevy")):
-            assert '<main class="renderer-page" data-page-turn>' in markup
-            tabs = re.search(r'<nav class="renderer-tabs"[^>]*>(.*?)</nav>', markup, re.S)
-            assert tabs
-            assert [(href, label) for href, _, label in NAV_LINK.findall(tabs[1])] == [
-                ("./reconnect-viewer.html", "JavaScript"), ("./bevy-replay.html", "Bevy")
-            ]
-            assert [(label, value) for _, value, label in NAV_LINK.findall(tabs[1]) if value] == [(active, "page")]
+        assert '<main class="renderer-page" data-page-turn>' in text
         assert 'src="./bevy-preview.js"' in text and 'id="bevy-canvas"' in text
         assert 'aria-current="location">3D View</a>' in text
         assert 'class="chapter-prev" href="./"' in text

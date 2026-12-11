@@ -29,7 +29,7 @@ fi
 rm -rf site/dist
 mkdir -p site/dist/vendor/web-viewer
 
-cp site/index.html site/main.js site/style.css site/docs.css site/docs-keys.js \
+cp site/index.html site/main.js site/viewer-links.js site/style.css site/docs.css site/docs-keys.js \
     site/ops.html site/ops.css site/ops.js site/strategy-sweep.svg \
     site/reconnect-viewer.html site/reconnect-viewer.js site/reconnect-replay.json site/dist/
 (cd site && npm run build:reconnect)
@@ -83,16 +83,25 @@ if [ -n "${SHOAL_BEVY_WEB_DIR:-}" ]; then
     cp site/bevy/bevy-preview.{js,css} site/dist/
     PYTHONPATH=scripts python3 - <<'PYTHON'
 from pathlib import Path
-from render_docs import insert_site_header, renderer_tabs
+from render_docs import insert_site_header
 
 dist = Path("site/dist")
 preview = Path("site/bevy/index.html").read_text()
-bevy = insert_site_header(preview, site="./", page_id="bevy")
-(dist / "bevy-replay.html").write_text(renderer_tabs(bevy, active="Bevy"))
-existing = dist / "reconnect-viewer.html"
-existing.write_text(renderer_tabs(existing.read_text(), active="JavaScript"))
+(dist / "bevy-replay.html").write_text(insert_site_header(preview, site="./", page_id="bevy"))
 PYTHON
 fi
+
+PYTHONPATH=scripts python3 - <<'PYTHON'
+from pathlib import Path
+from render_docs import renderer_tabs
+
+dist = Path("site/dist")
+bevy = (dist / "bevy-replay.html").is_file()
+for route, name in (("index.html", "Rerun"), ("reconnect-viewer.html", "JavaScript"), ("bevy-replay.html", "Bevy")):
+    page = dist / route
+    if page.is_file():
+        page.write_text(renderer_tabs(page.read_text(), active=name, bevy=bevy))
+PYTHON
 
 python3 scripts/check_pages.py site/dist
 echo "site ready under site/dist (Rerun $RERUN_VERSION)"

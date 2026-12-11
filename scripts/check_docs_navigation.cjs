@@ -18,6 +18,7 @@ function scenario({ hasChapter = true, hasNext = true, hasView = false } = {}) {
     body,
     addEventListener: (kind, handler) => events.set(kind, handler),
     querySelector(selector) {
+      if (selector === "details.contents-picker") return null;
       if (selector.startsWith("main.")) return hasChapter ? chapter : null;
       if (selector === "main[data-page-turn]") return hasView ? chapter : null;
       if (selector === "a.chapter-prev") return link("/previous");
