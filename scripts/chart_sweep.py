@@ -1,18 +1,9 @@
 #!/usr/bin/env python3
 """Aggregate a seed-sweep CSV/Parquet into the README strategy chart SVG.
 
-Prefers Apache DataFusion when installed (`pip install datafusion`); falls
-back to the csv module so `just chart` still works offline. Writes
-`docs/images/strategy-sweep.svg` by default.
-
-The SQL that DataFusion runs is the source of truth for the aggregation:
-
-    SELECT strategy, loss,
-           approx_percentile_cont(median_error_m, 0.5) AS med_err_m,
-           avg(bytes_sent) AS avg_bytes
-    FROM sweep
-    GROUP BY strategy, loss
-    ORDER BY loss, strategy
+Use the same exact median for both input formats. Install Apache DataFusion
+to read Parquet when the CSV is unavailable. CSV works with the Python
+standard library. The chart writes to `docs/images/strategy-sweep.svg`.
 """
 
 from __future__ import annotations
@@ -55,41 +46,16 @@ def load_rows_datafusion(parquet: Path) -> list[dict] | None:
         return None
     ctx = SessionContext()
     ctx.register_parquet("sweep", str(parquet))
-    batches = ctx.sql(
-        """
-        SELECT strategy, loss,
-               approx_percentile_cont(median_error_m, 0.5) AS med_err_m,
-               avg(CAST(bytes_sent AS DOUBLE)) AS avg_bytes
-        FROM sweep
-        GROUP BY strategy, loss
-        ORDER BY loss, strategy
-        """
-    ).collect()
-    rows: list[dict] = []
-    for batch in batches:
-        n = batch.num_rows
-        strat = batch.column(0)
-        loss = batch.column(1)
-        med = batch.column(2)
-        byt = batch.column(3)
-        for i in range(n):
-            rows.append(
-                {
-                    "strategy": strat[i].as_py(),
-                    "loss": float(loss[i].as_py()),
-                    "med_err_m": float(med[i].as_py()),
-                    "avg_bytes": float(byt[i].as_py()),
-                }
-            )
-    return rows
+    batches = ctx.sql("SELECT seed, strategy, loss, median_error_m, bytes_sent FROM sweep").collect()
+    return [row for batch in batches for row in batch.to_pylist()]
 
 
-def aggregate_csv(rows: list[dict]) -> list[dict]:
+def aggregate_rows(rows: list[dict]) -> list[dict]:
     bucket: dict[tuple[str, float], list[float]] = defaultdict(list)
     bytes_bucket: dict[tuple[str, float], list[float]] = defaultdict(list)
     for r in rows:
-        key = (r["strategy"], float(r["loss"]))
-        bucket[key].append(float(r["median_error_m"]))
+        key = (r["strategy"], round(float(r["loss"]), 3))
+        bucket[key].append(round(float(r["median_error_m"]), 6))
         bytes_bucket[key].append(float(r["bytes_sent"]))
     out = []
     for (strategy, loss), errs in sorted(bucket.items(), key=lambda kv: (kv[0][1], kv[0][0])):
@@ -135,7 +101,7 @@ def render_svg(losses: list[float], series: dict[str, list[float]], *, seeds: in
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" '
         f'aria-labelledby="title desc">',
         '<title id="title">Picture error by sending strategy and frame loss</title>',
-        '<desc id="desc">Value per byte stays lowest across 0% to 50% frame loss.</desc>',
+        '<desc id="desc">Median plume error across the selected seeds at each configured loss rate.</desc>',
         f'<rect width="{w}" height="{h}" fill="#f4f7f8"/>',
         '<text x="24" y="28" font-family="ui-sans-serif, system-ui, sans-serif" '
         'font-size="16" font-weight="600" fill="#1b2a32">Median picture error vs frame loss</text>',
@@ -203,26 +169,18 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = parser.parse_args()
 
-    agg = None
+    raw = None
     engine = "csv"
-    if args.parquet.is_file():
-        agg = load_rows_datafusion(args.parquet)
-        if agg is not None:
-            engine = "datafusion"
-    if agg is None:
-        if not args.csv.is_file():
-            print(f"error: missing sweep data at {args.csv}", file=sys.stderr)
-            return 1
+    if args.csv.is_file():
         raw = load_rows_csv(args.csv)
-        agg = aggregate_csv(raw)
-        seeds = len({r["seed"] for r in raw})
-    else:
-        # DataFusion path: seed count unknown from aggregate; infer from CSV if present.
-        seeds = 0
-        if args.csv.is_file():
-            seeds = len({r["seed"] for r in load_rows_csv(args.csv)})
-        if seeds == 0:
-            seeds = 10
+    elif args.parquet.is_file():
+        raw = load_rows_datafusion(args.parquet)
+        engine = "datafusion"
+    if raw is None:
+        print(f"error: provide {args.csv} or a Parquet file with DataFusion installed", file=sys.stderr)
+        return 1
+    agg = aggregate_rows(raw)
+    seeds = len({int(r["seed"]) for r in raw})
 
     losses, series = series_from_agg(agg)
     args.out.parent.mkdir(parents=True, exist_ok=True)
