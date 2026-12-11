@@ -2,6 +2,11 @@
 
 const form = document.querySelector("#lab");
 const runButton = document.querySelector("#run");
+const cancelButton = document.querySelector("#cancel");
+const runLink = document.querySelector("#run-link");
+const runLinkNote = document.querySelector("#run-link-note");
+const settingsFallback = document.querySelector("#settings-fallback");
+const settingsLink = document.querySelector("#settings-link");
 const starterNote = document.querySelector("#interview-note");
 const resetStarter = document.querySelector("#reset-starter");
 const statusLine = document.querySelector("#status");
@@ -25,14 +30,16 @@ const human = (value, unit) => `${units.format(value)} ${unit}`;
 const validId = (id) => typeof id === "string" && /^[a-f0-9]{1,32}-[0-9]{1,20}$/.test(id);
 let active = 0;
 let batch;
+let cancellable = null;
+let cancelAsked = false;
 
 function message(text, error = false) {
-  statusLine.textContent = text;
+  if (statusLine.textContent !== text) statusLine.textContent = text;
   statusLine.classList.toggle("error", error);
 }
 
-function list(input, name, maxItems, maxValue) {
-  const parts = input.value.split(",").map((part) => part.trim());
+function list(raw, name, maxItems, maxValue) {
+  const parts = raw.split(",").map((part) => part.trim());
   if (!parts.length || parts.length > maxItems || parts.some((part) => !/^\d+$/.test(part))) {
     throw new Error(`${name}: enter 1 to ${maxItems} comma-separated whole numbers.`);
   }
@@ -44,20 +51,99 @@ function list(input, name, maxItems, maxValue) {
   return values;
 }
 
-function request() {
-  const chosen = strategies.filter((option) => option.checked).map((option) => option.value);
-  if (!chosen.length) throw new Error("Choose at least one packing strategy.");
+function validate(presetName, seedText, lossText, packs) {
+  if (!Object.hasOwn(hours, presetName)) throw new Error("Choose a known run length.");
+  if (!packs.length || new Set(packs).size !== packs.length ||
+      packs.some((pack) => !Object.hasOwn(labels, pack))) {
+    throw new Error("Choose at least one distinct packing strategy.");
+  }
   const query = {
-    preset: preset.value,
-    seeds: list(seeds, "Seeds", 12, 4294967295),
-    loss_percent: list(loss, "Packet loss", 6, 100),
-    strategies: chosen,
+    preset: presetName,
+    seeds: list(seedText, "Seeds", 12, 4294967295),
+    loss_percent: list(lossText, "Packet loss", 6, 100),
+    strategies: packs,
   };
-  const total = query.seeds.length * query.loss_percent.length * chosen.length;
-  if (total > 48 || total * hours[query.preset] > 144) {
+  const total = query.seeds.length * query.loss_percent.length * packs.length;
+  if (total > 48 || total * hours[presetName] > 144) {
     throw new Error("Reduce the batch to at most 48 runs and 144 simulated hours.");
   }
   return {query, total};
+}
+
+function request() {
+  return validate(preset.value, seeds.value, loss.value,
+    strategies.filter((option) => option.checked).map((option) => option.value));
+}
+
+function settings(params) {
+  const keys = ["settings", "length", "seeds", "loss", "packing"];
+  if (keys.some((key) => params.getAll(key).length !== 1) || params.get("settings") !== "1") {
+    throw new Error("This settings URL is incomplete or uses an unknown version.");
+  }
+  const seedText = params.get("seeds");
+  const lossText = params.get("loss");
+  const packing = params.get("packing");
+  if (seedText.length > 155 || lossText.length > 30 || packing.length > 80) {
+    throw new Error("This settings URL contains too many inputs.");
+  }
+  return validate(params.get("length"), seedText, lossText, packing.split(",")).query;
+}
+
+function existingRun(id) {
+  runLinkNote.hidden = !id;
+  if (!id) return;
+  const url = new URL(location.href);
+  url.search = new URLSearchParams({run: id});
+  url.hash = "";
+  runLink.href = url.href;
+}
+
+document.querySelector("#copy-settings").addEventListener("click", async () => {
+  settingsFallback.hidden = true;
+  try {
+    const {query} = request();
+    const url = new URL(location.href);
+    url.search = new URLSearchParams({
+      settings: "1", length: query.preset, seeds: query.seeds.join(","),
+      loss: query.loss_percent.join(","), packing: query.strategies.join(","),
+    });
+    url.hash = "";
+    try {
+      await navigator.clipboard.writeText(url.href);
+      message("Settings URL copied.");
+    } catch {
+      settingsLink.value = url.href;
+      settingsFallback.hidden = false;
+      settingsLink.focus();
+      settingsLink.select();
+      message("Select and copy the settings URL.");
+    }
+  } catch (error) {
+    message(error.message, true);
+  }
+});
+
+cancelButton.addEventListener("click", async () => {
+  const id = cancellable;
+  const token = active;
+  if (!id || cancelAsked) return;
+  cancelAsked = true;
+  cancelButton.disabled = true;
+  try {
+    const res = await fetch(`/api/runs/${encodeURIComponent(id)}`, {method: "DELETE"});
+    if (!res.ok) await responseJson(res);
+  } catch (error) {
+    if (token !== active || cancellable !== id) return;
+    cancelAsked = false;
+    cancelButton.disabled = false;
+    message(error.message, true);
+  }
+});
+
+function allowCancel(id) {
+  cancellable = id;
+  cancelButton.hidden = !id;
+  cancelButton.disabled = cancelAsked;
 }
 
 function previewCount() {
@@ -101,12 +187,19 @@ async function follow(id, token, restoreForm = false) {
       restore(job.request);
       restoreForm = false;
     }
+    const pending = job.status === "queued" || job.status === "running";
+    allowCancel(pending ? id : null);
+    if (job.status === "cancelled") {
+      message("Batch cancelled. No partial results were saved.");
+      return;
+    }
     if (job.status === "complete") {
       show(job.batch);
       return;
     }
     if (job.status === "failed") throw new Error("The batch failed. Try again with a smaller batch.");
-    message(job.status === "running" ? "Running simulations…" : "Queued. Waiting for a worker…");
+    message(job.status === "cancelling" || cancelAsked ? "Stopping after the current case…" :
+      job.status === "running" ? "Running simulations…" : "Queued. Waiting for a worker…");
     await sleep(500);
   }
 }
@@ -124,6 +217,7 @@ form.addEventListener("submit", async (event) => {
   }
   const token = ++active;
   runButton.disabled = true;
+  cancelAsked = false;
   try {
     message("Submitting batch…");
     const accepted = await post("/api/runs", data.query).then(responseJson);
@@ -133,11 +227,15 @@ form.addEventListener("submit", async (event) => {
     url.searchParams.set("run", accepted.id);
     history.pushState(null, "", url);
     output.hidden = true;
+    existingRun(accepted.id);
     await follow(accepted.id, token);
   } catch (error) {
     if (token === active) message(error.message, true);
   } finally {
-    if (token === active) runButton.disabled = false;
+    if (token === active) {
+      runButton.disabled = false;
+      allowCancel(null);
+    }
   }
 });
 
@@ -149,10 +247,18 @@ async function revisit() {
   starterNote.hidden = !fromWalkthrough;
   resetStarter.hidden = !fromWalkthrough;
   output.hidden = true;
+  cancelAsked = false;
+  allowCancel(null);
+  existingRun(validId(id) ? id : null);
   runButton.disabled = validId(id);
   if (!validId(id)) {
-    if (fromWalkthrough) restore(interview);
-    message("Ready to run.");
+    try {
+      if (params.has("settings")) restore(settings(params));
+      else if (fromWalkthrough) restore(interview);
+      message("Ready to run.");
+    } catch (error) {
+      message(error.message, true);
+    }
     return;
   }
   message("Looking up the batch…");
@@ -160,11 +266,22 @@ async function revisit() {
     await follow(id, token, true);
   } catch (error) {
     if (token === active) {
-      if (fromWalkthrough && error.status === 404) restore(interview);
+      if (error.status === 404) {
+        existingRun(null);
+        try {
+          if (params.has("settings")) restore(settings(params));
+          else if (fromWalkthrough) restore(interview);
+        } catch {
+          // A stale run must not apply invalid settings.
+        }
+      }
       message(error.message, true);
     }
   } finally {
-    if (token === active) runButton.disabled = false;
+    if (token === active) {
+      runButton.disabled = false;
+      allowCancel(null);
+    }
   }
 }
 window.addEventListener("popstate", revisit);

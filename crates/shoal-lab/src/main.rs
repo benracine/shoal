@@ -82,7 +82,7 @@ fn router(lab: Lab) -> Router {
         .route("/lab.css", get(css))
         .route("/lab.js", get(js))
         .route("/api/runs", post(submit))
-        .route("/api/runs/{id}", get(progress))
+        .route("/api/runs/{id}", get(progress).delete(cancel))
         .route("/api/recording", post(recording))
         .layer(DefaultBodyLimit::max(MAX_REQUEST_BYTES))
         .with_state(lab)
@@ -152,6 +152,18 @@ async fn progress(
         .map_err(ApiError::from)?
         .ok_or(ApiError::MISSING)?;
     Ok(([(header::CACHE_CONTROL, "no-store")], Json(job)))
+}
+
+/// Requests cancellation without dropping a result that already finished.
+///
+/// # Errors
+/// Returns an error if the run is unknown or the queue is unavailable.
+async fn cancel(State(lab): State<Lab>, Path(id): Path<String>) -> Result<StatusCode, ApiError> {
+    if lab.cancel(&id).map_err(ApiError::from)? {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::MISSING)
+    }
 }
 
 /// Generates one exact run's replay on demand.
@@ -349,6 +361,53 @@ mod tests {
             .enable_all()
             .build()
             .expect("test runtime")
+    }
+
+    /// @relation(R6.3, scope=function)
+    #[test]
+    fn delete_cancels_a_retained_batch_without_returning_partial_rows() {
+        runtime().block_on(async {
+            let app = router(Lab::start());
+            let input = json!({
+                "preset": "reference",
+                "seeds": [1, 2, 3, 4, 5, 6],
+                "loss_percent": [0, 30],
+                "strategies": ["round_robin"]
+            });
+            let submitted = http(&app, Method::POST, "/api/runs", Some(input)).await;
+            assert_eq!(submitted.status(), StatusCode::ACCEPTED, "submitted run");
+            let route = submitted.headers()["location"].to_str().expect("location");
+            assert_eq!(
+                http(&app, Method::DELETE, route, None).await.status(),
+                StatusCode::NO_CONTENT,
+                "cancel accepted"
+            );
+            let cancelled =
+                tokio::time::timeout(Duration::from_secs(20), cancelled_run(&app, route))
+                    .await
+                    .expect("cancelled in time");
+            assert!(
+                cancelled.get("batch").is_none(),
+                "a stopped run does not publish partial rows"
+            );
+            assert_eq!(
+                http(&app, Method::DELETE, route, None).await.status(),
+                StatusCode::NO_CONTENT,
+                "repeat cancellation is harmless"
+            );
+        });
+    }
+
+    /// Polls the retained run until cancellation completes.
+    async fn cancelled_run(app: &Router, route: &str) -> Value {
+        loop {
+            let value = decode(http(app, Method::GET, route, None).await, StatusCode::OK).await;
+            if value["status"] == "cancelled" {
+                return value;
+            }
+            assert_eq!(value["status"], "cancelling", "running case must stop");
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
     }
 
     /// @relation(R6.1, scope=function)

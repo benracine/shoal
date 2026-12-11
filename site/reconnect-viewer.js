@@ -1,5 +1,5 @@
-import { lossPatterns as modes, replayScores, scoreTable } from "./replay-scores.js";
-import { bindRendererClock, openingSecond } from "./viewer-links.js";
+import { lossPatterns as modes, replayScores, scoreTable, frameDetail, firstNewWestSlot } from "./replay-scores.js";
+import { bindRendererClock, openingReplay, playbackRates } from "./viewer-links.js";
 
 // A dependency-free perspective preview of the paired Rust simulation logs.
 const colors = ["#90e8ff", "#ffbc83"];
@@ -11,17 +11,17 @@ const scenes = Object.fromEntries(modes.map((name) => {
     missing: box.querySelector("[data-missing]"), recovery: box.querySelector("[data-recovery]")}];
 }));
 const paintTable = scoreTable();
-const state = { t: 0, playing: false, camera: "guided", yaw: .4, pitch: .57, mobile: "partition" };
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const initial = openingReplay();
+const state = {...initial, t: initial.second, playing: false};
 let recordings;
 let previousTime;
 const subscribers = new Set();
 let cached;
 function notify() {
-  const second = Math.round(state.t);
-  if (cached?.second === second && cached.camera === state.camera &&
-      cached.playing === state.playing && cached.mobile === state.mobile) return;
-  cached = {second, camera: state.camera, playing: state.playing, mobile: state.mobile};
+  const next = {second: Math.floor(state.t), camera: state.camera, playing: state.playing,
+    mobile: state.mobile, rate: state.rate, yaw: state.yaw, pitch: state.pitch};
+  if (cached && Object.keys(next).every(key => next[key] === cached[key])) return;
+  cached = next;
   subscribers.forEach(listener => listener());
 }
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -227,7 +227,7 @@ function describe(t) {
 
 function setTime(t) {
   state.t=clamp(t,0,3600);
-  $("scrub").value=String(Math.round(state.t));
+  $("scrub").value=String(Math.floor(state.t));
   $("clock-now").textContent=clock(state.t);
   $("caption").textContent=describe(state.t);
   if(recordings)modes.forEach(draw);
@@ -236,7 +236,7 @@ function setTime(t) {
 
 function setPlaying(active) {
   state.playing=active;
-  $("play").textContent=active?"Pause":"Play";
+  $("play").textContent=active?"Pause":state.t>=3600?"Replay":"Play";
   $("play").setAttribute("aria-pressed",String(active));
   notify();
 }
@@ -265,6 +265,7 @@ function togglePlaying() {
 function seek(t) {
   setPlaying(false);
   setTime(t);
+  if (state.t === 3600) setPlaying(false);
 }
 
 function bind() {
@@ -289,13 +290,16 @@ function bind() {
     for(const type of ["pointerup","pointercancel"]) canvas.addEventListener(type,()=>{drag=null;});
     new ResizeObserver(()=>setTime(state.t)).observe(canvas);
   }
-  setTime(openingSecond());
-  bindRendererClock(() => state.t);
+  $("camera").value = state.camera;
+  selectRecording(state.mobile);
+  setTime(initial.second);
+  if (initial.second === 3600) setPlaying(false);
+  bindRendererClock(() => state.t, undefined, {readState: () => cached});
 }
 
 function loop(ms) {
   if(previousTime!==undefined&&state.playing){
-    setTime(state.t+Math.min(.08,(ms-previousTime)/1000)*(reducedMotion?60:100));
+    setTime(state.t + (ms - previousTime) / 1000 * state.rate);
     if(state.t>=3600)setPlaying(false);
   }
   previousTime=ms;requestAnimationFrame(loop);
@@ -313,6 +317,9 @@ fetch("./reconnect-replay.json").then(response=>{
     snapshot: () => cached,
     subscribe: (listener) => { subscribers.add(listener); return () => subscribers.delete(listener); },
     seek, play: togglePlaying, camera: changeCamera, select: selectRecording,
+    speed: (rate) => { if (playbackRates.includes(rate)) { state.rate = rate; notify(); } },
+    inspect: (number) => frameDetail(recordings, state.mobile, state.t, number),
+    firstNewWest: firstNewWestSlot(recordings.partition),
   };
   window.dispatchEvent(new Event("shoal-replay-ready"));
   requestAnimationFrame(loop);

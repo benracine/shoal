@@ -74,6 +74,10 @@ enum Phase {
     Queued,
     /// Computing the grid.
     Running,
+    /// The in-flight case is finishing before cancellation.
+    Cancelling,
+    /// Stopped without publishing partial results.
+    Cancelled,
     /// Complete.
     Complete {
         /// Rows and resolved configuration.
@@ -86,7 +90,7 @@ enum Phase {
 impl Phase {
     /// Whether the job can still occupy work resources.
     const fn pending(&self) -> bool {
-        matches!(self, Self::Queued | Self::Running)
+        matches!(self, Self::Queued | Self::Running | Self::Cancelling)
     }
 }
 
@@ -156,18 +160,46 @@ impl Lab {
     /// # Errors
     /// Returns an error if the job store is unavailable.
     pub(super) fn get(&self, id: &str) -> Result<Option<impl Serialize + use<>>, Failure> {
-        let seq = id.split_once('-').and_then(|(epoch, sequence)| {
-            let received = u128::from_str_radix(epoch, 16).ok()?;
-            (received == self.epoch)
-                .then(|| sequence.parse::<u64>().ok())
-                .flatten()
-        });
+        let seq = self.sequence(id);
         let Some(seq) = seq else { return Ok(None) };
         let store = self.store.lock().map_err(|err| {
             drop(err);
             Failure::Unavailable
         })?;
         Ok(store.jobs.get(&seq).cloned())
+    }
+    /// Parses run IDs for this process only.
+    fn sequence(&self, id: &str) -> Option<u64> {
+        id.split_once('-').and_then(|(epoch, sequence)| {
+            let received = u128::from_str_radix(epoch, 16).ok()?;
+            (received == self.epoch)
+                .then(|| sequence.parse::<u64>().ok())
+                .flatten()
+        })
+    }
+
+    /// Requests cancellation of a retained job, or leaves a terminal job alone.
+    ///
+    /// # Errors
+    /// Returns an error if the job store is unavailable.
+    pub(super) fn cancel(&self, id: &str) -> Result<bool, Failure> {
+        let Some(seq) = self.sequence(id) else {
+            return Ok(false);
+        };
+        let mut store = self.store.lock().map_err(|err| {
+            drop(err);
+            Failure::Unavailable
+        })?;
+        let Some(job) = store.jobs.get_mut(&seq) else {
+            return Ok(false);
+        };
+        match job.state {
+            Phase::Queued => job.state = Phase::Cancelled,
+            Phase::Running => job.state = Phase::Cancelling,
+            Phase::Cancelling | Phase::Cancelled | Phase::Complete { .. } | Phase::Failed => (),
+        }
+        drop(store);
+        Ok(true)
     }
 }
 
@@ -192,10 +224,33 @@ impl Store {
         ));
     }
 
-    /// Sets the phase of a retained job.
-    fn transition(&mut self, id: u64, state: Phase) {
+    /// Transitions queued work; a cancelled queue item is a no-op.
+    fn begin(&mut self, id: u64) -> bool {
+        let Some(job) = self.jobs.get_mut(&id) else {
+            return false;
+        };
+        if !matches!(job.state, Phase::Queued) {
+            return false;
+        }
+        job.state = Phase::Running;
+        true
+    }
+
+    /// Indicates whether a worker may start another case.
+    fn running(&self, id: u64) -> bool {
+        self.jobs
+            .get(&id)
+            .is_some_and(|job| matches!(job.state, Phase::Running))
+    }
+
+    /// Commits the outcome after the worker has stopped, releasing admission.
+    fn finish(&mut self, id: u64, result: Phase) {
         if let Some(job) = self.jobs.get_mut(&id) {
-            job.state = state;
+            job.state = if matches!(job.state, Phase::Cancelling) {
+                Phase::Cancelled
+            } else {
+                result
+            };
         }
     }
 }
@@ -207,14 +262,19 @@ async fn worker(store: Arc<Mutex<Store>>, receiver: Arc<AsyncMutex<mpsc::Receive
         let Some(Work { id, request }) = work else {
             break;
         };
-        if let Ok(mut data) = store.lock() {
-            data.transition(id, Phase::Running);
+        if !store.lock().is_ok_and(|mut data| data.begin(id)) {
+            continue;
         }
-        let state = tokio::task::spawn_blocking(move || request.compute())
-            .await
-            .map_or(Phase::Failed, |batch| Phase::Complete { batch });
+        let work_store = Arc::clone(&store);
+        let state = tokio::task::spawn_blocking(move || {
+            request.compute(|| work_store.lock().is_ok_and(|data| data.running(id)))
+        })
+        .await
+        .map_or(Phase::Failed, |outcome| {
+            outcome.map_or(Phase::Cancelled, |batch| Phase::Complete { batch })
+        });
         if let Ok(mut data) = store.lock() {
-            data.transition(id, state);
+            data.finish(id, state);
         }
     }
 }
@@ -223,6 +283,66 @@ async fn worker(store: Arc<Mutex<Store>>, receiver: Arc<AsyncMutex<mpsc::Receive
 mod tests {
     use super::{Lab, MAX_PENDING};
     use crate::schema::{Packing, Preset, Request};
+
+    /// @relation(R6.3, scope=function)
+    /// # Panics
+    /// Panics if a cancellation releases active compute capacity early.
+    #[test]
+    fn running_cancellation_preserves_admission_until_the_worker_stops() {
+        let (lab, mut receiver) = Lab::queue();
+        let request = Request {
+            preset: Preset::Quick,
+            seeds: vec![1],
+            loss_percent: vec![10],
+            strategies: vec![Packing::RoundRobin],
+        };
+        let first = lab.submit(request.clone()).expect("first job");
+        for _ in 1..MAX_PENDING {
+            drop(lab.submit(request.clone()).expect("queued job"));
+        }
+        let work = receiver
+            .try_recv()
+            .expect("job dequeued by simulated worker");
+        assert!(lab.store.lock().expect("store").begin(work.id), "runs");
+        assert!(lab.cancel(&first).expect("cancel request"), "known job");
+        assert!(
+            !lab.store.lock().expect("store").running(work.id),
+            "stop before next case"
+        );
+        assert!(
+            matches!(lab.submit(request.clone()), Err(super::Failure::Full)),
+            "no admission until worker stops"
+        );
+        lab.store
+            .lock()
+            .expect("store")
+            .finish(work.id, super::Phase::Failed);
+        assert!(
+            lab.submit(request).is_ok(),
+            "worker stopped, so admission opens"
+        );
+    }
+
+    /// @relation(R6.3, scope=function)
+    /// # Panics
+    /// Panics if a queued cancellation still starts work.
+    #[test]
+    fn cancelled_queue_entries_do_not_start() {
+        let (lab, mut receiver) = Lab::queue();
+        let request = Request {
+            preset: Preset::Quick,
+            seeds: vec![1],
+            loss_percent: vec![10],
+            strategies: vec![Packing::RoundRobin],
+        };
+        let id = lab.submit(request).expect("queued");
+        assert!(lab.cancel(&id).expect("cancel known batch"), "queued job");
+        let work = receiver.try_recv().expect("drain queued work");
+        assert!(
+            !lab.store.lock().expect("store").begin(work.id),
+            "never simulate a cancelled queued batch"
+        );
+    }
 
     /// @relation(R6.2, scope=function)
     /// # Panics

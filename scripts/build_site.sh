@@ -100,6 +100,7 @@ fi
 
 PYTHONPATH=scripts python3 - <<'PYTHON'
 from pathlib import Path
+from fingerprint_replay import apply
 from render_docs import renderer_tabs
 
 dist = Path("site/dist")
@@ -108,6 +109,7 @@ for route, name in (("index.html", "Rerun"), ("reconnect-viewer.html", "JavaScri
     page = dist / route
     if page.is_file():
         page.write_text(renderer_tabs(page.read_text(), active=name, bevy=bevy))
+apply(dist)
 PYTHON
 
 python3 scripts/write_replay_manifest.py site/dist

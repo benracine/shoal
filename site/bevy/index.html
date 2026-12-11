@@ -15,21 +15,22 @@
 <main class="renderer-page" data-page-turn>
   <h1 class="renderer-title page-turn-copy">After the blackout</h1>
   <p class="renderer-intro page-turn-copy">Same tracks and plume. Different patterns of message loss.</p>
-  <p id="bevy-status" role="status">Loading the Bevy renderer…</p>
+  <div id="bevy-status"><p id="bevy-loading-label" role="status">Loading the Bevy renderer…</p><a id="bevy-fallback" href="./reconnect-viewer.html">Open the JavaScript replay at this time</a></div>
   <noscript><p>Bevy needs JavaScript to start WebAssembly. See the <a href="./reconnect-viewer.html">original replay</a> for the other viewer.</p></noscript>
   <div class="replay-stage">
 <section class="controls" aria-label="Playback">
 <div class="controls-row"><button id="play" disabled type="button" aria-pressed="false">Play</button><time class="clock" id="clock"><span id="clock-now">00:00</span><span class="replay-duration"> / 60:00</span></time><label class="native-jump"><span>Jump to</span> <select aria-label="Jump to event" id="jump" disabled><option value="">An event…</option><option value="0">Start · 00:00</option><option value="300">Blackout starts · 05:00</option><option value="1200">Plume moves · 20:00</option><option value="2400">Reconnect · 40:00</option></select></label></div>
 <input id="scrub" disabled type="range" min="0" max="3600" value="0" step="1" aria-label="Simulation time in seconds">
-<div id="react-controls"></div>
+<div id="replay-controls-v2"></div>
 </section>
 <div class="native-camera"><label for="camera">Camera</label> <select id="camera" disabled><option value="guided">Guided</option><option value="top">Top</option><option value="orbit">Orbit</option></select></div>
 <div class="native-recording"><label for="recording">Recording</label> <select id="recording" disabled><option value="partition">Fleet blackout</option><option value="independent">Scattered loss</option></select></div>
-<div id="react-recording-tabs"></div>
-  <div class="bevy-stage">
+<div id="replay-recording-controls-v2"></div>
+<div id="replay-compass"></div>
+  <div class="bevy-stage" id="bevy-scene">
     <canvas id="bevy-canvas" aria-label="Bevy 3D rendering of the recorded glider tracks, plume center and acoustic receptions"></canvas>
   </div>
-<div class="scene-guide"><p><b>West gliders</b> · <b>East gliders</b> · <b>True plume center</b> · Rings: estimates · Arcs: delivered messages</p><p>Depth shown at 4×. The plume marker sits on a flat plane; the gliders follow prescribed tracks.</p></div>
+<div class="scene-guide"><p><b>West gliders</b> · <b>East gliders</b> · <b>True plume center</b> · Rings: estimates · Arcs: delivered messages</p><p>Horizontal grid: 1 km per square. Depth shown at 4×. The plume marker sits on a flat plane; the gliders follow prescribed tracks.</p></div>
   <p class="caption" id="contact">No slot loaded.</p>
 <table class="replay-score-table table-wrap">
 <caption>West group at the shared time</caption>
@@ -40,6 +41,7 @@
 <tr><th scope="row">West group recovery</th><td data-mobile-score="partition recovery">—</td><td data-mobile-score="independent recovery">—</td></tr>
 </tbody>
 </table>
+    <div id="replay-inspector"></div>
   </div>
   <p class="renderer-notes"><a href="./docs/reconnect.html">Read the experiment</a></p>
   <!-- SHARED_SITE_PAGER -->

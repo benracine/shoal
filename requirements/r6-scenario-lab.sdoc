@@ -45,3 +45,19 @@ RELATIONS:
 - TYPE: Parent
   VALUE: D-LAB
   ROLE: Design
+
+[REQUIREMENT]
+UID: R6.3
+LEVEL: L2
+STATUS: Implemented
+TITLE: Cooperative batch cancellation
+STATEMENT: The service shall skip canceled queued batches and stop canceled running batches between cases without releasing admission before the worker stops or publishing partial results.
+RATIONALE: Readers can stop mistaken work without letting repeated cancel and submit actions exceed the server's CPU budget.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R6
+- TYPE: Parent
+  VALUE: D-LAB
+  ROLE: Design

@@ -165,7 +165,19 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
 
     reconnect = dist / "reconnect-viewer.html"
     assert reconnect.is_file(), "missing interactive reconnect replay"
-    assert 'src="./reconnect-viewer.js"' in reconnect.read_text(), "missing replay script"
+    player_markup = reconnect.read_text()
+    fingerprint = re.search(r'src="\./reconnect-viewer-([0-9a-f]{16})\.js"', player_markup)
+    assert fingerprint, "replay scripts and styles must not reuse a previous release URL"
+    token = fingerprint[1]
+    for stem, suffix in (("reconnect-viewer", "js"), ("reconnect-controls", "css"),
+                         ("reconnect-controls", "js"), ("navigation", "css")):
+        asset = f"{stem}-{token}.{suffix}"
+        assert f'"./{asset}"' in player_markup and (dist / asset).is_file(), asset
+    versioned_module = (dist / f"reconnect-viewer-{token}.js").read_text()
+    for stem, suffix in (("viewer-links", "js"), ("replay-scores", "js"),
+                         ("reconnect-replay", "json")):
+        asset = f"{stem}-{token}.{suffix}"
+        assert f'"./{asset}"' in versioned_module and (dist / asset).is_file(), asset
     assert (dist / "reconnect-viewer.js").is_file(), "missing replay script asset"
     assert (dist / "reconnect-controls.js").is_file(), "missing React controls bundle"
     assert (dist / "reconnect-controls.css").is_file(), "missing React controls styles"
@@ -448,7 +460,7 @@ def test_built_navigation(dist: Path) -> None:
         destinations += (("bevy-replay.html", "reconnect-viewer.html", None),)
     for route, previous, following in destinations:
         text = (dist / route).read_text()
-        assert re.search(r'<script src="[^"]*docs-keys.js" defer>', text), route
+        assert re.search(r'<script src="[^"]*docs-keys(?:-[0-9a-f]{16})?\.js" defer>', text), route
         for direction, destination in (("prev", previous), ("next", following)):
             link = re.search(rf'class="chapter-{direction}" href="([^"]+)"', text)
             if destination is None:
@@ -542,7 +554,7 @@ def test_optional_bevy_preview(dist: Path) -> None:
     if preview.is_file():
         text = preview.read_text()
         assert '<main class="renderer-page" data-page-turn>' in text
-        assert 'src="./bevy-preview.js"' in text and 'id="bevy-canvas"' in text
+        assert re.search(r'src="\./bevy-preview-[0-9a-f]{16}\.js"', text) and 'id="bevy-canvas"' in text
         assert 'aria-current="location">Viewers</a>' in text
         assert 'class="chapter-prev" href="./reconnect-viewer.html"' in text
         for asset in ("bevy-preview.js", "bevy-preview.css",

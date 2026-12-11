@@ -24,11 +24,15 @@ curl -i http://127.0.0.1:8787/api/runs \
   -d '{"preset":"quick","seeds":[1,2,3],"loss_percent":[0,30],"strategies":["freshest_first","value_per_byte"]}'
 ```
 
-Follow the response's `Location` header with a GET request. Its JSON `status` is `queued`, `running`, `complete`, or `failed`. A completed job includes a `batch` with the resolved settings and rows. Use `POST /api/recording` with one `preset`, `seed`, integer `loss_percent`, and `strategy` to download an RRD file.
+Follow the response's `Location` header with a GET request. Its JSON `status` is `queued`, `running`, `complete`, `cancelling`, `cancelled`, or `failed`. A completed job includes a `batch` with the resolved settings and rows. Use `POST /api/recording` with one `preset`, `seed`, integer `loss_percent`, and `strategy` to download an RRD file.
 
 Rules: up to 12 distinct unsigned 32-bit seeds, six distinct integer loss percentages from 0 to 100, and three distinct strategies. A grid can use at most 48 runs and 144 simulated hours. Up to six unfinished jobs are admitted, two run at once, and a full queue returns HTTP 429. There is one additional slot for recording generation. The JSON body limit is 8 KiB.
 
 Reloading the page preserves the run ID in the URL. The service keeps up to 32 jobs in memory and evicts the oldest finished job as new jobs arrive. Restarting the service clears those jobs and results. Download anything you want to keep.
+
+Use **Cancel batch** or `DELETE /api/runs/{id}` to stop a job. A queued batch is skipped; during a running batch, the current simulation case finishes before the worker stops. A canceled job has no partial results. If the queue was full when you canceled a waiting job, it can still return HTTP 429 until a worker skips that queue entry. A repeat cancellation is safe and leaves completed results intact. HTTP 204 acknowledges the request; poll the run until it leaves `cancelling` to confirm it has stopped.
+
+Use **Copy settings URL** when you want to keep or share the inputs. The URL fills in the form but never runs it. **Reopen this local run** points to the service's temporary job record instead, and will stop working after a restart or eviction.
 
 ## Run it separately from Pages
 

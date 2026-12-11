@@ -52,9 +52,14 @@
         <p class="muted" id="budget">At most 48 runs and 144 simulated hours per batch. The same seed is used for every selected strategy and loss rate.</p>
         <div class="actions">
           <button id="run" type="submit">Run batch</button>
+          <button id="cancel" type="button" class="secondary" hidden>Cancel batch</button>
+          <button id="copy-settings" type="button" class="secondary">Copy settings URL</button>
           <button id="reset-starter" type="button" class="secondary" hidden>Reset starter</button>
         </div>
       </form>
+      <p class="muted">A settings link fills in this form. It does not launch a batch.</p>
+      <label id="settings-fallback" hidden>Settings URL <input id="settings-link" type="url" readonly></label>
+      <p id="run-link-note" class="muted" hidden><a id="run-link">Reopen this local run</a>. This link expires when the local service restarts or drops old runs.</p>
       <noscript>The browser client needs JavaScript. The HTTP API can be called directly.</noscript>
     </section>
     <p id="status" class="status" role="status">Ready to run.</p>
