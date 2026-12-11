@@ -29,7 +29,7 @@ function ReplayControls({ replay }) {
         <Button onClick={replay.play} aria-pressed={playing}>{playing ? "Pause" : "Play"}</Button>
         <Button onClick={() => replay.camera("guided")} aria-pressed={camera === "guided"}>Guided camera</Button>
         <Button onClick={() => replay.camera(camera === "top" ? "guided" : "top")} aria-pressed={camera === "top"}>Top view</Button>
-        <time>{time(second)} / 60:00</time>
+        <time>{time(second)}<span className="replay-duration"> / 60:00</span></time>
       </div>
       <Slider.Root value={second} min={0} max={3600} step={1} onValueChange={replay.seek}>
         <Slider.Control className="replay-range">
@@ -37,7 +37,7 @@ function ReplayControls({ replay }) {
           <Slider.Thumb className="replay-range-thumb" aria-label="Simulation time" aria-valuetext={time(second)} />
         </Slider.Control>
       </Slider.Root>
-      <div className="react-replay-actions" aria-label="Jump to an event">
+      <div className="react-replay-actions" role="group" aria-label="Jump to an event">
         {stops.map(([second, label]) => <Button key={second} onClick={() => replay.seek(second)}>{label}</Button>)}
       </div>
     </div>

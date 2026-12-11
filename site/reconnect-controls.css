@@ -28,3 +28,49 @@
   .replay-mobile-tabs { display: block; }
   .replay-mobile-tabs [role="tablist"] { display: flex; gap: .45rem; margin-bottom: .55rem; }
 }
+
+/* Use one set of controls: above the scene on phones, below on desktop. */
+.mobile-scores { display: none; }
+@media (min-width: 701px) {
+  .replay-stage { display: flex; flex-direction: column; }
+  .replay-stage > .panels { order: -1; }
+}
+@media (max-width: 700px) {
+  .js-replay main.renderer-page { padding-block-start: .45rem; }
+  .js-replay .renderer-page .renderer-title { font-size: clamp(1.65rem, 7vw, 2.3rem); }
+  .js-replay .renderer-page .renderer-intro { margin: .25rem 0 .45rem; font-size: .875rem; }
+  .replay-stage .controls { margin: 0 0 .45rem; padding: .3rem .45rem; }
+  .replay-stage :is(.controls-row, .react-replay-actions) { gap: .2rem; }
+  .replay-stage :is(.controls button, .replay-mobile-tabs button) {
+    min-block-size: 44px;
+    font-size: .75rem;
+    line-height: 1.15;
+    padding: .2rem .3rem;
+  }
+  .replay-stage :is(.clock, .react-replay-actions time) { font-size: .75rem; }
+  .replay-stage .replay-duration { display: none; }
+  .replay-stage :is(.events, .react-replay-actions[aria-label]) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .replay-stage #scrub { margin: .25rem 0; }
+  .replay-stage .replay-range { min-height: 1.6rem; }
+  .replay-stage :is(.mobile-mode, .replay-mobile-tabs [role="tablist"]) { margin-bottom: .35rem; }
+  .replay-stage .panel header { padding: .28rem .45rem; justify-content: end; }
+  .replay-stage .panel header h2 { display: none; }
+  .replay-stage .panel canvas { height: clamp(230px, 38svh, 320px); }
+  .replay-stage .panel .status { font-size: .75rem; }
+  .replay-stage .scores { display: none; }
+  .mobile-scores {
+    display: table;
+    table-layout: fixed;
+    border-collapse: collapse;
+    width: 100%;
+    margin-top: .4rem;
+    font-size: .78rem;
+    font-variant-numeric: tabular-nums;
+    background: #102535;
+  }
+  .mobile-scores caption { text-align: left; font-weight: 700; padding: .35rem .4rem; }
+  .mobile-scores :is(th, td) { text-align: left; padding: .3rem .4rem; border: 1px solid #2a4657; }
+}

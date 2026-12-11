@@ -10,6 +10,11 @@ const scenes = Object.fromEntries(modes.map((name) => {
     status: $(name + "-status"), err: box.querySelector("[data-error]"),
     missing: box.querySelector("[data-missing]"), recovery: box.querySelector("[data-recovery]")}];
 }));
+const mobileScores = Object.fromEntries(modes.map((mode) => [
+  mode, Object.fromEntries(["error", "missing", "recovery"].map((field) => [
+    field, document.querySelector(`[data-mobile-score="${mode} ${field}"]`),
+  ])),
+]));
 const state = { t: 0, playing: false, camera: "guided", yaw: .4, pitch: .57, mobile: "partition" };
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let recordings;
@@ -196,30 +201,36 @@ function scores(scene, run, frame, name) {
   const present=frame[2].slice(0,3).filter(row=>row[3]!==null);
   const errors=present.map(v=>Math.hypot(v[3]-frame[0],v[4]-frame[1])).sort((a,b)=>a-b);
   const mid=errors.length>>1, median=errors.length===2 ? (errors[0]+errors[1])/2 : errors[mid];
-  scene.err.textContent=median===undefined ? "—" : (median/1000).toFixed(2)+" km";
-  scene.missing.textContent=(3-present.length)+"/3";
-  scene.recovery.textContent=state.t < 2400 ? "—" : run.recovery_s===null ? "Not reached" :
+  const error=median===undefined ? "—" : (median/1000).toFixed(2)+" km";
+  const missing=(3-present.length)+"/3";
+  const recovery=state.t < 2400 ? "—" : run.recovery_s===null ? "Not reached" :
     state.t < 2400+run.recovery_s ? "Waiting" : run.recovery_s===0 ? "Already there" : run.recovery_s+" s";
+  const mobile = mobileScores[name];
+  for (const [target, value] of [[scene.err,error],[scene.missing,missing],[scene.recovery,recovery],
+                                  [mobile.error,error],[mobile.missing,missing],[mobile.recovery,recovery]]) {
+    if(target.textContent!==value)target.textContent=value;
+  }
   const delivered=frame[3].filter(row=>row[2]).length;
-  scene.status.textContent=name==="partition"&&state.t>=300&&state.t<2400
+  const status=name==="partition"&&state.t>=300&&state.t<2400
     ? "Cross-group contact cut" : delivered ? delivered+" cross-group "+(delivered===1?"reception":"receptions") : "No cross-group reception this slot";
+  if(scene.status.textContent!==status)scene.status.textContent=status;
 }
 
 function draw(name) {
   const s=scenes[name], run=recordings[name], width=s.canvas.clientWidth,height=s.canvas.clientHeight;
+  const idx=Math.min(run.frames.length-1,Math.floor(state.t/10)), frame=run.frames[idx];
+  scores(s,run,frame,name);
   if(!width||!height||!s.ctx)return;
   const ratio=Math.min(2,devicePixelRatio||1), w=Math.round(width*ratio), h=Math.round(height*ratio);
   if(s.canvas.width!==w||s.canvas.height!==h){s.canvas.width=w;s.canvas.height=h;}
-  const idx=Math.min(run.frames.length-1,Math.floor(state.t/10)), frame=run.frames[idx];
   const p=projector(state.t,run.frames,width,height), ctx=s.ctx;
   ctx.setTransform(ratio,0,0,ratio,0,0);
   drawOcean(ctx,p,frame,width,height);drawLinks(ctx,p,frame,state.t);drawFleet(ctx,p,run.frames,idx,state.t);
-  scores(s,run,frame,name);
 }
 
 function describe(t) {
   if(t<300) return "Before the split, the west gliders have the first plume. The east gliders can receive those readings.";
-  if(t<1200) return "The left replay cuts every cross-group link. In the right replay, scattered deliveries can still get through.";
+  if(t<1200) return "The fleet split cuts every cross-group link. In the scattered-loss run, some deliveries still get through.";
   if(t<2400) return "The plume moves east. Watch the pale estimate rings: the west group can still point to the old source.";
   if(t<2520) return "Contact returns. Watch for an arc carrying a new reading to the west group and see when its estimates catch up.";
   return "Both groups can share observations again. The scores count only estimates that exist and show the missing ones separately.";
@@ -228,7 +239,7 @@ function describe(t) {
 function setTime(t) {
   state.t=clamp(t,0,3600);
   $("scrub").value=String(Math.round(state.t));
-  $("clock").textContent=clock(state.t)+" / 60:00";
+  $("clock-now").textContent=clock(state.t);
   $("caption").textContent=describe(state.t);
   if(recordings)modes.forEach(draw);
   notify();
