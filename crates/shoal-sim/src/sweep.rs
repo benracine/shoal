@@ -127,19 +127,6 @@ pub fn write_parquet(path: impl AsRef<Path>, rows: &[SweepRow]) -> io::Result<()
 ///
 /// Returns an I/O error if Arrow rejects the column layout.
 fn record_batch(rows: &[SweepRow]) -> io::Result<RecordBatch> {
-    let schema = Arc::new(Schema::new(vec![
-        Field::new("seed", DataType::UInt64, false),
-        Field::new("strategy", DataType::Utf8, false),
-        Field::new("loss", DataType::Float64, false),
-        Field::new("median_error_m", DataType::Float64, false),
-        Field::new("p95_error_m", DataType::Float64, false),
-        Field::new("median_status_age_s", DataType::Float64, false),
-        Field::new("tracking_fraction", DataType::Float64, false),
-        Field::new("bytes_sent", DataType::UInt64, false),
-        Field::new("estimate_fraction", DataType::Float64, false),
-        Field::new("estimated_median_error_m", DataType::Float64, true),
-        Field::new("estimated_p90_error_m", DataType::Float64, true),
-    ]));
     let seed: Vec<u64> = rows.iter().map(|r| r.seed).collect();
     let strategy: Vec<&str> = rows.iter().map(|r| r.strategy.name()).collect();
     let loss: Vec<f64> = rows.iter().map(|r| f64::from(r.loss)).collect();
@@ -173,7 +160,7 @@ fn record_batch(rows: &[SweepRow]) -> io::Result<RecordBatch> {
         .map(|r| r.coverage.p90_m.map(f64::from))
         .collect();
     RecordBatch::try_new(
-        schema,
+        sweep_schema(),
         vec![
             Arc::new(UInt64Array::from(seed)),
             Arc::new(StringArray::from(strategy)),
@@ -189,6 +176,23 @@ fn record_batch(rows: &[SweepRow]) -> io::Result<RecordBatch> {
         ],
     )
     .map_err(arrow_io)
+}
+
+/// Declares the stable column order for the per-run export.
+fn sweep_schema() -> Arc<Schema> {
+    Arc::new(Schema::new(vec![
+        Field::new("seed", DataType::UInt64, false),
+        Field::new("strategy", DataType::Utf8, false),
+        Field::new("loss", DataType::Float64, false),
+        Field::new("median_error_m", DataType::Float64, false),
+        Field::new("p95_error_m", DataType::Float64, false),
+        Field::new("median_status_age_s", DataType::Float64, false),
+        Field::new("tracking_fraction", DataType::Float64, false),
+        Field::new("bytes_sent", DataType::UInt64, false),
+        Field::new("estimate_fraction", DataType::Float64, false),
+        Field::new("estimated_median_error_m", DataType::Float64, true),
+        Field::new("estimated_p90_error_m", DataType::Float64, true),
+    ]))
 }
 
 /// Maps Arrow/Parquet errors into [`io::Error`] for the sweep binary surface.
