@@ -612,9 +612,29 @@ def test_reconnect_replay_uses_the_glide_profile(site: Path) -> None:
         assert 'fetch("./reconnect-replay.json")' in bevy_module.read_text()
 
 
+def test_published_sweep_matches_the_data() -> None:
+    """The chart and board must come from a complete published seed sweep."""
+    from chart_sweep import ORDER, aggregate_rows, load_rows_csv, render_svg, series_from_agg
+
+    rows = load_rows_csv(ROOT / "docs" / "data" / "sweep.csv")
+    expected = {(seed, loss, rule) for seed in range(1, 101)
+                for loss in (0.0, 0.1, 0.3, 0.5) for rule in ORDER}
+    keys = {(int(row["seed"]), float(row["loss"]), row["strategy"]) for row in rows}
+    assert len(rows) == len(expected) and keys == expected, "incomplete 100-seed sweep"
+    losses, series = series_from_agg(aggregate_rows(rows))
+    svg = render_svg(losses, series, seeds=100)
+    for path in (ROOT / "site" / "strategy-sweep.svg", ROOT / "docs" / "images" / "strategy-sweep.svg"):
+        assert path.read_text() == svg, f"{path.name}: regenerate from docs/data/sweep.csv"
+    values = re.findall(r"values: \[([0-9, ]+)\]", (ROOT / "site" / "ops.js").read_text())
+    assert len(values) == len(ORDER)
+    for rule, values_for_rule in zip(ORDER, values, strict=True):
+        assert [int(value) for value in values_for_rule.split(",")] == [round(x) for x in series[rule]]
+
+
 def main() -> None:
     test_site_source_pins_matching_viewer()
     test_landing_scores_are_from_the_replay()
+    test_published_sweep_matches_the_data()
     test_reconnect_replay_uses_the_glide_profile(ROOT / "site")
     check_replay_fallback((ROOT / "site" / "index.html").read_text())
     print(f"source OK: site pins Rerun {PIN} for the reference and paired reconnect recordings")
