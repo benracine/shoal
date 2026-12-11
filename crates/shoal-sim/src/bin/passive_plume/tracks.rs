@@ -6,7 +6,7 @@ use std::path::Path;
 
 use shoal_environment::Vec2;
 
-use super::{EAST, END_S, Tick};
+use super::{EAST, END_S, Tick, output};
 
 /// Prescribed ground speed, meters per second; no vehicle or control model.
 const SPEED: f32 = 0.3;
@@ -57,7 +57,7 @@ pub(super) fn csv(ticks: &[Tick], path: &Path) -> std::io::Result<()> {
     for tick in ticks {
         for track in Track::ALL {
             let position = track.position(tick.seconds);
-            let split = tick.concentration(position);
+            let split = tick.concentration(position).map(output::mg_per_m2);
             writeln!(
                 out,
                 "{},{},{:.2},{:.2},{:.6},{:.6},{:.6},{:.6}",
@@ -78,7 +78,7 @@ pub(super) fn csv(ticks: &[Tick], path: &Path) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::{SPEED, Track};
-    use crate::{STEP_S, SWITCH_S, run};
+    use crate::{STEP_S, SWITCH_S, output, run};
 
     /// Paired samples agree before the switch, then differ only by old material.
     /// @relation(R5.3, scope=function)
@@ -101,7 +101,9 @@ mod tests {
             .into_iter()
             .flat_map(|track| ticks.iter().map(move |tick| (track, tick)));
         for (track, tick) in samples {
-            let at_track = tick.concentration(track.position(tick.seconds));
+            let at_track = tick
+                .concentration(track.position(tick.seconds))
+                .map(output::mg_per_m2);
             let reset = at_track.reset(tick.active);
             if tick.seconds < SWITCH_S {
                 assert_eq!(
