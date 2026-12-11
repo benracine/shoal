@@ -1,6 +1,6 @@
 # Shoal
 
-**Similar packet loss. Very different outcomes.** In Shoal’s reconnect experiment, six underwater gliders share readings in 32-byte acoustic frames. At the same point in two recorded runs, the west gliders’ median plume location error was **3.91 km** after a sustained blackout and **0.22 km** under scattered loss. These are simulation results, not field measurements.
+**Similar packet loss. Very different outcomes.** In Shoal’s reconnect experiment, six underwater gliders share readings in 32-byte acoustic frames. At the same point in two recorded runs, the west gliders’ median plume location error was **3.92 km** after a sustained blackout and **0.11 km** under scattered loss. These are simulation results, not field measurements.
 
 **[Open the replay at 40:00](https://benracine.github.io/shoal/reconnect-viewer.html?t=2400)** · [Read the 12-seed comparison](https://benracine.github.io/shoal/docs/reconnect.html#first-result) · [Read the frame codec](crates/shoal-protocol/src/codec.rs#L1-L131) · [See the 32-byte test](crates/shoal-protocol/src/codec.rs#L177-L190)
 
