@@ -27,7 +27,7 @@
     if (tag === "CANVAS" || tag === "IFRAME") {
       return true;
     }
-    if (typeof el.closest === "function" && el.closest("#viewer, .controls, .mobile-mode, [role=slider], [role=tablist]")) {
+    if (typeof el.closest === "function" && el.closest("#viewer, .controls, .bevy-controls, .mobile-mode, [role=slider], [role=tablist]")) {
       return true;
     }
     return false;
