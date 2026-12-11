@@ -1,7 +1,7 @@
+import { lossPatterns as modes, replayScores, scoreTable } from "./replay-scores.js";
 import { bindRendererClock, openingSecond } from "./viewer-links.js";
 
 // A dependency-free perspective preview of the paired Rust simulation logs.
-const modes = ["partition", "independent"];
 const colors = ["#90e8ff", "#ffbc83"];
 const $ = (id) => document.getElementById(id);
 const scenes = Object.fromEntries(modes.map((name) => {
@@ -10,11 +10,7 @@ const scenes = Object.fromEntries(modes.map((name) => {
     status: $(name + "-status"), err: box.querySelector("[data-error]"),
     missing: box.querySelector("[data-missing]"), recovery: box.querySelector("[data-recovery]")}];
 }));
-const mobileScores = Object.fromEntries(modes.map((mode) => [
-  mode, Object.fromEntries(["error", "missing", "recovery"].map((field) => [
-    field, document.querySelector(`[data-mobile-score="${mode} ${field}"]`),
-  ])),
-]));
+const paintTable = scoreTable();
 const state = { t: 0, playing: false, camera: "guided", yaw: .4, pitch: .57, mobile: "partition" };
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let recordings;
@@ -198,18 +194,11 @@ function drawFleet(ctx,p,frames,index,t) {
 }
 
 function scores(scene, run, frame, name) {
-  const present=frame[2].slice(0,3).filter(row=>row[3]!==null);
-  const errors=present.map(v=>Math.hypot(v[3]-frame[0],v[4]-frame[1])).sort((a,b)=>a-b);
-  const mid=errors.length>>1, median=errors.length===2 ? (errors[0]+errors[1])/2 : errors[mid];
-  const error=median===undefined ? "—" : (median/1000).toFixed(2)+" km";
-  const missing=(3-present.length)+"/3";
-  const recovery=state.t < 2400 ? "—" : run.recovery_s===null ? "Not reached" :
-    state.t < 2400+run.recovery_s ? "Waiting" : run.recovery_s===0 ? "Already there" : run.recovery_s+" s";
-  const mobile = mobileScores[name];
-  for (const [target, value] of [[scene.err,error],[scene.missing,missing],[scene.recovery,recovery],
-                                  [mobile.error,error],[mobile.missing,missing],[mobile.recovery,recovery]]) {
-    if(target.textContent!==value)target.textContent=value;
+  const values = replayScores(run, frame, state.t);
+  for (const [target, value] of [[scene.err, values.error], [scene.missing, values.missing], [scene.recovery, values.recovery]]) {
+    if (target.textContent !== value) target.textContent = value;
   }
+  paintTable(name, values);
   const delivered=frame[3].filter(row=>row[2]).length;
   const status=name==="partition"&&state.t>=300&&state.t<2400
     ? "Cross-group contact cut" : delivered ? delivered+" cross-group "+(delivered===1?"reception":"receptions") : "No cross-group reception this slot";
@@ -230,9 +219,9 @@ function draw(name) {
 
 function describe(t) {
   if(t<300) return "Before the split, the west gliders have the first plume. The east gliders can receive those readings.";
-  if(t<1200) return "The fleet split cuts every cross-group link. In the scattered-loss run, some deliveries still get through.";
+  if(t<1200) return "The blackout cuts every link between east and west. In the scattered-loss run, some deliveries still get through.";
   if(t<2400) return "The plume moves east. Watch the pale estimate rings: the west group can still point to the old source.";
-  if(t<2520) return "Contact returns. Watch for an arc carrying a new reading to the west group and see when its estimates catch up.";
+  if(t<2520) return "Press Play and watch an arc carry a new reading west. Compare when the west groups find the plume.";
   return "Both groups can share observations again. The scores count only estimates that exist and show the missing ones separately.";
 }
 
@@ -254,8 +243,7 @@ function setPlaying(active) {
 
 function changeCamera(mode) {
   state.camera=mode;
-  $("camera").setAttribute("aria-pressed",String(mode==="guided"));
-  $("overhead").setAttribute("aria-pressed",String(mode==="top"));
+  $("camera").value = mode;
   setTime(state.t);
 }
 
@@ -281,10 +269,12 @@ function seek(t) {
 
 function bind() {
   $("play").onclick=togglePlaying;
-  $("camera").onclick=()=>changeCamera("guided");
-  $("overhead").onclick=()=>changeCamera(state.camera==="top"?"guided":"top");
+  $("camera").onchange=(event)=>changeCamera(event.target.value);
   $("scrub").oninput=(e)=>seek(Number(e.target.value));
-  for(const b of document.querySelectorAll("[data-time]")) b.onclick=()=>seek(Number(b.dataset.time));
+  $("jump").onchange = ({target}) => {
+    if (target.value !== "") seek(Number(target.value));
+    target.value = "";
+  };
   for(const name of modes){
     $("show-"+name).onclick=()=>selectRecording(name);
     let drag;
