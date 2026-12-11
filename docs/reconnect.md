@@ -14,6 +14,10 @@ Six gliders sample on two prescribed tracks, three on each side of the domain. A
 
 The independent-loss control has the same expected number of cross-group drops over the hour, among links in range. Its outages are scattered instead of concentrated around the plume change. Each policy gets the same eligible links and random draws for a given seed. The `flat` control uses horizontal range alone. The default `glide` profile reduces that range when two gliders are at different depths. They descend or climb at 0.125 m/s, turn at 400 m, and move horizontally at about 0.36–0.48 m/s. That makes the modeled paths slope about 15–19°, before the 3D renderer exaggerates depth. The depth penalty is a sensitivity model, not a prediction of the range of a real modem.
 
+## Why a ten-second slot?
+
+A full 32-byte frame takes 3.2 seconds to send at the modeled 80 bit/s. Sound needs another 3.3 seconds to cross 5 km, or 3.7 seconds at the reconnect model's 5.5 km maximum. That leaves about 3.1–3.5 seconds before the next glider transmits. The model leaves that time unused as guard time. It doesn't simulate modem coding overhead, multipath, or errors in the clocks that assign the slots.
+
 ## What goes in a frame
 
 - **Freshest:** send the newest readings from the last ten minutes.
@@ -25,6 +29,34 @@ The independent-loss control has the same expected number of cross-group drops o
 With the slower glide profile, 35.8% of eligible cross-group frames got through in the partition runs, versus 35.3% under scattered loss (12 seeds per packing rule). The earlier, steeper dive cycle gave 43.9% and 43.3%, respectively. In all 12 seeds for each packing rule, the west group already met the recovery criterion at minute 40 under scattered loss. It took 40 more seconds after the blackout in every seed.
 
 The peer summary used six of the 32 bytes and carried one fewer reading. It had no payoff on this recovery measure. One likely reason: the east gliders crossed nearly the same patch, so even a simple sending rule could pass along a useful reading. To test that explanation, move the eastern tracks apart and see whether the summary helps when different gliders bring back genuinely different readings.
+
+### The same hour looked different around each event
+
+For the published pair, these are successful cross-group receptions divided by eligible ones, grouped by send time. A frame sent exactly at 20:00 or 40:00 belongs to the bin after that boundary.
+
+| Interval | Blackout | Scattered loss |
+| --- | ---: | ---: |
+| 18:00–20:00 | 0 / 35 | 12 / 35 |
+| 20:00–22:00 | 0 / 32 | 7 / 32 |
+| 38:00–40:00 | 0 / 20 | 9 / 20 |
+| 40:00–42:00 | 19 / 19 | 9 / 19 |
+
+Matching loss over the full hour does not match opportunities at the time of the plume move. Receptions here count traffic in both directions, not how many messages brought a useful new west-group reading.
+
+### A snapshot is not the whole run
+
+Both conditions had an estimate at every west-glider sample in the showcased hour, so substituting the center of the area for unavailable estimates leaves these two medians unchanged. The 90th percentile reports a tail the median can hide.
+
+| Whole recorded hour | Blackout | Scattered loss |
+| --- | ---: | ---: |
+| West estimates available | 100% | 100% |
+| Median west estimation error | 446 m | 209 m |
+| 90th-percentile west estimation error | 3,968 m | 439 m |
+| Time with fewer than two estimates within 1.5 km | 20 min 40 s | 3 min 40 s |
+
+From 40:00 to 42:00 the last row becomes 40 s versus 0 s. The 40:00 frame illustrates the gap at that moment; this interval count shows how long the group stayed outside the scoring radius. In a run with fewer than two estimates available, intervals are reported separately as unavailable, not as accurate or inaccurate. These numbers represent the one published pair, not the sweep.
+
+Run `python3 scripts/reconnect_evidence.py site/reconnect-replay.json --contacts output/reconnect` to reproduce the tables using the replay and the generated contact CSVs.
 
 ## What to look for
 
@@ -49,6 +81,37 @@ Open `partition/reconnect.rrd` and `independent/reconnect.rrd` under `output/rec
 To reproduce the earlier, steeper dive cycle, run `cargo run --release --locked -p shoal-sim --bin reconnect -- --legacy`. It writes to `output/reconnect-legacy/` without replacing the current results. [The Rerun page](../site/index.html) also links to the archived paired recording.
 
 The tracks are prescribed so the experiment isolates communication. It does not model how steering in response to the new estimate would change the tracks or assess performance at sea.
+
+## Does forty seconds generalize?
+
+No. The default 40 seconds came from the tracks and the order in which gliders could send. Rotate ownership of the 10-second slots without moving the outage, plume switch, or sample clock. Across twelve seeds and all three packing rules, each rotation gave the listed time after the blackout. Scattered loss already met the criterion when contact returned for all six rotations. Recompute the matched scattered loss probability each time because the rotation changes which links are in range during the cut.
+
+| First sender in slot rotation | West 1 | West 2 | West 3 | East 1 | East 2 | East 3 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Blackout recovery | 40 s | 30 s | 20 s | 10 s | 10 s | 50 s |
+| Scattered-loss recovery | 0 s | 0 s | 0 s | 0 s | 0 s | 0 s |
+
+Timing the plume change differently can reverse the comparison. With the default slot order, if the plume moves at 02:00, both conditions have caught up by 40:00. When it moves at 39:00, the median is 40 seconds after the blackout versus 395 seconds with scattered loss across the seed/policy combinations. Here the blackout lifted entirely at 40:00, while scattered loss continued. With all peer receptions blocked and the plume moving at the original 20:00, none of the west groups recovered by 60:00.
+
+Run `cargo run --release --locked -p shoal-sim --bin reconnect -- --sensitivity` to generate `output/reconnect-sensitivity/comparison.csv`. It records one row per control, seed, policy, and loss pattern without replacing the default recording. The recovery clock starts at the later of the plume move and the return of contact, so a correct estimate of the old source does not count as finding a plume that has yet to move.
+
+### Other model checks
+
+Each row changes one assumption in the glide-profile experiment and keeps the 12 seeds, three packing rules, and 20:00 source switch. The first group is the one that started near the old source. Changing that group’s physical tracks does not reflect the simulated current field.
+
+| Change | Explanation | Median after blackout | Median with other loss |
+| --- | --- | ---: | ---: |
+| Swap group tracks | Gliders in the first group sample the east tracks; the plume moves west. | 60 s | 0 s |
+| Soft range | Delivery tapers linearly from 4.5 to 5.5 km of separation plus depth penalty. | 90 s | 0 s |
+| Minute-long bursts | Instead of independent drops, cross-group links share one loss draw per minute. | 40 s | 0 s |
+
+Fixed transmission offsets of 0–2 seconds, a four-cell observation grid, a shorter or longer sending window (5 or 20 minutes), and changes to the peer-summary age term (half weight at 2.5 or 10 minutes) all retained the default 40 s versus 0 s for this recovery score. Those checks vary what was sent or when; they do not verify the estimator under coarser sensors or real modem timing errors.
+
+The taper drops additional traffic under both conditions: about 21.7% of cross-group links with a nonzero chance of delivery get through. The burst comparison matches expected losses, not exactly how many each seed happened to draw. These are sensitivity cases in a synthetic model, not measurements of acoustic range or outages at sea.
+
+### Loss and corruption are different
+
+This reconnect experiment removes reception opportunities. It does not inject bit errors into packets it delivers. The twelve-glider sweep separately models a single-bit flip in 2% of frames that survive its range and drop rules. Protocol tests deliberately damage encoded frames and check rejection; that verifies the checksum behavior, not the 2% model input or an error rate for an actual acoustic channel.
 
 ## A 3D replay
 
