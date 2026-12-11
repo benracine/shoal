@@ -2,7 +2,9 @@
 
 Twenty minutes into the run, a new plume appears to the east. The gliders on that side pick it up. For the next twenty minutes, the three to the west hear nothing from them. In the comparison run there's no blackout: some messages still go missing, but a few new readings make it west.
 
-## 1. Does it matter when frames are lost?
+<a id="1-does-it-matter-when-frames-are-lost"></a>
+
+## 1. Blackout vs. Scattered Loss
 
 [Open the 3D replay at 40:00](../site/reconnect-viewer.html?t=2400). That's when the two groups can talk again. Compare the west gliders' estimates with the green plume marker. After the blackout, their median error is **3.91 km**. With scattered loss it's **0.22 km**.
 
@@ -10,7 +12,9 @@ In **Jump to**, choose **First new west readings**. The first recorded send slot
 
 [See what changes when a different glider transmits first](reconnect.md#does-forty-seconds-generalize). Both recordings are from the simulation.
 
-## 2. Can the fleet agree and still be wrong?
+<a id="2-can-the-fleet-agree-and-still-be-wrong"></a>
+
+## 2. Navigation Drift
 
 In the next experiment, all the messages get through. After three hours, three gliders put the plume **within 42 m** of each other. On average, their estimates are **1.6 km from the true center**.
 
@@ -20,9 +24,9 @@ The gliders can't get a GPS fix underwater, and their estimates of their own pos
 
 <!-- NAVIGATION_DRIFT_ASSETS -->
 
-## 3. Run a batch with your own settings
+## 3. What to Send
 
-You can watch either recording online. To try a different loss rate or sending rule, start Scenario Lab from your Shoal checkout:
+The blackout replay is about when messages get through. [What to Send](results.md) asks what belongs in those messages. You can read the results online. To try a different loss rate or sending rule yourself, start Scenario Lab from your Shoal checkout:
 
 ```sh
 cargo run --release --locked -p shoal-lab

@@ -8,7 +8,7 @@ In the twelve-glider study, a different glider can send every ten seconds. Each 
 
 ## Scope
 
-The [six-glider replay](walkthrough.md) shows why it matters when a message goes missing. The [twelve-glider study](results.md) holds the fleet and ocean fixed and compares three ways of choosing readings. Its results describe that model, not a deployment at sea.
+[Blackout vs. Scattered Loss](reconnect.md) shows why it matters when a message goes missing. [What to Send](results.md) holds the fleet and ocean fixed and compares three ways of choosing readings. Its results describe that model, not a deployment at sea.
 
 ## Reference run
 
