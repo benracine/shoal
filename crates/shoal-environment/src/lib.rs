@@ -3,7 +3,7 @@
 //! The ocean is a local Cartesian square. The origin is the southwest corner,
 //! X increases east, and Y increases north. Positions and offsets are in meters.
 //! This frame has no latitude, longitude, or geographic projection. Depth is
-//! not a component of [Vec2]; where modeled, it is in meters below the surface
+//! not a component of [`Vec2`]; where modeled, it is in meters below the surface
 //! and positive downward.
 //!
 //! Transcendental functions come from `libm`, not the platform C library, so results are
