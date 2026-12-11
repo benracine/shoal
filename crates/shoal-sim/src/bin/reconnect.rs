@@ -1223,10 +1223,9 @@ mod tests {
     use shoal_protocol::{Frame, Obs, ObsKey, Stamp, level};
     use shoal_sim::Outcome;
 
-    /// @relation(R3.6, scope=function)
-    #[test]
-    fn late_reception_cannot_change_a_sample_but_a_tie_can() {
-        use super::{Environment, GRID, PendingReception, Receptions, Transmission};
+    /// Build two receptions in send order: one late, then one tied with the sample.
+    fn sample_boundary_fixture(policy: Policy) -> ([Sampler; 3], super::Receptions) {
+        use super::{PendingReception, Receptions, Transmission};
 
         let mut sender = Sampler::new(0, 0);
         sender.node.observe(
@@ -1237,12 +1236,11 @@ mod tests {
                 level: level(0.9),
             },
         );
-        let policy = Policy::PeerSummary;
         let (bytes, obs) = sender
             .transmit(policy, Stamp::from_secs(0), Setup::default())
             .expect("valid frame");
-        let mut fleet = [sender, Sampler::new(1, 1), Sampler::new(2, 2)];
-        let mut receptions = Receptions {
+        let fleet = [sender, Sampler::new(1, 1), Sampler::new(2, 2)];
+        let receptions = Receptions {
             records: vec![
                 Transmission {
                     sent_ms: 0,
@@ -1278,6 +1276,16 @@ mod tests {
                 },
             ],
         };
+        (fleet, receptions)
+    }
+
+    /// @relation(R3.6, scope=function)
+    #[test]
+    fn late_reception_cannot_change_a_sample_but_a_tie_can() {
+        use super::{Environment, GRID};
+
+        let policy = Policy::PeerSummary;
+        let (mut fleet, mut receptions) = sample_boundary_fixture(policy);
         let env = Environment::new(GRID.size);
         let now = Stamp::from_secs(10);
         receptions
