@@ -1,0 +1,71 @@
+/* Shared site colors are prepended from style.css by the Pages builder. */
+:root .navy, html.navy {
+    --bg: var(--shoal-book-bg);
+    --fg: var(--text);
+    --sidebar-bg: var(--panel);
+    --sidebar-fg: var(--text);
+    --sidebar-active: var(--accent);
+    --sidebar-spacer: var(--line);
+    --scrollbar: var(--muted);
+    --icons: var(--muted);
+    --icons-hover: var(--text);
+    --links: var(--accent);
+    --quote-bg: var(--panel);
+    --quote-border: var(--line);
+    --table-border-color: var(--line);
+    --table-header-bg: var(--panel-2);
+    --table-alternate-bg: var(--panel);
+    --searchbar-bg: var(--panel);
+    --searchbar-fg: var(--text);
+    --searchbar-border-color: var(--line);
+    --searchresults-header-fg: var(--muted);
+    color-scheme: dark;
+}
+
+html { font-family: var(--sans); --shoal-header-height: 54.6px; }
+body { font-family: var(--sans); }
+/* mdBook uses a 10px rem. Keep the site bar at the same physical scale. */
+header.docs-chrome {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 150;
+    padding: 4.8px clamp(8.8px, 2vw, 20px);
+    gap: 0 12.8px;
+    font-size: 14px;
+}
+.docs-chrome .brand .name { font-size: 16.8px; }
+.docs-chrome .view-tabs a { padding-inline: 10.4px; }
+#mdbook-body-container { padding-block-start: var(--shoal-header-height); }
+#mdbook-sidebar { top: var(--shoal-header-height); }
+#mdbook-menu-bar.sticky,
+#mdbook-menu-bar-hover-placeholder,
+#mdbook-menu-bar-hover-placeholder:hover + #mdbook-menu-bar,
+#mdbook-menu-bar:hover,
+html.sidebar-visible #mdbook-menu-bar { top: var(--shoal-header-height) !important; }
+.content main { max-width: 74rem; font-size: 1.6rem; }
+.content main :is(h1, h2, h3, h4) { scroll-margin-top: calc(var(--shoal-header-height) + var(--menu-bar-height) + 1rem); }
+.content main h1 { font-size: 2.65rem; line-height: 1.25; }
+.content main h2 { font-size: 2.1rem; }
+.content main .contents-heading { font-size: 1.75rem; margin: 2.1rem 0 .65rem; }
+.content main table { display: block; max-width: 100%; overflow-x: auto; }
+@media (max-width: 640px) {
+    html { --shoal-header-height: 98.6px; }
+    .docs-chrome .view-tabs a { padding-inline: 2.4px; }
+}
+.content .contents-index .contents-heading { border-top: 1px solid var(--line); padding-top: 1.4rem; }
+.content .contents-links { padding-inline-start: 2.5rem; }
+.content .contents-links li { margin-block: .9rem; }
+.content .contents-links li p { margin-block: .15rem 0; }
+/* Use mdBook's native copy behavior with an always-visible separate control column. */
+.content pre:has(> .buttons) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: .55rem;
+}
+.content pre:has(> .buttons) > code { grid-area: 1 / 1; min-width: 0; align-self: center; }
+.content pre > .buttons { grid-area: 1 / 2; position: static; align-self: start; visibility: visible; opacity: 1; }
+.content pre > .buttons button { min-width: 44px; min-height: 44px; }
+.content pre > .buttons button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.content pre > .result { grid-column: 1 / -1; }
