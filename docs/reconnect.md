@@ -1,6 +1,6 @@
 <a id="when-the-fleet-reconnects"></a>
 
-# Blackout vs. Scattered Loss
+# Network Partition vs. Independent Loss
 
 The two runs deliver roughly the same share of messages over an hour. They deliver them at different times. After a blackout, the west gliders need another 40 seconds to catch up. With messages lost here and there instead, the west gliders have already caught up by the time the blackout would have lifted. Sending a six-byte summary of recent readings didn't close that gap.
 
@@ -12,7 +12,7 @@ cargo run --release --locked -p shoal-sim --bin reconnect
 
 ## Setup
 
-Six gliders sample on two prescribed tracks, three on each side of the domain. At minute 5, the blackout (a network partition) cuts all cross-group links. At minute 20, a replacement plume appears near the east group. At minute 40, cross-group links can carry frames again. All runs end at minute 60. The reset is a deliberate stress test: both groups must discard an outdated picture of the plume, so the experiment can isolate when new readings reach the west. The [Plume After the Switch](passive-plume.md) looks at the physical effect this reset leaves out: material already released stays in the water.
+Six gliders sample on two prescribed tracks, three on each side of the domain. At minute 5, the blackout (a network partition) cuts all cross-group links. At minute 20, a replacement plume appears near the east group. At minute 40, cross-group links can carry frames again. All runs end at minute 60. The reset is a deliberate stress test: both groups must discard an outdated picture of the plume, so the experiment can isolate when new readings reach the west. The [Tracer Persistence After a Source Switch](passive-plume.md) looks at the physical effect this reset leaves out: material already released stays in the water.
 
 The independent-loss control has the same expected number of cross-group drops over the hour, among links in range. Its outages are scattered instead of concentrated around the plume change. Each policy gets the same eligible links and random draws for a given seed. The `flat` control uses horizontal range alone. The default `glide` profile reduces that range when two gliders are at different depths. They descend or climb at 0.125 m/s, turn at 400 m, and move horizontally at about 0.36–0.48 m/s. That makes the modeled paths slope about 15–19°, before the 3D renderer exaggerates depth. The depth penalty is a sensitivity model, not a prediction of the range of a real modem.
 
@@ -113,7 +113,7 @@ The taper drops additional traffic under both conditions: about 21.7% of cross-g
 
 ### Loss and corruption are different
 
-This reconnect experiment removes reception opportunities. It does not inject bit errors into packets it delivers. What to Send separately models a single-bit flip in 2% of frames that survive its range and drop rules. Protocol tests deliberately damage encoded frames and check rejection; that verifies the checksum behavior, not the 2% model input or an error rate for an actual acoustic channel.
+This reconnect experiment removes reception opportunities. It does not inject bit errors into packets it delivers. The Acoustic Frame Packing study separately models a single-bit flip in 2% of frames that survive its range and drop rules. Protocol tests deliberately damage encoded frames and check rejection; that verifies the checksum behavior, not the 2% model input or an error rate for an actual acoustic channel.
 
 ## A 3D replay
 

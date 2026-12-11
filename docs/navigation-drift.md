@@ -1,4 +1,6 @@
-# Navigation Drift
+<a id="navigation-drift"></a>
+
+# Dead-Reckoning Drift
 
 A glider can measure a chemical concentration correctly and still put it in the wrong place on a map. It gets a GPS fix at the surface. Once underwater, it has to estimate how far it's traveled since that fix. That's dead reckoning. If it misses how much the current has carried it, the coordinates it sends with each reading will be off too. [Woods Hole Oceanographic Institution](https://www.whoi.edu/oceanus/feature/robots-to-the-rescue/) describes this problem in field operations.
 

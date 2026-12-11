@@ -1,6 +1,6 @@
 <a id="results"></a>
 
-# What to Send
+# Acoustic Frame Packing
 
 Suppose a glider has more readings than it can fit in one message. Should it just send the newest ones? In the twelve-glider study, trying to send what the others were most likely to need helped a little. Either approach worked better than cycling through the readings in a fixed order.
 
@@ -10,10 +10,10 @@ Suppose a glider has more readings than it can fit in one message. Should it jus
 
 | Runs | Question |
 | --- | --- |
-| What to Send (twelve gliders) | Which way of packing the same 32-byte message keeps estimates closest to the plume over 12 hours? |
-| [Blackout vs. Scattered Loss](reconnect.md) (six gliders) | Does the timing of lost messages change how long the west group takes to recover? |
-| [Navigation Drift](navigation-drift.md) (three gliders) | Can the gliders agree and still be wrong because they mislabel where they sampled? |
-| [Plume After the Switch](passive-plume.md) | What remains of an old release after a source moves? This comparison studies the tracer field, not fleet behavior. |
+| Acoustic Frame Packing (twelve gliders) | Which way of packing the same 32-byte message keeps estimates closest to the plume over 12 hours? |
+| [Network Partition vs. Independent Loss](reconnect.md) (six gliders) | Does the timing of lost messages change how long the west group takes to recover? |
+| [Dead-Reckoning Drift](navigation-drift.md) (three gliders) | Can the gliders agree and still be wrong because they mislabel where they sampled? |
+| [Tracer Persistence After a Source Switch](passive-plume.md) | What remains of an old release after a source moves? This comparison studies the tracer field, not fleet behavior. |
 
 <a id="what-the-comparison-measures"></a>
 
@@ -59,9 +59,9 @@ In the same 12-seed spot check at 30% loss, the lowest typical error did not mea
 
 ## What the follow-up experiments found
 
-- [Blackout vs. Scattered Loss](reconnect.md): After a sustained split, median recovery took 40 seconds in this setup for all three packing rules. The six-byte summary did not shorten recovery.
-- [Navigation Drift](navigation-drift.md): In the launch-only run, the gliders' final estimates agreed to within 42 m while averaging 1.60 km from the true plume center. Agreement was a poor proxy for accuracy.
-- [Plume After the Switch](passive-plume.md): Ten minutes after the source switched, the same probe read 129 mg/m² when the old tracer was retained and 25 mg/m² when it was cleared. The difference was tracer already in the water.
+- [Network Partition vs. Independent Loss](reconnect.md): After a sustained split, median recovery took 40 seconds in this setup for all three packing rules. The six-byte summary did not shorten recovery.
+- [Dead-Reckoning Drift](navigation-drift.md): In the launch-only run, the gliders' final estimates agreed to within 42 m while averaging 1.60 km from the true plume center. Agreement was a poor proxy for accuracy.
+- [Tracer Persistence After a Source Switch](passive-plume.md): Ten minutes after the source switched, the same probe read 129 mg/m² when the old tracer was retained and 25 mg/m² when it was cleared. The difference was tracer already in the water.
 
 ## What is grounded in field practice?
 

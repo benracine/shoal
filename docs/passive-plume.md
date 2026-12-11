@@ -1,6 +1,6 @@
 <a id="when-the-plume-source-moves"></a>
 
-# Plume After the Switch
+# Tracer Persistence After a Source Switch
 
 At minute 30, one source shuts off and another starts 750 m to the east. The material from the old source is still in the water. The current keeps carrying it as it spreads and thins out. The replay shows that on the left. On the right, the simulation clears the old material at the moment of the switch so you can see what the new source would produce on its own. Both panels use the same current and color scale.
 

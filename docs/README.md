@@ -4,13 +4,13 @@ Three underwater gliders are still putting a plume near its old source. Three ot
 
 [Open the replay and walkthrough](walkthrough.md).
 
-## Four ways to read the simulation
+## Experiments
 
-- [Blackout vs. Scattered Loss](reconnect.md) compares a blackout with messages lost here and there.
-- [Navigation Drift](navigation-drift.md) shows what happens when the readings arrive with the wrong locations.
-- [Plume After the Switch](passive-plume.md) traces the material that stays in the water after the original source shuts off.
+- [Network Partition vs. Independent Loss](reconnect.md) compares a blackout with messages lost here and there.
+- [Dead-Reckoning Drift](navigation-drift.md) shows what happens when the readings arrive with the wrong locations.
+- [Tracer Persistence After a Source Switch](passive-plume.md) traces the material that stays in the water after the original source shuts off.
 
-- [What to Send](results.md) compares three ways to fill a 32-byte message. The reference replay shows one run from that twelve-glider study. See [how it was set up](scenario.md).
+- [Acoustic Frame Packing](results.md) compares three ways to fill a 32-byte message. The reference replay shows one run from that twelve-glider study. See [how it was set up](scenario.md).
 
 ## Reference
 

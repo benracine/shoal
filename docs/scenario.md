@@ -1,6 +1,6 @@
 # Scenario
 
-Four gliders follow a chemical plume while eight survey the surrounding water on fixed headings. They spend twelve hours in the same 10 km by 10 km patch of simulated ocean. In [What to Send](results.md), the gliders keep the same jobs. What changes is how they pick which readings to send.
+Four gliders follow a chemical plume while eight survey the surrounding water on fixed headings. They spend twelve hours in the same 10 km by 10 km patch of simulated ocean. In [Acoustic Frame Packing](results.md), the gliders keep the same jobs. What changes is how they pick which readings to send.
 
 ## A reference run
 
