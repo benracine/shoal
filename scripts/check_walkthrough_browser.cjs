@@ -100,8 +100,8 @@ async function testPublic(browser, publicUrl) {
   const plain = await browser.newPage({javaScriptEnabled: false, viewport: {width: 390, height: 800}});
   try {
     await plain.goto(new URL("docs/walkthrough.html", site).href);
-    await plain.getByRole("heading", {name: /Navigation Drift/}).waitFor();
-    await plain.getByRole("heading", {name: /Blackout vs\. Scattered Loss/}).waitFor();
+    await plain.getByRole("heading", {name: /Dead-Reckoning Drift/}).waitFor();
+    await plain.getByRole("heading", {name: /Network Partition vs\. Independent Loss/}).waitFor();
   } finally {
     await plain.close();
   }
