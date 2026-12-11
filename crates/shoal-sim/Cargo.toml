@@ -16,7 +16,7 @@ shoal-environment.workspace = true
 shoal-vehicle.workspace = true
 shoal-protocol.workspace = true
 libm.workspace = true
-uom = { version = "0.38.0", default-features = false, features = ["f64", "si", "std"] }
+uom = { version = "0.38.0", default-features = false, features = ["f32", "f64", "si", "std"] }
 rerun.workspace = true
 arrow.workspace = true
 parquet.workspace = true
