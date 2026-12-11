@@ -19,6 +19,7 @@ on:
       - "README.md"
       - "CONTRIBUTING.md"
       - "docs/**"
+      - "book/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "justfile"
@@ -63,6 +64,14 @@ jobs:
           python-version: "3.12"
       - name: Install StrictDoc
         run: pip install strictdoc
+      - name: Install mdBook v0.5.2
+        run: |
+          archive=mdbook-v0.5.2-x86_64-unknown-linux-musl.tar.gz
+          curl -fsSLo "$RUNNER_TEMP/$archive" "https://github.com/rust-lang/mdBook/releases/download/v0.5.2/$archive"
+          echo "8e9d802bbecea34380aabfc65bec4fdba23c07453ef2c7e06fa34c282082e2c4  $RUNNER_TEMP/$archive" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/mdbook"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/mdbook"
+          echo "$RUNNER_TEMP/mdbook" >> "$GITHUB_PATH"
       - name: Compile shoal-sim (release)
         run: cargo build --release --locked -p shoal-sim
       - name: Record the curated scenario
