@@ -102,6 +102,14 @@ async function checkReaderContents(browser) {
 
 async function checkRustdoc(browser) {
   const page = await browser.newPage({viewport: {width: 1280, height: 900}});
+  const api = new URL("rustdoc/", base).href;
+  await page.goto(api);
+  const reference = page.frameLocator('iframe[name="shoal-rustdoc"]');
+  await reference.getByRole("heading", {level: 1, name: /Crate shoal_\s*environment/}).waitFor();
+  assert.equal(await reference.locator("html").getAttribute("data-theme"), "ayu");
+  await page.getByRole("navigation", {name: "Rust crates"}).getByRole("link", {name: "shoal-protocol"}).click();
+  await reference.getByRole("heading", {level: 1, name: /Crate shoal_\s*protocol/}).waitFor();
+  assert.equal(page.url(), api, "switching crates stays under the shared header");
   await page.goto(new URL("rustdoc/shoal_sim/struct.Run.html", base).href);
   const sidebar = page.locator("nav.sidebar");
   await sidebar.getByText("Crates", {exact: true}).click();
