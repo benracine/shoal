@@ -14,6 +14,10 @@
 //! vehicle does not transmit into a signal still in the water. A satellite
 //! TDMA schedule leaves the same kind of guard for light-time.
 
+use uom::si::f64::{Length, Time, Velocity};
+use uom::si::time::millisecond;
+use uom::si::velocity::meter_per_second;
+
 use crate::rng::Rng;
 
 /// Slot length, milliseconds.
@@ -24,8 +28,6 @@ pub const SLOT_MS: u64 = 10_000;
 /// same 32 bytes, because of coding; the 10 s slot still clears that
 /// longer packet plus 5 km of propagation.
 pub const MS_PER_BYTE: u64 = 100;
-/// Speed of sound in seawater, meters per millisecond.
-const SOUND_M_PER_MS: f32 = 1.5;
 
 /// The channel's parameters.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -72,19 +74,35 @@ impl Channel {
     }
 
     /// Milliseconds from the start of a slot until a frame of `bytes` has
-    /// fully arrived `distance_m` away.
+    /// fully arrived at a receiver the given distance away.
+    ///
+    /// Time and distance are different quantities, so passing the former as
+    /// the latter is a type error.
+    ///
+    /// ```compile_fail
+    /// use shoal_sim::channel::Channel;
+    /// use uom::si::{f64::Time, time::second};
+    ///
+    /// let _ = Channel::arrival_ms(32, Time::new::<second>(3.0));
+    /// ```
     #[must_use]
     #[expect(
         clippy::as_conversions,
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
-        reason = "distances are non-negative and far below u64::MAX ms"
+        reason = "retain the original f32 millisecond quantization and saturating cast"
     )]
-    pub fn arrival_ms(bytes: usize, distance_m: f32) -> u64 {
+    #[expect(
+        clippy::arithmetic_side_effects,
+        reason = "the typed division uses a fixed finite nonzero sound speed"
+    )]
+    pub fn arrival_ms(bytes: usize, distance: Length) -> u64 {
         let airtime = u64::try_from(bytes)
             .unwrap_or(u64::MAX)
             .saturating_mul(MS_PER_BYTE);
-        let propagation = (distance_m.max(0.0) / SOUND_M_PER_MS).round() as u64;
+        let sound_speed = Velocity::new::<meter_per_second>(1_500.0_f64);
+        let travel_time: Time = distance / sound_speed;
+        let propagation = (travel_time.get::<millisecond>().max(0.0) as f32).round() as u64;
         airtime.saturating_add(propagation)
     }
 }
@@ -95,6 +113,11 @@ impl Channel {
     reason = "tests panic on failure by design"
 )]
 mod tests {
+    use uom::si::{
+        f64::Length,
+        length::{kilometer, meter},
+    };
+
     use super::{Channel, Fate, SLOT_MS};
     use crate::rng::Rng;
 
@@ -106,8 +129,8 @@ mod tests {
 
     #[test]
     fn a_full_frame_at_full_range_fits_in_its_slot() {
-        let prop = Channel::arrival_ms(0, CHANNEL.range_m);
-        let ms = Channel::arrival_ms(32, CHANNEL.range_m);
+        let prop = Channel::arrival_ms(0, Length::new::<meter>(f64::from(CHANNEL.range_m)));
+        let ms = Channel::arrival_ms(32, Length::new::<meter>(f64::from(CHANNEL.range_m)));
         assert_eq!(ms, 3_200 + prop, "payload airtime plus propagation");
         assert!(ms < SLOT_MS, "arrives before the next slot starts");
         assert!(
@@ -118,6 +141,61 @@ mod tests {
             5_000_u64.saturating_add(prop) < SLOT_MS,
             "a rate-0 signal with its cycle-init probe still fits"
         );
+    }
+
+    #[test]
+    fn arrival_preserves_every_relevant_millisecond_rounding_boundary() {
+        for integer_ms in 0..=4_000_u16 {
+            // The exact half-millisecond tie, and the neighboring f32 metre values.
+            let tie_m = (f32::from(integer_ms) + 0.5) * 1.5;
+            for distance_m in [tie_m.next_down(), tie_m, tie_m.next_up()] {
+                assert_eq!(
+                    propagation_ms(distance_m),
+                    legacy_propagation_ms(distance_m),
+                    "distance {distance_m:?} m"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn arrival_keeps_zero_negative_and_saturating_edges() {
+        for distance_m in [
+            0.0,
+            -0.0,
+            -1.0,
+            f32::NAN,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            f32::MAX,
+            5_000.0,
+            5_500.0,
+        ] {
+            assert_eq!(
+                propagation_ms(distance_m),
+                legacy_propagation_ms(distance_m)
+            );
+        }
+        assert_eq!(
+            Channel::arrival_ms(32, Length::new::<kilometer>(1.5_f64)),
+            4_200
+        );
+    }
+
+    /// Calls the new typed boundary from an original metre-valued test input.
+    fn propagation_ms(distance_m: f32) -> u64 {
+        Channel::arrival_ms(0, Length::new::<meter>(f64::from(distance_m)))
+    }
+
+    /// Evaluates the old float calculation independently of the typed path.
+    #[expect(
+        clippy::as_conversions,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "the original propagation formula is the compatibility oracle"
+    )]
+    fn legacy_propagation_ms(distance_m: f32) -> u64 {
+        (distance_m.max(0.0) / 1.5).round() as u64
     }
 
     #[test]

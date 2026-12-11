@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BinaryHeap};
 use shoal_environment::{Environment, Vec2};
 use shoal_protocol::{Grid, Node, Obs, Stamp, Status, Strategy, VehicleId, level};
 use shoal_vehicle::{DETECTION_THRESHOLD, Mode, Role, Vehicle};
+use uom::si::{f64::Length, length::meter};
 
 use crate::channel::{Channel, Fate, SLOT_MS};
 use crate::rng::Rng;
@@ -454,7 +455,10 @@ impl Sim {
                 continue;
             }
             let distance = origin.distance(m.vehicle.position);
-            let arrival_ms = now_ms.saturating_add(Channel::arrival_ms(bytes.len(), distance));
+            let arrival_ms = now_ms.saturating_add(Channel::arrival_ms(
+                bytes.len(),
+                Length::new::<meter>(f64::from(distance)),
+            ));
             let index = self.run.transmissions.len();
             let outcome = match self
                 .config

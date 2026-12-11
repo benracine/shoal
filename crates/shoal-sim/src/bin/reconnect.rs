@@ -366,6 +366,7 @@ use shoal_sim::{
     rng::Rng,
 };
 use shoal_vehicle::{DETECTION_THRESHOLD, Mode, Role};
+use uom::si::{f64::Length, length::meter};
 
 use model::{
     Depth, FLEET, Loss, MOVE_S, RANGE_M, RETURN_S, SLOT_S, cut, group, link_distance, position,
@@ -798,7 +799,10 @@ fn one_slot(
             ^ (u64::from(at) << 16_u32)
             ^ (u64::from(from) << 8_u32)
             ^ u64::from(to);
-        let arrival_ms = sent_ms.saturating_add(Channel::arrival_ms(bytes.len(), distance));
+        let arrival_ms = sent_ms.saturating_add(Channel::arrival_ms(
+            bytes.len(),
+            Length::new::<meter>(f64::from(distance)),
+        ));
         let (outcome, new_obs) = if chance <= 0.0 {
             (Outcome::OutOfRange, 0)
         } else if matches!(trial.setup.control, Control::LocalOnly)
