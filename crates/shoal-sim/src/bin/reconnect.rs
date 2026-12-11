@@ -47,8 +47,10 @@ mod model {
     pub(super) enum Depth {
         /// Use only horizontal separation.
         Flat,
-        /// Reduce link range when dives are out of phase.
+        /// Original fast depth cycle, retained for reproducing published results.
         Cycle,
+        /// Slower 400 m dive at 0.125 m/s.
+        Glide,
     }
 
     impl Loss {
@@ -76,6 +78,7 @@ mod model {
             match self {
                 Self::Flat => "flat",
                 Self::Cycle => "cycle",
+                Self::Glide => "glide",
             }
         }
     }
@@ -96,12 +99,17 @@ mod model {
     }
 
     /// Triangular depth cycle with a different phase for each glider.
-    pub(super) fn depth_m(id: u8, seconds: u16) -> f32 {
+    pub(super) fn depth_m(depth: Depth, id: u8, seconds: u16) -> f32 {
+        let (half_cycle, stagger, vertical_mps): (u16, u16, f32) = match depth {
+            Depth::Flat => return 0.0,
+            Depth::Cycle => (400, 100, 1.0),
+            Depth::Glide => (3_200, 800, 0.125),
+        };
         let phase = seconds
-            .saturating_add(u16::from(id).saturating_mul(100))
-            .checked_rem(800)
+            .saturating_add(u16::from(id).saturating_mul(stagger))
+            .checked_rem(half_cycle.saturating_mul(2))
             .unwrap_or_default();
-        f32::from(400_u16.saturating_sub(phase.abs_diff(400)))
+        f32::from(half_cycle.saturating_sub(phase.abs_diff(half_cycle))) * vertical_mps
     }
 
     /// Whether depth and horizontal separation allow this link.
@@ -109,7 +117,9 @@ mod model {
         let separation = position(from, seconds).distance(position(to, seconds));
         let penalty = match depth {
             Depth::Flat => 0.0,
-            Depth::Cycle => 6.0 * (depth_m(from, seconds) - depth_m(to, seconds)).abs(),
+            Depth::Cycle | Depth::Glide => {
+                6.0 * (depth_m(depth, from, seconds) - depth_m(depth, to, seconds)).abs()
+            }
         };
         separation + penalty <= RANGE_M
     }
@@ -163,6 +173,17 @@ mod model {
                 (0.4..0.8).contains(&matched_loss(Depth::Cycle)),
                 "control has a nontrivial matched loss"
             );
+        }
+
+        /// @relation(R3.5, scope=function)
+        #[test]
+        fn glide_profile_descends_400_m_at_one_eighth_meter_per_second() {
+            use super::depth_m;
+            for (seconds, expected_m) in [(0, 0.0), (800, 100.0), (3_200, 400.0), (4_000, 300.0)] {
+                assert!((depth_m(Depth::Glide, 0, seconds) - expected_m).abs() < f32::EPSILON);
+            }
+            assert!((depth_m(Depth::Glide, 1, 0) - 100.0).abs() < f32::EPSILON);
+            assert!((0.0..1.0).contains(&matched_loss(Depth::Glide)));
         }
 
         #[test]
@@ -567,7 +588,7 @@ impl Trial {
         self.seed == 1
             && matches!(
                 (self.depth, self.policy),
-                (Depth::Cycle, Policy::PeerSummary)
+                (Depth::Cycle | Depth::Glide, Policy::PeerSummary)
             )
     }
 }
@@ -788,7 +809,7 @@ fn write_contacts(run: &Run, folder: &Path) -> std::io::Result<()> {
 ///
 /// # Errors
 /// Returns an I/O error if the file cannot be written.
-fn write_estimates(run: &Run, folder: &Path) -> std::io::Result<()> {
+fn write_estimates(run: &Run, profile: Depth, folder: &Path) -> std::io::Result<()> {
     let mut file = BufWriter::new(File::create(folder.join("estimates.csv"))?);
     writeln!(
         file,
@@ -799,7 +820,7 @@ fn write_estimates(run: &Run, folder: &Path) -> std::io::Result<()> {
             let bank = if id < 3 { "west" } else { "east" };
             let seconds = u16::try_from(tick.time_ms.checked_div(1_000).unwrap_or_default())
                 .unwrap_or_default();
-            let depth = model::depth_m(u8::try_from(id).unwrap_or_default(), seconds);
+            let depth = model::depth_m(profile, u8::try_from(id).unwrap_or_default(), seconds);
             let (x, y) = v.estimate.map_or_else(
                 || (String::new(), String::new()),
                 |p| (format!("{:.1}", p.x), format!("{:.1}", p.y)),
@@ -815,8 +836,8 @@ fn write_estimates(run: &Run, folder: &Path) -> std::io::Result<()> {
 }
 
 /// Balanced combinations; channel draws use the same seed across policies.
-fn trials() -> impl Iterator<Item = Trial> {
-    [Depth::Flat, Depth::Cycle].into_iter().flat_map(|depth| {
+fn trials(profile: Depth) -> impl Iterator<Item = Trial> {
+    [Depth::Flat, profile].into_iter().flat_map(|depth| {
         let rate = matched_loss(depth);
         (1..=12).flat_map(move |seed| {
             [Loss::Partition, Loss::Independent]
@@ -840,8 +861,8 @@ fn trials() -> impl Iterator<Item = Trial> {
 ///
 /// # Errors
 /// Returns any simulation or recording error.
-fn record_showcase(path: &Path) -> Result<(), Box<dyn Error>> {
-    let runs = trials()
+fn record_showcase(profile: Depth, path: &Path) -> Result<(), Box<dyn Error>> {
+    let runs = trials(profile)
         .filter(|trial| trial.is_recording())
         .map(|trial| simulate(trial).map(|run| (trial.loss, run)))
         .collect::<Result<Vec<_>, _>>()
@@ -854,11 +875,18 @@ fn record_showcase(path: &Path) -> Result<(), Box<dyn Error>> {
 /// # Errors
 /// Returns an error if the experiment cannot run or its outputs cannot be written.
 fn main() -> Result<(), Box<dyn Error>> {
-    let folder = Path::new("output/reconnect");
+    let flag = std::env::args().nth(1);
+    let legacy = flag.as_deref() == Some("--legacy");
+    let (profile, folder) = if legacy {
+        (Depth::Cycle, Path::new("output/reconnect-legacy"))
+    } else {
+        (Depth::Glide, Path::new("output/reconnect"))
+    };
     fs::create_dir_all(folder)?;
     let paired = folder.join("reconnect-paired.rrd");
-    if std::env::args().nth(1).as_deref() == Some("--paired-only") {
-        return record_showcase(&paired);
+    if flag.as_deref() == Some("--paired-only") {
+        record_showcase(Depth::Cycle, &folder.join("reconnect-paired-legacy.rrd"))?;
+        return record_showcase(profile, &paired);
     }
     let mut csv = BufWriter::new(File::create(folder.join("comparison.csv"))?);
     writeln!(
@@ -866,7 +894,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         "seed,loss,depth,policy,matched_loss,eligible_cross,delivered_cross,bytes_sent,west_missing_fraction,recovery_s"
     )?;
     let mut showcase = Vec::new();
-    for trial in trials() {
+    for trial in trials(profile) {
         let run = simulate(trial).map_err(|e| std::io::Error::other(format!("frame: {e:?}")))?;
         Metrics::from_run(&run).write(trial, &mut csv)?;
         if trial.is_recording() {
@@ -874,7 +902,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             fs::create_dir_all(&example)?;
             record(&run, example.join("reconnect.rrd"))?;
             write_contacts(&run, &example)?;
-            write_estimates(&run, &example)?;
+            write_estimates(&run, trial.depth, &example)?;
             showcase.push((trial.loss, run));
         }
     }
@@ -892,36 +920,45 @@ mod tests {
     use super::{Depth, Loss, Metrics, Policy, RETURN_S, Trial, matched_loss, simulate};
     use shoal_sim::Outcome;
 
-    /// The hosted pair uses the same conditions and results as the 3D replay.
+    /// @relation(R3.5, scope=function)
     #[test]
-    fn hosted_pair_keeps_existing_recovery_scores() {
-        let showcase = super::trials().filter(|trial| trial.is_recording());
-        let runs: Vec<_> = showcase
-            .map(|trial| {
-                let run = simulate(trial).expect("valid showcased trial");
-                (
-                    trial.loss.name(),
-                    Metrics::from_run(&run).recovery_s,
-                    run.ticks.len(),
-                )
-            })
-            .collect();
-        assert_eq!(
-            runs,
-            [("partition", Some(40), 361), ("independent", Some(0), 361)],
-            "same seed, depth and packing with unchanged recorded outcomes"
-        );
+    fn corrected_and_archived_pairs_share_the_recovery_scores() {
+        for depth in [Depth::Glide, Depth::Cycle] {
+            let showcase = super::trials(depth).filter(|trial| trial.is_recording());
+            let runs: Vec<_> = showcase
+                .map(|trial| {
+                    let run = simulate(trial).expect("valid showcased trial");
+                    (
+                        trial.loss.name(),
+                        Metrics::from_run(&run).recovery_s,
+                        run.ticks.len(),
+                    )
+                })
+                .collect();
+            assert_eq!(
+                runs,
+                [("partition", Some(40), 361), ("independent", Some(0), 361)],
+                "both depth profiles produce the claimed recovery times"
+            );
+        }
     }
 
     /// @relation(R3.3, scope=function)
     #[test]
     fn partition_blocks_cross_group_deliveries_during_handoff() {
+        for depth in [Depth::Cycle, Depth::Glide] {
+            check_partition(depth);
+        }
+    }
+
+    /// Check the same outage in the archived and corrected simulations.
+    fn check_partition(depth: Depth) {
         let trial = Trial {
             seed: 1,
             loss: Loss::Partition,
-            depth: Depth::Cycle,
+            depth,
             policy: Policy::PeerSummary,
-            rate: matched_loss(Depth::Cycle),
+            rate: matched_loss(depth),
         };
         let run = simulate(trial).expect("controlled run");
         let cross = |t: &&shoal_sim::Transmission| super::group(t.from) != super::group(t.to);
