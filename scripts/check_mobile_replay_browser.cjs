@@ -29,6 +29,8 @@ async function mobile(browser, width, fallback = false) {
     assert.ok(before.y < 505 && before.height >= 230, `Usable scene at ${width}px: ${JSON.stringify(before)}`);
     assert.ok((await seek.boundingBox()).y < before.y, "event controls precede scene");
     assert.ok((await play.boundingBox()).y < before.y, "Play precedes scene");
+    const scrub = await controls.getByRole("slider").boundingBox();
+    assert.ok(scrub && scrub.y + scrub.height <= before.y, "the shared seek bar stays above the scene");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
 
     if (fallback) await seek.selectOption("2400");
