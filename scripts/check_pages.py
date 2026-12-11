@@ -13,6 +13,7 @@ import hashlib
 import json
 import math
 import re
+import subprocess
 from statistics import median
 import sys
 from pathlib import Path
@@ -635,10 +636,22 @@ def test_published_sweep_matches_the_data() -> None:
         assert [int(value) for value in values_for_rule.split(",")] == [round(x) for x in series[rule]]
 
 
+def test_physics_control_receipts() -> None:
+    scripts = ROOT / "scripts"
+    fixtures = ROOT / "docs" / "data"
+    ordered = subprocess.check_output([sys.executable, scripts / "field_fit_burst_order.py", "--csv"])
+    assert ordered == (fixtures / "acoustic-loss-order-pairs.csv").read_bytes()
+    subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", scripts,
+                    "-p", "test_field_fit_burst_order.py"], check=True)
+    subprocess.run([sys.executable, scripts / "check_passive_tracks.py",
+                    fixtures / "passive-plume-track-samples.csv"], check=True, stdout=subprocess.DEVNULL)
+
+
 def main() -> None:
     test_site_source_pins_matching_viewer()
     test_landing_scores_are_from_the_replay()
     test_published_sweep_matches_the_data()
+    test_physics_control_receipts()
     test_reconnect_replay_uses_the_glide_profile(ROOT / "site")
     check_replay_fallback((ROOT / "site" / "index.html").read_text())
     print(f"source OK: site pins Rerun {PIN} for the reference and paired reconnect recordings")

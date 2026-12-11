@@ -1,33 +1,49 @@
-//! Underwater glider model, carried by the current while it flies.
+//! Movement and sensing for the reference fleet's surveyors and trackers.
 //!
-//! Most of a fleet surveys: each surveyor holds its heading, reflecting off
-//! the domain edges, and samples whatever water it crosses. A tracker holds
-//! its heading for a whole dive. At the end of the dive it aims at the
-//! strongest sample it took, or, if it never detected the plume, at its own
-//! estimate. It never samples the ocean anywhere but where it is.
+//! **Both roles** glide through the water, drift with the current, and sample
+//! concentration at their current position. The simulator passes both roles'
+//! detections to their own communication nodes; the difference is steering.
+//!
+//! - [Surveyors](Role::Surveyor) hold their heading regardless of what they
+//!   detect or hear from other gliders. They turn back at the domain boundary.
+//! - [Trackers](Role::Tracker) reconsider their heading at the end of each
+//!   simulated three-hour dive. They aim back toward their strongest local
+//!   detection if it is more than 50 m away. Otherwise they aim toward their
+//!   own plume estimate if it is more than 300 m away, or stay on their
+//!   current heading. Like surveyors, they turn back at the boundary.
+//!
+//! A tracker does not steer directly toward a peer's reported position. Peer
+//! readings can influence its estimate, not the location of its own samples.
 
 use shoal_environment::{Environment, Vec2};
 
-/// A vehicle's job in the fleet.
+/// A vehicle’s assigned steering role. See [`Mode`] for the states each role can report.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
-    /// Holds its survey heading and samples whatever it crosses.
+    /// Holds its survey heading except at a boundary. Always reports [`Mode::Surveying`].
     Surveyor,
-    /// Chases the plume.
+    /// Uses observations and an estimate to choose the next dive heading.
     Tracker,
 }
 
-/// Behavior a vehicle is currently following.
+/// Sensing state after the latest step, distinct from the [`Role`] assigned
+/// when a vehicle is created.
+///
+/// Surveyors always report [`Mode::Surveying`]. Trackers report
+/// [`Mode::Searching`], [`Mode::Converging`], or [`Mode::Tracking`]. A change in a
+/// tracker's mode does not turn it mid-dive. The tracker chooses a new heading
+/// at the dive boundary; any vehicle can turn back at the domain edge.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
-    /// A surveyor on its survey line.
+    /// Surveyor only. The heading does not depend on readings or an estimate.
     Surveying,
-    /// Plume not detected and no estimate: travel along the search heading.
+    /// Tracker only. No detection in the latest sample and no estimate more
+    /// than 300 m away.
     Searching,
-    /// Plume not detected: head for this vehicle's estimate of the plume.
+    /// Tracker only. No detection in the latest sample, but the vehicle's
+    /// plume estimate is more than 300 m away.
     Converging,
-    /// Plume detected on the current dive. The heading still waits for the
-    /// dive boundary.
+    /// Tracker only. The latest sample met the detection cutoff.
     Tracking,
 }
 
@@ -44,20 +60,21 @@ pub struct Vehicle {
     pub speed: f32,
     /// Unit heading held until the next dive boundary. Reflects off domain edges.
     pub search_heading: Vec2,
-    /// Concentration measured at the last step.
+    /// Unitless reference-plume reading at the last step, from 0 to 1.
+    /// One is the model peak; this does not represent a mass concentration.
     pub reading: f32,
-    /// Behavior chosen from the last reading.
+    /// Sensing state for the latest step; see [`Mode`] for the role-to-state rules.
     pub mode: Mode,
     /// Seconds flown on the current dive.
     pub dive_s: f32,
-    /// Where the strongest reading of this dive was taken, and that reading.
+    /// Tracker’s strongest reading this dive: position in meters and a unitless value from 0 to 1.
     pub peak: Option<(Vec2, f32)>,
 }
 
 /// How long a tracker holds its heading, seconds. A glider changes heading
 /// at the end of a dive; field dives run three to six hours.
 pub const DIVE_S: f32 = 3.0 * 3_600.0;
-/// Sensor noise floor: below this the plume is undetectable.
+/// Detection cutoff on the unitless reference-plume scale.
 pub const DETECTION_THRESHOLD: f32 = 1e-3;
 /// Within this distance of its estimate, a vehicle searches instead, meters.
 pub const ARRIVAL_RADIUS: f32 = 300.0;

@@ -1,7 +1,12 @@
 //! Synthetic ocean: one steady eddy and a patchy plume that can be replaced.
 //!
-//! Positions are in meters within a square domain `[0, size)`. Transcendental
-//! functions come from `libm`, not the platform C library, so results are
+//! The ocean is a local Cartesian square. The origin is the southwest corner,
+//! X increases east, and Y increases north. Positions and offsets are in meters.
+//! This frame has no latitude, longitude, or geographic projection. Depth is
+//! not a component of [`Vec2`]; where modeled, it is in meters below the surface
+//! and positive downward.
+//!
+//! Transcendental functions come from `libm`, not the platform C library, so results are
 //! bit-identical on every platform. Current-aware grid routing lives in
 //! [`route`].
 
@@ -9,7 +14,10 @@ pub mod route;
 
 pub use route::{Cell, Route, Waypoint, plan as plan_route};
 
-/// A 2D vector in meters (positions) or meters per second (velocities).
+/// Horizontal east/north components in the local ocean frame.
+///
+/// Positions and offsets use meters; velocities use meters per second.
+/// Some callers also use unit vectors for headings. There is no depth axis.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Vec2 {
     /// East component.

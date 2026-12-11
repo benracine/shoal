@@ -48,6 +48,19 @@ python3 scripts/passive_plume_sensitivity.py
 
 The script writes `output/passive-plume/sensitivity-transect.csv` at 25 m intervals. It does not replace the original CSV or recording.
 
+## What would a moving glider sample?
+
+A fixed probe only tells you what passed one spot. In this control, two samplers travel east and west on the same straight line at 0.30 m/s. At each minute, each sampler reads both the retained and reset versions of the field at its current position. These are prescribed control tracks, not the glider tracks in the fleet replay.
+
+At minute 30, the eastbound sampler is close to the old tracer. Keeping that tracer adds 225.80 mg/m² to its reading. At minute 60 the same sampler is farther east, and old tracer adds just 0.43 mg/m². The westbound sampler reaches the old patch later: at minute 60 it reads 203.01 mg/m² with the old releases retained and 24.55 mg/m² if they were cleared. Values are rounded separately. The same source change can look different simply because the samplers cross the water in a different order.
+
+[Download all 182 paired samples](https://raw.githubusercontent.com/benracine/shoal/main/docs/data/passive-plume-track-samples.csv). Before the switch, the two models give identical readings; afterward, the difference is entirely tracer from the old source. To regenerate the samples and check the eddy calculation against independent solid-body rotation:
+
+```sh
+cargo run --locked -p shoal-sim --bin passive_plume -- --tracks-only
+python3 scripts/check_passive_tracks.py output/passive-plume/track-samples.csv
+```
+
 ## Limits
 
 This is a comparison of two source treatments in one synthetic ocean. The diffusivity is a chosen model input, not a field estimate. The recorded baseline keeps patches circular. The separate sensitivity check lets them stretch, but neither model resolves the fine shape of real filaments. There is no vertical mixing, chemistry, or coastline. The plot covers a finite area, but the mass sums include the entire modeled tracer, even outside that view. The original Shoal and reconnect runs are unchanged.
