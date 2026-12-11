@@ -8,7 +8,7 @@ const base = process.env.SHOAL_PUBLIC_PREVIEW || "http://127.0.0.1:8917/shoal/";
 const widths = [320, 390, 412, 768, 1150, 1440];
 const surfaces = [
   {name:"Docs", route:"docs/overview.html", top:"Docs", rail:"#mdbook-sidebar", narrow:true},
-  {name:"Rust API", route:"rustdoc/", top:"Rust API", rail:"nav.crate-rail", narrow:true},
+  {name:"API", route:"rustdoc/", top:"API", rail:"nav.crate-rail", narrow:true},
   {name:"Rerun", route:"", top:"Results", rail:"nav.renderer-tabs", renderer:"Rerun"},
   {name:"JavaScript", route:"reconnect-viewer.html", top:"Results", rail:"nav.renderer-tabs", renderer:"JavaScript"},
   {name:"Bevy", route:"bevy-replay.html", top:"Results", rail:"nav.renderer-tabs", renderer:"Bevy"},
@@ -25,7 +25,7 @@ async function read(page, surface, width) {
   const response = await page.goto(new URL(surface.route, base).href);
   assert.equal(response.status(), 200, surface.route);
   const header = page.getByRole("navigation", {name:"Shoal views"});
-  assert.deepEqual(await header.getByRole("link").allTextContents(), ["Docs", "Rust API", "Results"]);
+  assert.deepEqual(await header.getByRole("link").allTextContents(), ["Docs", "API", "Results"]);
   const globalDestination = new URL(await header.getByRole("link", {name:"Results", exact:true}).getAttribute("href"), page.url());
   assert.equal(globalDestination.href, new URL("", base).href);
   const active = header.locator("[aria-current]");
@@ -53,7 +53,7 @@ async function read(page, surface, width) {
     assert.deepEqual(await rail.getByRole("link").allTextContents(), ["Rerun", "JavaScript", "Bevy"]);
     assert.equal(await rail.locator("[aria-current=page]").textContent(), surface.renderer);
   }
-  if (surface.name === "Rust API") {
+  if (surface.name === "API") {
     assert.deepEqual(await page.getByRole("navigation", {name:"Rust crates"}).getByRole("link").allTextContents(),
       ["shoal-environment", "shoal-protocol", "shoal-sim", "shoal-vehicle"]);
   }
@@ -110,7 +110,7 @@ function verifyGeometry(m, gutter, commonHeader) {
     close(rail.width, width - 2*gutter, "switcher respects both gutters");
     assert.ok(rail.y + rail.height <= main.y + 1, "compact switcher above main");
     const rows = new Set(m.navLinks.map(link => Math.round(link.y)));
-    const maxRows = surface === "Rust API" ? 2 : 1;
+    const maxRows = surface === "API" ? 2 : 1;
     assert.ok(rows.size <= maxRows, `compact switcher at most ${maxRows} row(s); got ${rows.size}`);
     assert.ok(m.navLinks.every(link => link.height >= 43.5), "switcher links keep a phone-size hit area");
   }
@@ -120,7 +120,7 @@ function verifyGeometry(m, gutter, commonHeader) {
     close(rail.width, 208, "shared desktop rail width");
     assert.ok(rail.y >= header.height - 1, "desktop rail starts below header");
     const room = width - rail.width - 2*gutter;
-    const narrow = ["Docs", "Rust API"].includes(surface);
+    const narrow = ["Docs", "API"].includes(surface);
     const content = narrow ? Math.min(740, room) : room;
     close(innerWidth, content, narrow ? "readable capped column" : "full replay column");
     close(innerLeft, rail.width+(width-rail.width-content)/2, "aligned, centered view in the content slot");
@@ -142,7 +142,7 @@ async function navigateNative(page) {
   await search.press("End");
   await page.locator("#mdbook-searchresults").getByRole("link", {name:/Navigation drift/}).first().click();
   assert.match(new URL(page.url()).pathname, /\/docs\/navigation-drift\.html$/);
-  await page.getByRole("navigation", {name:"Shoal views"}).getByRole("link", {name:"Rust API",exact:true}).click();
+  await page.getByRole("navigation", {name:"Shoal views"}).getByRole("link", {name:"API",exact:true}).click();
   await page.waitForURL(new URL("rustdoc/", base).href);
   const back = await page.locator("a.chapter-prev").getAttribute("href");
   assert.equal(new URL(back,page.url()).href, new URL("docs/passive-plume.html",base).href);
@@ -180,7 +180,7 @@ async function navigateNative(page) {
       if ([412,1440].includes(width)) {
         const page = await context.newPage();
         try { await offlineEngine(page); await navigateNative(page); }
-        catch (error) { errors.push(`${width} Docs → Rust API → Results: ${error.message}`); }
+        catch (error) { errors.push(`${width} Docs → API → Results: ${error.message}`); }
         finally { await page.close(); }
       }
       await context.close();

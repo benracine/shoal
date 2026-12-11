@@ -21,8 +21,8 @@ async function checkBounds(browser) {
       const navigation = page.getByRole("navigation", {name: label});
       assert.equal(await navigation.count(), 1, route);
       const header = page.getByRole("navigation", {name: "Shoal views"});
-      assert.deepEqual(await header.getByRole("link").allTextContents(), ["Docs", "Rust API", "Results"], route);
-      assert.equal(await header.locator("[aria-current]").textContent(), active ? "Results" : "Rust API");
+      assert.deepEqual(await header.getByRole("link").allTextContents(), ["Docs", "API", "Results"], route);
+      assert.equal(await header.locator("[aria-current]").textContent(), active ? "Results" : "API");
       const rail = await navigation.boundingBox();
       const main = await page.locator("main").boundingBox();
       assert.ok(rail && main, route);
@@ -52,7 +52,7 @@ async function checkReaderContents(browser) {
   for (const width of [412, 1440]) {
     const page = await browser.newPage({viewport: {width, height: 900}, isMobile: width < 500, hasTouch: width < 500});
     await page.goto(new URL("docs/", base).href);
-    assert.deepEqual(await page.getByRole("navigation", {name: "Shoal views"}).getByRole("link").allTextContents(), ["Docs", "Rust API", "Results"]);
+    assert.deepEqual(await page.getByRole("navigation", {name: "Shoal views"}).getByRole("link").allTextContents(), ["Docs", "API", "Results"]);
     assert.equal(await page.locator(".contents-index").evaluate(node => getComputedStyle(node).display), "block");
     assert.equal(await page.locator("#mdbook-content main h1").textContent(), "Contents");
     const header = await page.locator("header.docs-chrome").boundingBox();
@@ -117,7 +117,7 @@ async function checkRustdoc(browser) {
   assert.ok(await sidebar.getByRole("link", {name: "Fields", exact: true}).isVisible());
   await sidebar.getByRole("link", {name: "shoal-protocol"}).click();
   assert.equal(new URL(page.url()).pathname.split("/").at(-2), "shoal_protocol");
-  await page.getByRole("link", {name: "Rust API", exact: true}).click();
+  await page.getByRole("link", {name: "API", exact: true}).click();
   assert.ok(await page.getByRole("navigation", {name: "Rust crates"}).isVisible());
   await page.close();
 

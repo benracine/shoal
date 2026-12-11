@@ -335,7 +335,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
 SITE_URL = "https://example.invalid/shoal/"
 NAV_LINK = re.compile(r'<a href="([^"]+)"(?: aria-current="([^"]+)")?>([^<]+)</a>')
 TOP_LEVEL = (
-    ("Docs", "docs/"), ("Rust API", "rustdoc/"),
+    ("Docs", "docs/"), ("API", "rustdoc/"),
     ("Results", ""),
 )
 START_HERE = (("Shoal in five minutes", "docs/walkthrough.html"),)
@@ -457,13 +457,13 @@ def test_built_navigation(dist: Path) -> None:
 
     rustdoc = dist / "rustdoc"
     api_index = (rustdoc / "index.html").read_text()
-    frame = '<iframe class="rustdoc-frame" name="shoal-rustdoc" src="./shoal_environment/" title="Shoal Rust API reference"></iframe>'
-    assert frame in api_index, "Rust API must open the generated environment reference inline"
+    frame = '<iframe class="rustdoc-frame" name="shoal-rustdoc" src="./shoal_environment/" title="Shoal API reference"></iframe>'
+    assert frame in api_index, "API must open the generated environment reference inline"
     crates = ["shoal_environment", "shoal_protocol", "shoal_sim", "shoal_vehicle"]
     expected_crates = [(crate.replace("_", "-"), f"rustdoc/{crate}/") for crate in crates]
     rail = re.search(r'<nav class="section-switcher crate-rail"[^>]*>(.*?)</nav>', api_index)
-    assert rail and rail.start() < api_index.index("<main"), "Rust API must have a crate rail"
-    assert rail[1].count('target="shoal-rustdoc"') == len(crates), "crate links must open inside the Rust API tab"
+    assert rail and rail.start() < api_index.index("<main"), "API must have a crate rail"
+    assert rail[1].count('target="shoal-rustdoc"') == len(crates), "crate links must open inside the API tab"
     assert [(label, resolve_local_link(dist, "rustdoc/index.html", href))
             for href, _, label in NAV_LINK.findall(rail[1].replace(' target="shoal-rustdoc"', ""))] == expected_crates
     for crate in crates:
@@ -476,12 +476,12 @@ def test_built_navigation(dist: Path) -> None:
             continue  # Rustdoc also emits light-weight redirect pages.
         route = page.relative_to(dist).as_posix()
         trail = re.search(r'<p class="shoal-api-links">(.*?)</p>', text)
-        assert trail, f"{route}: missing Rust API return link"
+        assert trail, f"{route}: missing API return link"
         assert trail[1].count('target="_top"') == 2, f"{route}: site links must leave the frame"
         assert [
             (label, resolve_local_link(dist, route, href))
             for href, _, label in NAV_LINK.findall(trail[1].replace(' target="_top"', ""))
-        ] == [("Rust API", "rustdoc/"), ("Shoal Docs", "docs/")], route
+        ] == [("API", "rustdoc/"), ("Shoal Docs", "docs/")], route
         if 'class="sidebar-elems"' in text:
             switcher = re.search(r'<details class="shoal-crates">(.*?)</details>', text)
             assert switcher and switcher.start() < text.index("<main"), route
