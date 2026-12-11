@@ -5,6 +5,11 @@
     reason = "output helpers are visible only to the binary"
 )]
 mod output;
+#[expect(
+    clippy::redundant_pub_crate,
+    reason = "sensitivity export is visible only to the binary"
+)]
+mod sensitivity;
 
 use core::error::Error;
 use std::path::Path;
@@ -201,6 +206,17 @@ fn broadcast(gliders: &mut [Glider], sender: u8, now: Stamp) -> Result<(), Frame
 /// # Errors
 /// Returns a frame error when a broadcast fails.
 fn run(nav: Navigation) -> Result<Vec<Tick>, FrameError> {
+    run_with(nav, |_, _| {})
+}
+
+/// Apply a synthetic error after navigation and before each reading is tagged.
+///
+/// # Errors
+/// Returns a frame error when a broadcast fails.
+fn run_with(
+    nav: Navigation,
+    mut perturb: impl FnMut(&mut Glider, u16),
+) -> Result<Vec<Tick>, FrameError> {
     let mut env = Environment::new(GRID.size);
     let mut gliders: Vec<_> = (0..FLEET).map(Glider::new).collect();
     let mut trace = Vec::new();
@@ -214,6 +230,7 @@ fn run(nav: Navigation) -> Result<Vec<Tick>, FrameError> {
             .iter_mut()
             .map(|g| {
                 g.move_and_fix(&env, seconds, fix);
+                perturb(g, seconds);
                 g.sample(&env, now)
             })
             .collect::<Vec<_>>();
@@ -243,6 +260,9 @@ fn run(nav: Navigation) -> Result<Vec<Tick>, FrameError> {
 /// # Errors
 /// Returns an error if frame processing or output fails.
 fn main() -> Result<(), Box<dyn Error>> {
+    if std::env::args().nth(1).as_deref() == Some("--sensitivity") {
+        return sensitivity::export();
+    }
     let runs = CASES
         .into_iter()
         .map(|nav| Ok((nav, run(nav)?)))
