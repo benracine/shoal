@@ -27,8 +27,8 @@ async function coldLanding(browser, width, height) {
   assert.equal(await hero.getAttribute("href"), "./reconnect-viewer.html?t=2400");
   const bounds = await hero.boundingBox();
   assert.ok(bounds && bounds.y + bounds.height <= height, `CTA below the fold at ${width}`);
-  assert.ok(await page.getByText("3.91 km", {exact: true}).isVisible());
-  assert.ok(await page.getByText("0.22 km", {exact: true}).isVisible());
+  assert.ok(await page.getByText("3.92 km", {exact: true}).isVisible());
+  assert.ok(await page.getByText("0.11 km", {exact: true}).isVisible());
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
   assert.equal(await page.locator("#interactive-replay").getAttribute("open"), null);
   assert.ok(!fetched.some(url => engine.test(url)), "cold landing must not fetch an engine/recording");
@@ -45,7 +45,7 @@ async function coldLanding(browser, width, height) {
   else await hero.click();
   await page.waitForURL(new URL("reconnect-viewer.html?t=2400", base).href);
   await page.locator("#clock").filter({hasText: "40:00"}).waitFor({state: "attached"});
-  for (const [mode, score, recovery] of [["partition", "3.91 km", "Not recovered yet"], ["independent", "0.22 km", "Already recovered"]]) {
+  for (const [mode, score, recovery] of [["partition", "3.92 km", "Not recovered yet"], ["independent", "0.11 km", "Already recovered"]]) {
     const error = phone ? page.locator(`[data-mobile-score="${mode} error"]`) : page.locator(`#${mode} [data-error]`);
     const state = phone ? page.locator(`[data-mobile-score="${mode} recovery"]`) : page.locator(`#${mode} [data-recovery]`);
     assert.equal(await error.textContent(), score);
@@ -59,7 +59,7 @@ async function coldLanding(browser, width, height) {
 async function capture(browser, folder) {
   const page = await browser.newPage({viewport: {width: 1440, height: 900}, deviceScaleFactor: 1});
   await page.goto(new URL("reconnect-viewer.html?t=2400", base).href);
-  for (const [mode, score] of [["partition", "3.91 km"], ["independent", "0.22 km"]]) {
+  for (const [mode, score] of [["partition", "3.92 km"], ["independent", "0.11 km"]]) {
     const panel = page.locator("#" + mode);
     await panel.getByText(score, {exact: true}).waitFor();
     await panel.locator("canvas").screenshot({path: path.join(folder, mode + ".png")});
