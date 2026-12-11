@@ -16,6 +16,8 @@ One glider broadcasts every ten seconds. The other eleven can receive on that tu
   <img src="images/turn-taking.svg" alt="Timeline of twelve 10-second slots on one shared channel; each vehicle waits about two minutes between turns" width="720" />
 </p>
 
+<a id="what-the-project-compares"></a>
+
 ## Choosing which readings to send
 
 The three rules fill the same 32-byte frame:

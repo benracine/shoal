@@ -4,6 +4,8 @@
 
 Suppose a glider has more readings than it can fit in one message. Should it just send the newest ones? In the twelve-glider study, trying to send what the others were most likely to need helped a little. Either approach worked better than cycling through the readings in a fixed order.
 
+<a id="which-runs-answer-which-question"></a>
+
 ## Which experiment is this?
 
 | Runs | Question |
@@ -12,6 +14,8 @@ Suppose a glider has more readings than it can fit in one message. Should it jus
 | [Blackout vs. Scattered Loss](reconnect.md) (six gliders) | Does the timing of lost messages change how long the west group takes to recover? |
 | [Navigation Drift](navigation-drift.md) (three gliders) | Can the gliders agree and still be wrong because they mislabel where they sampled? |
 | [Plume After the Switch](passive-plume.md) | What remains of an old release after a source moves? This comparison studies the tracer field, not fleet behavior. |
+
+<a id="what-the-comparison-measures"></a>
 
 ## How the runs were scored
 

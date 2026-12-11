@@ -24,6 +24,8 @@ The gliders can't get a GPS fix underwater, and their estimates of their own pos
 
 <!-- NAVIGATION_DRIFT_ASSETS -->
 
+<a id="3-run-a-batch-with-your-own-settings"></a>
+
 ## 3. What to Send
 
 The blackout replay is about when messages get through. [What to Send](results.md) asks what belongs in those messages. You can read the results online. To try a different loss rate or sending rule yourself, start Scenario Lab from your Shoal checkout:
