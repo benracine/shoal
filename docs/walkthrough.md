@@ -18,6 +18,8 @@ This time, messages got through. The gliders sampled the same water. What change
 
 [Read the navigation-drift study](navigation-drift.md#what-happened).
 
+<!-- NAVIGATION_DRIFT_ASSETS -->
+
 ## 3. Run a batch with your own settings
 
 The recordings above need no setup. The public site does not run new simulations. To run a batch, open a terminal in your Shoal checkout and start the local server:
