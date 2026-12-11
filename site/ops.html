@@ -9,7 +9,7 @@
     <title>Packing-rule sweep · Shoal</title>
     <meta
       name="description"
-      content="Median picture error under frame loss for value per byte, freshest-first, and round-robin packing."
+      content="How three rules for choosing which readings to send affect the gliders’ plume estimates."
     />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./navigation.css" />
@@ -23,8 +23,9 @@
       <p><a href="./docs/results.html">Read the Results chapter</a> for the scoring method, numeric results, and follow-up studies.</p>
       <article class="ops-article">
         <p class="ops-lede">
-          Value per byte had the lowest median error at all four loss settings.
-          Freshest-first was close. Round-robin was well behind.
+          The gliders got a little closer to the plume when they tried to send
+          readings the others needed instead of just sending the newest ones.
+          Both rules beat sending readings in a fixed rotation.
         </p>
         <figure class="ops-chart">
           <img
@@ -34,17 +35,17 @@
             alt="At all four loss settings, value per byte and freshest-first are close, while round-robin has substantially higher median error."
           />
           <figcaption>
-            The simulator measures the distance from each glider's estimate to
-            the true plume center. Each point is the median of 100 run medians
-            for one rule at one configured loss rate.
+            Each point summarizes 100 runs with the same sending rule and loss rate.
+            A lower point means the gliders' estimates were usually closer to the
+            center of the plume.
           </figcaption>
         </figure>
-        <h2>What the chart leaves out</h2>
+        <h2>How much better was it?</h2>
         <p>
-          The figure does not show how much individual runs varied, so the small
-          lead over freshest-first is a descriptive result. It also does not
-          isolate the effect of giving extra weight to readings from gliders still
-          detecting the plume. All runs use the same modeled ocean and fleet.
+          At 30% loss, value per byte beat freshest-first in 86 of 100 runs with
+          matching seeds. The median improvement was 18 meters. The
+          <a href="./docs/results.html">Results chapter</a> shows how much
+          that gap varied and what happened when one part of the rule was removed.
         </p>
         <h2>Reproduce the comparison</h2>
         <p>
