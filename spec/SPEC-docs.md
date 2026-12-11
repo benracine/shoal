@@ -72,6 +72,10 @@ Start with the UML component view (which crates depend on which), then the UML a
 
 Each prose page opens with a quiet `Chapter N of M` marker, an H1 that matches its doc-nav label, then one short purpose paragraph (one or two sentences) with cross-links only to sibling homes for facts the page does not own. Section headings stay parallel where the topic allows. Prefer plain English complete sentences. Soft-wrap only. Avoid hire-manager / interviewer framing and "The question:" block-quote hooks. Each chapter ends with Previous/Next page-turns in DOC_NAV order; the last prose section may mention a sibling topic once, but must not invent a second nav row.
 
+## Viewer navigation
+
+Keep a single, clearly labeled starting path. Group reference recordings and downloads apart from the default paired replay. The same renderer switcher appears on both 3D pages and the paired Rerun page; keeping time across switches does not change the recording. Show the reading shortcuts where keyboard and phone visitors can discover them.
+
 ## Visual chrome
 
 The site header uses one stylesheet, `navigation.css`. On narrow screens the four destinations share a full-width row with no horizontal scrolling; the Contents disclosure sits below it. Chapter footers, keyboard navigation, and swipe use the same Previous/Next links across Docs contents, the numbered chapters, Rust API, Rerun, and 3D View, in that order. The order works in both directions and skips standalone references. Arrow and touch events that start in player controls or a rendering surface stay with the player. Results and prose chapters share a reading width, margins, and chapter heading scale. Wide tables scroll within their own container. Published UML image links render as labeled figures, not literal Markdown. The StrictDoc tree and Rustdoc search retain their own styles and behavior.
