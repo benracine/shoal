@@ -10,7 +10,7 @@ Three gliders follow the same tracks for three hours. Each measures the concentr
 
 - **Perfect position:** Each glider tags samples with its true position. This is the control and matches the original simulation's position assumption.
 - **Launch fix only:** Each glider starts at its true position, then integrates motion through the water without accounting for the current.
-- **Hourly fixes:** The same dead reckoning, corrected to the true position once per hour. That correction does not retroactively move an old reading.
+- **Hourly fixes:** The same dead reckoning, reset to the true position once per hour. This is an ideal position fix; the Rust experiment does not simulate surfacing or a GPS receiver. It does not revise the coordinates on old readings.
 
 ## What happened
 

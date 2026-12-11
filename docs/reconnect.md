@@ -2,7 +2,7 @@
 
 # Network Partition vs. Independent Loss
 
-The two runs deliver roughly the same share of messages over an hour. They deliver them at different times. After a blackout, the west gliders need another 40 seconds to catch up. With messages lost here and there instead, the west gliders have already caught up by the time the blackout would have lifted. Sending a six-byte summary of recent readings didn't close that gap.
+The two runs deliver roughly the same share of messages over an hour. They deliver them at different times. After a blackout, the west gliders need another 40 seconds to catch up. With messages lost here and there instead, the west gliders have already caught up by the time the blackout would have lifted. The six-byte peer summary used in these runs did not close that gap. See the implementation note below before comparing packing rules.
 
 To reproduce this experiment:
 
@@ -12,25 +12,25 @@ cargo run --release --locked -p shoal-sim --bin reconnect
 
 ## Setup
 
-Six gliders sample on two prescribed tracks, three on each side of the domain. At minute 5, the blackout (a network partition) cuts all cross-group links. At minute 20, a replacement plume appears near the east group. At minute 40, cross-group links can carry frames again. All runs end at minute 60. The reset is a deliberate stress test: both groups must discard an outdated picture of the plume, so the experiment can isolate when new readings reach the west. The [Tracer Persistence After a Source Switch](passive-plume.md) looks at the physical effect this reset leaves out: material already released stays in the water.
+Six gliders sample on two prescribed tracks, three on each side of the domain. At minute 5, the blackout (a network partition) cuts all cross-group links. At minute 20, a replacement plume appears near the east group. At minute 40, cross-group links can carry frames again. All runs end at minute 60. The reset is a deliberate stress test: the water field changes immediately, but the nodes keep their old observations. That lets the experiment isolate what happens when one group has newer readings than the other. The [Tracer Persistence After a Source Switch](passive-plume.md) looks at the physical effect this reset leaves out: material already released stays in the water.
 
 The independent-loss control has the same expected number of cross-group drops over the hour, among links in range. Its outages are scattered instead of concentrated around the plume change. Each policy gets the same eligible links and random draws for a given seed. The `flat` control uses horizontal range alone. The default `glide` profile reduces that range when two gliders are at different depths. They descend or climb at 0.125 m/s, turn at 400 m, and move horizontally at about 0.36–0.48 m/s. That makes the modeled paths slope about 15–19°, before the 3D renderer exaggerates depth. The depth penalty is a sensitivity model, not a prediction of the range of a real modem.
 
 ## Why a ten-second slot?
 
-A full 32-byte frame takes 3.2 seconds to send at the modeled 80 bit/s. Sound needs another 3.3 seconds to cross 5 km, or 3.7 seconds at the reconnect model's 5.5 km maximum. That leaves about 3.1–3.5 seconds before the next glider transmits. The model leaves that time unused as guard time. It doesn't simulate modem coding overhead, multipath, or errors in the clocks that assign the slots.
+The [channel helper](../crates/shoal-sim/src/channel.rs) calculates payload time at 80 bit/s: 3.2 seconds for 32 bytes, plus travel time in water. The [WHOI modem](https://acomms.whoi.edu/micro-modem/) lists 3.9 seconds for its rate-0 packet, or 5 seconds with cycle initiation. The reference simulator queues an arrival after payload time and travel time. This experiment records that nominal arrival time using horizontal separation, but [applies a successful reception at the send slot](../crates/shoal-sim/src/bin/reconnect.rs), after taking that slot's sample. The next estimate can therefore use it. The recovery comparison is on a ten-second grid; it does not test modem timing, interference, or whether a frame would make a particular real-world deadline.
 
 ## What goes in a frame
 
 - **Freshest:** send the newest readings from the last ten minutes.
-- **Strongest:** send the highest concentrations from that same time window.
-- **Peer summary:** spend six bytes on a fingerprint of recent observations. A sender uses its peers' latest fingerprints to guess which readings they may still need. A fingerprint match is a hint, not proof. The other rules can fit four readings; the summary rule can fit only three. Every frame still fits in 32 bytes.
+- **Strongest (recorded implementation):** the [policy](../crates/shoal-sim/src/bin/reconnect.rs) sorts the wire level highest first. The [codec's concentration mapping](../crates/shoal-protocol/src/quant.rs) gives higher levels to weaker readings, so the published runs did not test a strongest-concentration policy.
+- **Peer summary:** spend six bytes on a fingerprint of recent observations. A sender uses its peers' latest fingerprints to guess which readings they may still need. A fingerprint match is a hint, not proof. The other rules can fit four readings; the summary rule can fit only three. Every frame still fits in 32 bytes. Its score also increases with the encoded level when age and peer knowledge are held fixed. Both findings apply to the reconnect binary; the twelve-glider value-per-byte policy scores decoded concentration separately.
 
 ## First result
 
 With the slower glide profile, 35.8% of eligible cross-group frames got through in the partition runs, versus 35.3% under scattered loss (12 seeds per packing rule). The earlier, steeper dive cycle gave 43.9% and 43.3%, respectively. In all 12 seeds for each packing rule, the west group already met the recovery criterion at minute 40 under scattered loss. It took 40 more seconds after the blackout in every seed.
 
-The peer summary used six of the 32 bytes and carried one fewer reading. It had no payoff on this recovery measure. One likely reason: the east gliders crossed nearly the same patch, so even a simple sending rule could pass along a useful reading. To test that explanation, move the eastern tracks apart and see whether the summary helps when different gliders bring back genuinely different readings.
+The recorded peer-summary implementation used six of the 32 bytes and carried one fewer reading. It did not improve this recovery measure. That result does not establish how a corrected strongest-first rule or a corrected peer-summary score would perform.
 
 ### The same hour looked different around each event
 
@@ -43,7 +43,7 @@ For the published pair, these are successful cross-group receptions divided by e
 | 38:00–40:00 | 0 / 20 | 9 / 20 |
 | 40:00–42:00 | 19 / 19 | 9 / 19 |
 
-Look at the two minutes after the plume moves: seven messages make it across in the scattered-loss run, and none in the blackout. The table counts traffic in both directions. It doesn't tell us how many messages brought the west group something new.
+Look at the two minutes after the plume moves: there are seven successful cross-group receptions in the scattered-loss run, and none in the blackout. The table counts traffic in both directions. It doesn't tell us how many messages brought the west group something new.
 
 ### A snapshot is not the whole run
 
@@ -62,7 +62,7 @@ Run `python3 scripts/reconnect_evidence.py site/reconnect-replay.json --contacts
 
 ## What to look for
 
-`output/reconnect/comparison.csv` has one row per seed, loss pattern, depth model, and packing rule. Look at delivery counts first, then time to recover. Recovery starts when at least two of the three west gliders estimate the plume center within 1.5 km for three consecutive samples. Two gliders make a majority; three samples screen out a brief correct estimate. The clock score uses the first sample of that streak. Since samples are 10 seconds apart, the third sample confirms it 20 seconds later. The 1.5 km radius is a scoring convention for this synthetic experiment, not a mission requirement or a field-calibrated tolerance. An empty recovery time means the group did not meet that threshold by the end. Missing estimates do not count as recovery.
+`output/reconnect/comparison.csv` has one row per seed, loss pattern, depth model, and packing rule. Look at delivery counts first, then time to recover. Recovery starts at the first of three consecutive samples for which at least two of the three west estimates are within 1.5 km. The pair need not be the same at every sample. Two gliders make a majority; three samples screen out a brief correct estimate. The clock score uses the first sample of that streak. Since samples are 10 seconds apart, the third sample confirms it 20 seconds later. The 1.5 km radius is a scoring convention for this synthetic experiment, not a mission requirement or a field-calibrated tolerance. An empty recovery time means the group did not meet that threshold by the end. Missing estimates do not count as recovery.
 
 ### Does the cutoff change the example?
 

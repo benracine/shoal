@@ -10,6 +10,8 @@ The dashed arrows point from each crate to the crates it uses. The simulator use
 
 ## Simulation loop
 
+This diagram describes the reference simulator. The reconnect experiment applies accepted frames at the end of each send slot without queueing the calculated arrival. The drift experiment also exchanges frames without modeling propagation.
+
 **Activity diagram.** The simulator takes the next event off its queue. A tick moves and samples the gliders, a slot starts one broadcast, and an arrival gives one receiver a frame to check. After the run limit it skips further ticks and slots, but still handles any frames already in flight. Follow the dispatch in [the event loop](../crates/shoal-sim/src/run.rs#L257-L284).
 
 ![UML activity diagram: read events from the queue, skip ticks and slots past the run limit, dispatch ticks, slots or arrivals, and return records when the queue is empty.](images/shoal-activity.svg)

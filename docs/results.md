@@ -32,7 +32,7 @@ The sweep used the same [scenario](scenario.md) and the same 100 seeds for each 
 
 ## How much did the result vary by seed?
 
-To see whether the gap was more than a few unusually good runs, compare the two rules seed by seed. At 30% loss, value per byte beat freshest-first in **86 of 100** pairs. The median improvement was **18 m**, and the middle half of the differences ran from about **6 to 40 m**. At the other loss rates, value per byte won 84 to 86 pairs. It won often, but rarely by much.
+To see whether the gap was more than a few unusually good runs, compare the two rules seed by seed. At 30% loss, value per byte beat freshest-first in **86 of 100** pairs. The median improvement was **18 m**, and the middle half of the differences ran from about **6 to 40 m**. At the other loss rates, value per byte won 84 to 86 pairs. The 18 m paired median is smaller than one 39 m observation grid cell. An average of several cells can still move by less than a cell, but this is not evidence of an 18 m gain at sea.
 
 ## Did the extra weight make the difference?
 
@@ -59,7 +59,7 @@ In the same 12-seed spot check at 30% loss, the lowest typical error did not mea
 
 ## What the follow-up experiments found
 
-- [Network Partition vs. Independent Loss](reconnect.md): After a sustained split, median recovery took 40 seconds in this setup for all three packing rules. The six-byte summary did not shorten recovery.
+- [Network Partition vs. Independent Loss](reconnect.md): After a sustained split, median recovery took 40 seconds in this setup for all three packing rules. The six-byte summary in the recorded implementation did not shorten recovery. The study notes document the concentration-ranking limitation.
 - [Dead-Reckoning Drift](navigation-drift.md): In the launch-only run, the gliders' final estimates agreed to within 42 m while averaging 1.60 km from the true plume center. Agreement was a poor proxy for accuracy.
 - [Tracer Persistence After a Source Switch](passive-plume.md): Ten minutes after the source switched, the same probe read 129 mg/m² when the old tracer was retained and 25 mg/m² when it was cleared. The difference was tracer already in the water.
 

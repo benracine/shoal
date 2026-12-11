@@ -6,7 +6,7 @@ Four gliders follow a chemical plume while eight survey the surrounding water on
 
 A circular current carries the plume, which spreads as it drifts. Every four hours the simulation clears the plume and starts a new one at least 4 km away. Gliders sample concentration at their own position every 20 seconds. A tracker holds its heading for a three-hour dive. At the next dive it aims at the strongest sample it collected, or at its own estimate if it detected nothing.
 
-Each glider puts its own readings and the ones it receives on the same map. To estimate the plume center, it starts with the strongest recent detection and averages the detections nearby. Stronger and newer readings count for more. After three hours a reading drops out.
+Each glider puts its own readings and the ones it receives on the same map. To estimate the plume center, the [node](../crates/shoal-protocol/src/node.rs) starts with the detection that has the greatest concentration after weighting for age. It averages the detections within 1.5 km of that point with the same weights and skips weights at or below 0.000001. The estimate does not drop a reading at a fixed age. Three hours is the age limit for choosing observations to transmit under the value-per-byte rule.
 
 ## How they talk
 
@@ -46,6 +46,6 @@ The sweep runs each rule with seeds 1 through 100 at 0%, 10%, 30%, and 50% confi
 | Position resolution | About 39 m (256 × 256 cells) |
 | Current | Circular; peaks at 0.2 m/s at a radius of 3 km |
 | Plume | Patchy Gaussian; replaced every 4 h, at least 4 km away |
-| Observation age | Weight falls to about 37% after 30 min; readings older than 3 h are ignored |
+| Observation age | Weight falls to about 37% after 30 min; 3 h cutoff applies only to value-per-byte send candidates |
 
 See [Research](research.md) for the source of the modem rate and the assumptions behind the other parameters.
