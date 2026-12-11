@@ -88,7 +88,7 @@ def check_replay_fallback(html: str) -> None:
         assert f'href="./{link}"' in intro, f"missing static replay fallback: {link}"
     primary = re.search(r'<nav class="replay-start"[^>]*>(.*?)</nav>', intro, re.S)
     assert primary and primary[1].count("<a ") == 3
-    assert 'href="./docs/reconnect.html#first-result">Reconnect results across 12 seeds' in primary[1]
+    assert 'href="./docs/reconnect.html#first-result">Why recovery takes time' in primary[1]
     assert 'class="watch-comparison" href="./reconnect-viewer.html?t=2400">Watch the comparison' in intro
     assert 'src="./reconnect-40m.webp"' in intro
     assert 'href="./docs/walkthrough.html"' in primary[1]
