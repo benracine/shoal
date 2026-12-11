@@ -17,26 +17,33 @@
 
 use shoal_environment::{Environment, Vec2};
 
-/// A vehicle's job in the fleet.
+/// A vehicle’s assigned steering role. See [Mode] for the states each role can report.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
-    /// Holds its survey heading and samples whatever it crosses.
+    /// Holds its survey heading except at a boundary. Always reports [Mode::Surveying].
     Surveyor,
-    /// Chases the plume.
+    /// Uses observations and an estimate to choose the next dive heading.
     Tracker,
 }
 
-/// Behavior a vehicle is currently following.
+/// Sensing state after the latest step, distinct from the [Role] assigned
+/// when a vehicle is created.
+///
+/// Surveyors always report [Mode::Surveying]. Trackers report
+/// [Mode::Searching], [Mode::Converging], or [Mode::Tracking]. A change in a
+/// tracker's mode does not turn it mid-dive. The tracker chooses a new heading
+/// at the dive boundary; any vehicle can turn back at the domain edge.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
-    /// A surveyor on its survey line.
+    /// Surveyor only. The heading does not depend on readings or an estimate.
     Surveying,
-    /// Plume not detected and no estimate: travel along the search heading.
+    /// Tracker only. No detection in the latest sample and no estimate more
+    /// than 300 m away.
     Searching,
-    /// Plume not detected: head for this vehicle's estimate of the plume.
+    /// Tracker only. No detection in the latest sample, but the vehicle's
+    /// plume estimate is more than 300 m away.
     Converging,
-    /// Plume detected on the current dive. The heading still waits for the
-    /// dive boundary.
+    /// Tracker only. The latest sample met the detection cutoff.
     Tracking,
 }
 
@@ -56,7 +63,7 @@ pub struct Vehicle {
     /// Unitless reference-plume reading at the last step, from 0 to 1.
     /// One is the model peak; this does not represent a mass concentration.
     pub reading: f32,
-    /// Behavior chosen from the last reading.
+    /// Sensing state for the latest step; see [Mode] for the role-to-state rules.
     pub mode: Mode,
     /// Seconds flown on the current dive.
     pub dive_s: f32,
