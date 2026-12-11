@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="../docs.css">
 <style>
-main { max-width: 56rem; margin: 0 auto; padding: clamp(1.25rem, 6vw, 3rem); }
+main { width: 100%; box-sizing: border-box; max-width: 56rem; margin: 0 auto; padding: clamp(1.25rem, 6vw, 3rem); }
 h1 { font-size: clamp(2.6rem, 8vw, 4.3rem); line-height: 1.02; letter-spacing: -.04em; }
 p { max-width: 54ch; }
 article { border-top: 1px solid var(--line); padding: .6rem 0 .9rem; }
@@ -15,9 +15,10 @@ article p { margin: .3rem 0; color: var(--muted); }
 main a { color: var(--accent); }
 </style>
 </head>
-<body>
+<body class="rail-page">
 <!-- SHARED_SITE_HEADER -->
-<main data-page-turn>
+<!-- CRATE_RAIL -->
+<main class="page-turn-copy" data-page-turn>
 <h1>Rust API</h1>
 <p>Open a crate to search its API or read the source.</p>
 <article><a href="./shoal_environment/">shoal-environment</a><p>Models the current and drifting plume, and plans routes that account for the current.</p></article>

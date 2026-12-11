@@ -97,10 +97,11 @@ body {
   text-decoration: underline;
 }
 
-nav {
+.replay-start {
   display: flex;
   flex-wrap: wrap;
   gap: 0.55rem 0.9rem;
+  margin-top: .45rem;
 }
 
 nav a {
@@ -238,7 +239,6 @@ main {
   }
 }
 
-.replay-start { margin-top: .45rem; }
 .replay-start a:first-child { font-weight: 700; }
 .recording-links { margin-top: .45rem; }
 .recording-links summary { cursor: pointer; width: fit-content; min-height: 44px; display: list-item; align-content: center; }
