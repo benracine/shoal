@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from statistics import median
 import sys
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
@@ -80,21 +81,38 @@ def test_site_source_pins_matching_viewer() -> None:
 
 def check_replay_fallback(html: str) -> None:
     """The review path works before the interactive viewer opens."""
-    intro, replay = html.split('<details id="interactive-replay" open>', 1)
+    intro, replay = html.split('<details id="interactive-replay">', 1)
     assert 'href="./requirements/"' not in intro, "Requirements belongs in Docs"
     for link in ("ops.html", "shoal-rerun.gif", "shoal.rrd", "reconnect-paired.rrd"):
         assert f'href="./{link}"' in intro, f"missing static replay fallback: {link}"
     primary = re.search(r'<nav class="replay-start"[^>]*>(.*?)</nav>', intro, re.S)
-    assert primary and primary[1].count("<a ") == 2
+    assert primary and primary[1].count("<a ") == 3
+    assert 'href="./docs/reconnect.html#first-result">Reconnect results across 12 seeds' in primary[1]
+    assert 'class="watch-comparison" href="./reconnect-viewer.html?t=2400">Watch the comparison' in intro
+    assert 'src="./reconnect-40m.webp"' in intro
     assert 'href="./docs/walkthrough.html"' in primary[1]
     recordings = re.search(r'<details class="recording-links">(.*?)</details>', intro, re.S)
     assert recordings and "<summary>Recordings and downloads</summary>" in recordings[1]
     assert 'href="./reconnect-paired-legacy.rrd" download' in recordings[1], (
         "the original dive replay belongs in Recordings and downloads"
     )
-    assert "Paired reconnect replay</summary>" in replay
+    assert "Open the paired replay in Rerun</summary>" in replay
     assert "<noscript>" in replay
 
+
+
+def test_landing_scores_are_from_the_replay() -> None:
+    """Keep the static first paint consistent with the actual 40:00 scores."""
+    site = ROOT / "site"
+    replay = json.loads((site / "reconnect-replay.json").read_text())
+    landing = (site / "index.html").read_text()
+    for mode in ("partition", "independent"):
+        frame = replay[mode]["frames"][240]
+        east, north, gliders, _ = frame
+        errors = [math.hypot(x - east, y - north) for _, _, _, x, y in gliders[:3] if x is not None]
+        assert f'data-landing-score="{mode}">{median(errors) / 1000:.2f} km<' in landing
+    still = site / "reconnect-40m.webp"
+    assert 0 < still.stat().st_size < 25_000, "the first-view evidence should stay compact"
 
 def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     """Built Pages artifact serves the recording next to the pinned viewer."""
@@ -103,6 +121,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert index.is_file(), f"missing {index}"
     text = index.read_text()
     check_replay_fallback(text)
+    assert (dist / "reconnect-40m.webp").read_bytes() == (ROOT / "site/reconnect-40m.webp").read_bytes()
     clip = dist / "shoal-rerun.gif"
     assert clip.is_file() and clip.stat().st_size > 0, f"missing published clip {clip}"
     assert f'content="{sdk}"' in text or f'data-rerun-version="{sdk}"' in text
@@ -563,6 +582,7 @@ def test_reconnect_replay_uses_the_glide_profile(site: Path) -> None:
 
 def main() -> None:
     test_site_source_pins_matching_viewer()
+    test_landing_scores_are_from_the_replay()
     test_reconnect_replay_uses_the_glide_profile(ROOT / "site")
     check_replay_fallback((ROOT / "site" / "index.html").read_text())
     print(f"source OK: site pins Rerun {PIN} for the reference and paired reconnect recordings")
