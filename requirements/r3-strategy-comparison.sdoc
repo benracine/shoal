@@ -77,3 +77,19 @@ RELATIONS:
 - TYPE: Parent
   VALUE: D-PROTO
   ROLE: Design
+
+[REQUIREMENT]
+UID: R3.5
+LEVEL: L2
+STATUS: Implemented
+TITLE: Separate the corrected and original dive profiles
+STATEMENT: The default reconnect experiment shall use a 400 m turning depth and an absolute vertical speed of 0.125 m/s while keeping the prescribed horizontal tracks. The original 1 m/s profile shall remain separately reproducible.
+RATIONALE: A glider should not appear to dive almost straight down in the model, and the earlier published study must remain interpretable.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R3
+- TYPE: Parent
+  VALUE: D-SIM
+  ROLE: Design
