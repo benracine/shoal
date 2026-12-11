@@ -81,6 +81,7 @@ async function checkReaderContents(browser) {
     const command = page.locator("#mdbook-content main pre").first();
     const copy = command.getByRole("button", {name: /copy/i});
     await copy.waitFor();
+    await copy.scrollIntoViewIfNeeded();
     const hit = await copy.boundingBox();
     const code = await command.locator("code").boundingBox();
     assert.ok(hit.width >= 44 && hit.height >= 44 && code.x + code.width <= hit.x);
@@ -95,7 +96,7 @@ async function checkReaderContents(browser) {
     assert.ok(tip.x >= 0 && tip.x + tip.width <= width, "copy feedback stays on-screen");
     assert.ok(Math.abs(tip.x + tip.width - hit.x - hit.width) <= 2, "copy feedback hugs the button");
     assert.equal((await page.evaluate(() => navigator.clipboard.readText())).trim(),
-      "cargo run --locked -p shoal-sim --bin reconnect");
+      "cargo run --release --locked -p shoal-sim --bin reconnect");
     await page.close();
   }
 }

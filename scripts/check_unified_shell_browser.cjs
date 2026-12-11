@@ -180,7 +180,7 @@ async function navigateNative(page) {
       if ([412,1440].includes(width)) {
         const page = await context.newPage();
         try { await offlineEngine(page); await navigateNative(page); }
-        catch (error) { errors.push(`${width} Docs → API → Results: ${error.message}`); }
+        catch (error) { errors.push(`${width} Docs → API → Viewers: ${error.message}`); }
         finally { await page.close(); }
       }
       await context.close();
