@@ -87,3 +87,21 @@ html.sidebar-visible #mdbook-menu-bar { top: var(--shoal-header-height) !importa
     transform: none;
     white-space: nowrap;
 }
+
+.content .review-start {
+  display: grid;
+  gap: .55rem;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+
+.content .review-start li {
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  padding: .8rem;
+}
+
+.content .review-start span {
+  display: block;
+}
