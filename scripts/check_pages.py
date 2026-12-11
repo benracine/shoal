@@ -90,7 +90,7 @@ def check_replay_fallback(html: str) -> None:
     assert primary and primary[1].count("<a ") == 3
     assert 'href="./docs/reconnect.html#first-result">Why recovery takes time' in primary[1]
     assert 'class="watch-comparison" href="./reconnect-viewer.html?t=2400">Watch the comparison' in intro
-    assert 'src="./reconnect-40m.webp"' in intro
+    assert re.search(r'src="\./reconnect-40m(?:-[0-9a-f]{16})?\.webp"', intro)
     assert 'href="./docs/walkthrough.html"' in primary[1]
     recordings = re.search(r'<details class="recording-links">(.*?)</details>', intro, re.S)
     assert recordings and "<summary>Recordings and downloads</summary>" in recordings[1]
@@ -169,6 +169,9 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     fingerprint = re.search(r'src="\./reconnect-viewer-([0-9a-f]{16})\.js"', player_markup)
     assert fingerprint, "replay scripts and styles must not reuse a previous release URL"
     token = fingerprint[1]
+    still = f"reconnect-40m-{token}.webp"
+    assert f'src="./{still}"' in text, "the replay still must use the same release fingerprint"
+    assert (dist / still).read_bytes() == (dist / "reconnect-40m.webp").read_bytes()
     for stem, suffix in (("reconnect-viewer", "js"), ("reconnect-controls", "css"),
                          ("reconnect-controls", "js"), ("navigation", "css")):
         asset = f"{stem}-{token}.{suffix}"

@@ -8,7 +8,7 @@ from pathlib import Path
 COMMON = ("style.css", "navigation.css", "docs-keys.js", "viewer-links.js")
 REPLAY = (
     "main.js", "reconnect-controls.js", "reconnect-controls.css",
-    "reconnect-viewer.js", "replay-scores.js", "reconnect-replay.json",
+    "reconnect-viewer.js", "replay-scores.js", "reconnect-replay.json", "reconnect-40m.webp",
 )
 BEVY = ("bevy-preview.js", "bevy-preview.css")
 PAGES = ("index.html", "reconnect-viewer.html", "bevy-replay.html")

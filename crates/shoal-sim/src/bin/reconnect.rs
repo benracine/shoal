@@ -358,7 +358,8 @@ use std::path::Path;
 
 use shoal_environment::{Environment, Vec2};
 use shoal_protocol::{
-    Frame, FrameError, Grid, MAX_OBS, Node, Obs, ObsKey, Stamp, Status, Strategy, level,
+    Frame, FrameError, Grid, MAX_OBS, Node, Obs, ObsKey, Stamp, Status, Strategy, concentration,
+    level,
 };
 use shoal_sim::{
     Belief, Config, Outcome, Run, Tick, Transmission, VehicleSample, channel::Channel, record,
@@ -449,12 +450,12 @@ impl Sampler {
         }
     }
 
-    /// Rank one observation; all values within a strategy use the same scale.
-    fn score(&self, policy: Policy, sample: (ObsKey, Obs), now: Stamp, decay_ticks: f32) -> f32 {
+    /// Rank one observation; decode the inverse log-scale level before comparing intensity.
+    fn score(&self, policy: Policy, sample: (ObsKey, Obs), now: Stamp, setup: Setup) -> f32 {
         let (key, value) = sample;
         match policy {
             Policy::Freshest => f32::from(key.stamp.0),
-            Policy::Strongest => f32::from(value.level),
+            Policy::Strongest => setup.ranking.score(value.level),
             Policy::PeerSummary => {
                 let missing = (0..FLEET)
                     .filter(|id| group(*id) != group(self.node.id()))
@@ -463,8 +464,8 @@ impl Sampler {
                 let sent = f32::from(self.sends.get(&key).copied().unwrap_or_default());
                 let age = f32::from(now.0.saturating_sub(key.stamp.0));
                 let unknown = f32::from(u8::try_from(missing).unwrap_or_default());
-                (1.0 + f32::from(value.level)) * (0.25 + unknown)
-                    / (1.0 + age / decay_ticks)
+                (1.0 + setup.ranking.score(value.level)) * (0.25 + unknown)
+                    / (1.0 + age / setup.decay_ticks())
                     / (1.0 + sent)
             }
         }
@@ -497,8 +498,8 @@ impl Sampler {
             .map(|(&key, &value)| (key, value))
             .collect();
         chosen.sort_unstable_by(|&(a, x), &(b, y)| {
-            self.score(policy, (b, y), now, setup.decay_ticks())
-                .total_cmp(&self.score(policy, (a, x), now, setup.decay_ticks()))
+            self.score(policy, (b, y), now, setup)
+                .total_cmp(&self.score(policy, (a, x), now, setup))
                 .then(b.stamp.cmp(&a.stamp))
                 .then(a.cmp(&b))
         });
@@ -597,6 +598,27 @@ struct Setup {
     move_s: u16,
     /// Other variations change one control at a time.
     control: Control,
+    /// How the packing policies interpret a quantized concentration.
+    ranking: Ranking,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Concentration ranking; the legacy variant only reproduces an existing recording.
+enum Ranking {
+    /// Decode the wire level so strong concentrations rank higher.
+    Concentration,
+    /// Before the fix, the archive ranked the encoded level itself.
+    ArchivedWireLevel,
+}
+
+impl Ranking {
+    /// Intensity term for the policy score.
+    fn score(self, wire_level: u8) -> f32 {
+        match self {
+            Self::Concentration => concentration(wire_level),
+            Self::ArchivedWireLevel => f32::from(wire_level),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -722,6 +744,7 @@ impl Default for Setup {
             first_sender: 0,
             move_s: MOVE_S,
             control: Control::Baseline,
+            ranking: Ranking::Concentration,
         }
     }
 }
@@ -1005,8 +1028,12 @@ fn write_estimates(run: &Run, profile: Depth, folder: &Path) -> std::io::Result<
 
 /// Balanced combinations; channel draws use the same seed across policies.
 fn trials(profile: Depth) -> impl Iterator<Item = Trial> {
-    [Depth::Flat, profile].into_iter().flat_map(|depth| {
-        let rate = matched_loss(depth, Setup::default());
+    let mut setup = Setup::default();
+    if matches!(profile, Depth::Cycle) {
+        setup.ranking = Ranking::ArchivedWireLevel;
+    }
+    [Depth::Flat, profile].into_iter().flat_map(move |depth| {
+        let rate = matched_loss(depth, setup);
         (1..=12).flat_map(move |seed| {
             [Loss::Partition, Loss::Independent]
                 .into_iter()
@@ -1019,7 +1046,7 @@ fn trials(profile: Depth) -> impl Iterator<Item = Trial> {
                             depth,
                             policy,
                             rate,
-                            setup: Setup::default(),
+                            setup,
                         })
                 })
         })
@@ -1089,8 +1116,81 @@ fn main() -> Result<(), Box<dyn Error>> {
     reason = "tests panic on failure by design"
 )]
 mod tests {
-    use super::{Depth, Loss, Metrics, Policy, RETURN_S, Setup, Trial, matched_loss, simulate};
+    use super::{
+        Depth, Loss, Metrics, Policy, RETURN_S, Ranking, Sampler, Setup, Trial, matched_loss,
+        simulate,
+    };
+    use shoal_protocol::{Frame, Obs, ObsKey, Stamp, level};
     use shoal_sim::Outcome;
+
+    #[test]
+    fn equal_age_and_peer_state_favor_stronger_concentration() {
+        let sampler = Sampler::new(0, 0);
+        let stamp = Stamp::from_secs(20);
+        let key = ObsKey { origin: 0, stamp };
+        let stronger = Obs {
+            x: 1,
+            y: 1,
+            level: level(0.8),
+        };
+        let weaker = Obs {
+            level: level(0.02),
+            ..stronger
+        };
+        assert!(
+            stronger.level < weaker.level,
+            "wire levels run in inverse order"
+        );
+        for policy in [Policy::Strongest, Policy::PeerSummary] {
+            assert!(
+                sampler.score(policy, (key, stronger), stamp, Setup::default())
+                    > sampler.score(policy, (key, weaker), stamp, Setup::default()),
+                "{policy:?} should favor the stronger reading when other factors are equal"
+            );
+        }
+    }
+
+    #[test]
+    fn strongest_frame_keeps_the_peak_even_when_it_is_older() {
+        let mut sampler = Sampler::new(0, 0);
+        let peak = Obs {
+            x: 1,
+            y: 1,
+            level: level(0.9),
+        };
+        sampler.node.observe(Stamp::from_secs(0), peak);
+        for seconds in [10, 20, 30, 40, 50] {
+            sampler.node.observe(
+                Stamp::from_secs(seconds),
+                Obs {
+                    level: level(0.01),
+                    ..peak
+                },
+            );
+        }
+        let (bytes, _) = sampler
+            .transmit(Policy::Strongest, Stamp::from_secs(60), Setup::default())
+            .expect("valid frame");
+        let decoded = Frame::decode(&bytes).expect("valid checksum");
+        assert_eq!(
+            decoded.obs.first().map(|(_, observation)| *observation),
+            Some(peak),
+            "the older peak survives the frame limit and ranks first"
+        );
+    }
+
+    #[test]
+    fn only_the_archived_profile_uses_the_old_wire_ranking() {
+        assert!(
+            super::trials(Depth::Cycle)
+                .all(|trial| trial.setup.ranking == Ranking::ArchivedWireLevel),
+            "the archived profile must reproduce its original ordering"
+        );
+        assert!(
+            super::trials(Depth::Glide).all(|trial| trial.setup.ranking == Ranking::Concentration),
+            "the current profile uses the corrected ordering"
+        );
+    }
 
     /// @relation(R3.5, scope=function)
     #[test]

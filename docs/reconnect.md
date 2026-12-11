@@ -2,7 +2,7 @@
 
 # Network Partition vs. Independent Loss
 
-The two runs deliver roughly the same share of messages over an hour. They deliver them at different times. After a blackout, the west gliders need another 40 seconds to catch up. With messages lost here and there instead, the west gliders have already caught up by the time the blackout would have lifted. The six-byte peer summary used in these runs did not close that gap. See the implementation note below before comparing packing rules.
+The two runs deliver roughly the same share of messages over an hour. They deliver them at different times. After a blackout, the west gliders need another 40 seconds to catch up. With messages lost here and there instead, the west gliders have already caught up by the time the blackout would have lifted. The six-byte peer summary did not shorten that recovery time.
 
 To reproduce this experiment:
 
@@ -23,14 +23,16 @@ The [channel helper](../crates/shoal-sim/src/channel.rs) calculates payload time
 ## What goes in a frame
 
 - **Freshest:** send the newest readings from the last ten minutes.
-- **Strongest (recorded implementation):** the [policy](../crates/shoal-sim/src/bin/reconnect.rs) sorts the wire level highest first. The [codec's concentration mapping](../crates/shoal-protocol/src/quant.rs) gives higher levels to weaker readings, so the published runs did not test a strongest-concentration policy.
-- **Peer summary:** spend six bytes on a fingerprint of recent observations. A sender uses its peers' latest fingerprints to guess which readings they may still need. A fingerprint match is a hint, not proof. The other rules can fit four readings; the summary rule can fit only three. Every frame still fits in 32 bytes. Its score also increases with the encoded level when age and peer knowledge are held fixed. Both findings apply to the reconnect binary; the twelve-glider value-per-byte policy scores decoded concentration separately.
+- **Strongest:** decode the [log-scale concentration byte](../crates/shoal-protocol/src/quant.rs) and send the highest concentrations from the same ten-minute window.
+- **Peer summary:** spend six bytes on a fingerprint of recent observations. A sender uses its peers' latest fingerprints to guess which readings they may still need. A fingerprint match is a hint, not proof. The intensity factor is one plus the decoded concentration. Stronger concentrations score higher when age, repeated sends, and peer need are equal. The summary rule fits three readings instead of four, within the same 32-byte frame.
+
+The earlier implementation ranked the encoded byte itself, which put weaker concentrations first. The current pair and sensitivity runs use the corrected ranking. For the peer summary, decoding changes both the direction of the preference and how much concentration counts against the other factors. The archived fast-dive pair still uses the old ordering so the original experiment can be reproduced. This correction does not affect the separate twelve-glider value-per-byte study, which already uses decoded concentration.
 
 ## First result
 
-With the slower glide profile, 35.8% of eligible cross-group frames got through in the partition runs, versus 35.3% under scattered loss (12 seeds per packing rule). The earlier, steeper dive cycle gave 43.9% and 43.3%, respectively. In all 12 seeds for each packing rule, the west group already met the recovery criterion at minute 40 under scattered loss. It took 40 more seconds after the blackout in every seed.
+With the slower glide profile, 35.8% of eligible cross-group frames got through in the partition runs, versus 35.3% under scattered loss (12 seeds per packing rule). The archived steeper-dive runs gave 43.9% and 43.3%, respectively; their packing scores are historical, not part of the corrected comparison. In all 12 seeds for each packing rule, the west group already met the recovery criterion at minute 40 under scattered loss. It took 40 more seconds after the blackout in every seed.
 
-The recorded peer-summary implementation used six of the 32 bytes and carried one fewer reading. It did not improve this recovery measure. That result does not establish how a corrected strongest-first rule or a corrected peer-summary score would perform.
+Rerunning with the corrected ranking changed which readings went into messages and changed the estimates. It did not change these delivery counts or the recovery times in the default comparison. None of the three packing rules reduced the 40-second recovery delay in these runs.
 
 ### The same hour looked different around each event
 
@@ -52,9 +54,9 @@ Both conditions had an estimate at every west-glider sample in the showcased hou
 | Whole recorded hour | Blackout | Scattered loss |
 | --- | ---: | ---: |
 | West estimates available | 100% | 100% |
-| Median west estimation error | 446 m | 209 m |
-| 90th-percentile west estimation error | 3,968 m | 439 m |
-| Time with fewer than two estimates within 1.5 km | 20 min 40 s | 3 min 40 s |
+| Median west estimation error | 335 m | 149 m |
+| 90th-percentile west estimation error | 3,959 m | 255 m |
+| Time with fewer than two estimates within 1.5 km | 20 min 40 s | 3 min 10 s |
 
 From 40:00 to 42:00 the last row becomes 40 s versus 0 s. The 40:00 frame illustrates the gap at that moment; this interval count shows how long the group stayed outside the scoring radius. In a run with fewer than two estimates available, intervals are reported separately as unavailable, not as accurate or inaccurate. These numbers represent the one published pair, not the sweep.
 
@@ -80,7 +82,7 @@ Run `python3 scripts/reconnect_thresholds.py site/reconnect-replay.json` against
 
 Open `partition/reconnect.rrd` and `independent/reconnect.rrd` under `output/reconnect/` in Rerun. The two recordings use the same seed, packing rule, and depth model. Jump to the source move and the return of contact. The accompanying `contacts.csv` records every reception attempt; `estimates.csv` has each glider's position, modeled dive depth, and estimate by group and time. The full comparison contains 144 runs.
 
-To reproduce the earlier, steeper dive cycle, run `cargo run --release --locked -p shoal-sim --bin reconnect -- --legacy`. It writes to `output/reconnect-legacy/` without replacing the current results. [The Rerun page](../site/index.html) also links to the archived paired recording.
+To reproduce the archived steeper dive cycle and its original packing order, run `cargo run --release --locked -p shoal-sim --bin reconnect -- --legacy`. It writes to `output/reconnect-legacy/` without replacing the current results. [The Rerun page](../site/index.html) also links to that archived pair.
 
 The tracks are prescribed so the experiment isolates communication. It does not model how steering in response to the new estimate would change the tracks or assess performance at sea.
 
@@ -93,7 +95,7 @@ No. The default 40 seconds came from the tracks and the order in which gliders c
 | Blackout recovery | 40 s | 30 s | 20 s | 10 s | 10 s | 50 s |
 | Scattered-loss recovery | 0 s | 0 s | 0 s | 0 s | 0 s | 0 s |
 
-Timing the plume change differently can reverse the comparison. With the default slot order, if the plume moves at 02:00, both conditions have caught up by 40:00. When it moves at 39:00, the median is 40 seconds after the blackout versus 395 seconds with scattered loss across the seed/policy combinations. Here the blackout lifted entirely at 40:00, while scattered loss continued. With all peer receptions blocked and the plume moving at the original 20:00, none of the west groups recovered by 60:00.
+When the plume moves matters. With the default slot order, a move at 02:00 gives both groups time to catch up by 40:00. Moving it at 39:00 gives median delays of 40 seconds after the blackout and 10 seconds with scattered loss. At 42:00, the blackout has already lifted but scattered losses continue: measured from that plume move, the medians are 40 and 90 seconds respectively. When every peer reception is blocked and the plume moves at 20:00, the west group never recovers by 60:00.
 
 Run `cargo run --release --locked -p shoal-sim --bin reconnect -- --sensitivity` to generate `output/reconnect-sensitivity/comparison.csv`. It records one row per control, seed, policy, and loss pattern without replacing the default recording. The recovery clock starts at the later of the plume move and the return of contact, so a correct estimate of the old source does not count as finding a plume that has yet to move.
 
@@ -107,7 +109,7 @@ Each row changes one assumption in the glide-profile experiment and keeps the 12
 | Soft range | Delivery tapers linearly from 4.5 to 5.5 km of separation plus depth penalty. | 90 s | 0 s |
 | Minute-long bursts | Instead of independent drops, cross-group links share one loss draw per minute. | 40 s | 0 s |
 
-Fixed transmission offsets of 0–2 seconds, a four-cell observation grid, a shorter or longer sending window (5 or 20 minutes), and changes to the peer-summary age term (half weight at 2.5 or 10 minutes) all retained the default 40 s versus 0 s for this recovery score. Those checks vary what was sent or when; they do not verify the estimator under coarser sensors or real modem timing errors.
+Fixed transmission offsets of 0–2 seconds, a four-cell observation grid, a shorter or longer sending window (5 or 20 minutes), and changes to the peer-summary age term (half weight at 2.5 or 10 minutes) all retained the 40 s versus 0 s median. With the longer sending window, some scattered-loss runs took up to 220 s. Those checks vary what was sent or when; they do not verify the estimator under coarser sensors or real modem timing errors.
 
 The taper drops additional traffic under both conditions: about 21.7% of cross-group links with a nonzero chance of delivery get through. The burst comparison matches expected losses, not exactly how many each seed happened to draw. These are sensitivity cases in a synthetic model, not measurements of acoustic range or outages at sea.
 

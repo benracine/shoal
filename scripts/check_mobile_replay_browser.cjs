@@ -184,12 +184,12 @@ async function main() {
       } else {
         const bevyCanvas = await page.locator("#bevy-canvas").boundingBox();
         assert.ok((await page.getByRole("region", {name: "Playback"}).boundingBox()).y < bevyCanvas.y);
-        assert.equal(await score(page, "partition", "error").textContent(), "3.91 km");
-        assert.equal(await score(page, "independent", "error").textContent(), "0.22 km");
+        assert.equal(await score(page, "partition", "error").textContent(), "3.92 km");
+        assert.equal(await score(page, "independent", "error").textContent(), "0.11 km");
         await page.getByRole("button", {name: "Scattered loss", exact: true}).click();
         assert.equal(await page.evaluate(() => window.shoalReplay.snapshot().second), 2400);
         assert.equal(await page.evaluate(() => window.shoalReplay.snapshot().mobile), "independent");
-        assert.equal(await score(page, "partition", "error").textContent(), "3.91 km");
+        assert.equal(await score(page, "partition", "error").textContent(), "3.92 km");
         await page.getByRole("button", {name: "Jump to event"}).click();
         await page.getByRole("menuitem", {name: "Plume moves 20:00"}).click();
         assert.equal(await page.evaluate(() => window.shoalReplay.snapshot().second), 1200);
