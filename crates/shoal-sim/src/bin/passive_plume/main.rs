@@ -14,9 +14,16 @@ mod tracks;
 
 use core::error::Error;
 use core::f32::consts::TAU;
+use core::ops::{Add, AddAssign};
 use std::path::Path;
 
 use shoal_environment::{Environment, Vec2};
+use uom::si::area::square_meter;
+use uom::si::diffusion_coefficient::square_meter_per_second;
+use uom::si::f32::{Area, ArealMassDensity, DiffusionCoefficient, Mass, Time};
+use uom::si::mass::kilogram;
+use uom::si::ratio::ratio;
+use uom::si::time::second;
 
 /// Time between releases and updates (seconds).
 const STEP_S: u16 = 60;
@@ -36,8 +43,6 @@ const DIFFUSIVITY: f32 = 5.0;
 const INITIAL_VARIANCE: f32 = 150.0 * 150.0;
 /// Mass per release (kilograms), equivalent to 0.1 kg/s averaged over the release interval.
 const MASS_PER_RELEASE: f32 = 6.0;
-/// Milligrams per kilogram, to express small areal concentrations.
-const MG_PER_KG: f32 = 1_000_000.0;
 
 /// Which injection location produced a puff.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -75,50 +80,68 @@ struct Puff {
     /// Center, meters east and north.
     center: Vec2,
     /// Variance along each axis, square meters.
-    variance: f32,
+    variance: Area,
     /// Tracer mass, kilograms.
-    mass: f32,
+    mass: Mass,
 }
 
 impl Puff {
     /// Release one new puff.
-    const fn release(source: Source) -> Self {
+    fn release(source: Source) -> Self {
         Self {
             source,
             center: source.location(),
-            variance: INITIAL_VARIANCE,
-            mass: MASS_PER_RELEASE,
+            variance: Area::new::<square_meter>(INITIAL_VARIANCE),
+            mass: Mass::new::<kilogram>(MASS_PER_RELEASE),
         }
     }
 
     /// Move with the current and spread without changing mass.
-    fn advance(&mut self, ocean: &Environment, dt: f32) {
+    #[expect(
+        clippy::arithmetic_side_effects,
+        reason = "variance update multiplies finite f32 SI quantities"
+    )]
+    fn advance(&mut self, ocean: &Environment, dt: Time) {
         // Midpoint sample of the steady current for the center trajectory.
-        let mid = self.center + ocean.current(self.center).scale(dt * 0.5);
-        self.center = self.center + ocean.current(mid).scale(dt);
-        self.variance = (2.0 * DIFFUSIVITY).mul_add(dt, self.variance);
+        let elapsed_s = dt.get::<second>();
+        let mid = self.center + ocean.current(self.center).scale(elapsed_s * 0.5);
+        self.center = self.center + ocean.current(mid).scale(elapsed_s);
+        let diffusivity = DiffusionCoefficient::new::<square_meter_per_second>(DIFFUSIVITY);
+        self.variance = (2.0 * diffusivity).mul_add(dt, self.variance);
     }
 
     /// Areal concentration at a point, kilograms per square meter.
-    fn density(self, point: Vec2) -> f32 {
+    #[expect(
+        clippy::arithmetic_side_effects,
+        reason = "finite f32 quantities and positive variance floor"
+    )]
+    fn density(self, point: Vec2) -> ArealMassDensity {
         let offset = point - self.center;
         let squared = offset.x.mul_add(offset.x, offset.y * offset.y);
-        self.mass / (TAU * self.variance) * libm::expf(-squared / (2.0 * self.variance))
+        let exponent = -Area::new::<square_meter>(squared) / (2.0 * self.variance);
+        self.mass / (TAU * self.variance) * libm::expf(exponent.get::<ratio>())
     }
 }
 
 /// Contributions from the two sources. Units follow the quantity being summed.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-struct Split {
+struct Split<Q> {
     /// Contribution from puffs released at the first source.
-    west: f32,
+    west: Q,
     /// Contribution from puffs released at the second source.
-    east: f32,
+    east: Q,
 }
 
-impl Split {
+impl<Q: Copy> Split<Q> {
     /// Accumulate one contribution.
-    fn add(&mut self, source: Source, value: f32) {
+    #[expect(
+        clippy::arithmetic_side_effects,
+        reason = "used only for sums of floating-point tracer quantities"
+    )]
+    fn add(&mut self, source: Source, value: Q)
+    where
+        Q: AddAssign,
+    {
         match source {
             Source::West => self.west += value,
             Source::East => self.east += value,
@@ -126,12 +149,27 @@ impl Split {
     }
 
     /// All material in the history-preserving run.
-    fn total(self) -> f32 {
+    #[expect(
+        clippy::arithmetic_side_effects,
+        reason = "used only for sums of floating-point tracer quantities"
+    )]
+    fn total(self) -> Q
+    where
+        Q: Add<Output = Q>,
+    {
         self.west + self.east
     }
 
+    /// Convert both source totals at one reporting boundary.
+    fn map<R>(self, convert: impl Fn(Q) -> R) -> Split<R> {
+        Split {
+            west: convert(self.west),
+            east: convert(self.east),
+        }
+    }
+
     /// The only difference in the reset control is removal of pre-switch puffs.
-    const fn reset(self, active: Source) -> f32 {
+    const fn reset(self, active: Source) -> Q {
         match active {
             Source::West => self.west,
             Source::East => self.east,
@@ -152,21 +190,17 @@ struct Tick {
 
 impl Tick {
     /// Total mass from each source (kilograms).
-    fn mass(&self) -> Split {
+    fn mass(&self) -> Split<Mass> {
         self.sum(|p| p.mass)
     }
 
-    /// Areal concentration from each source (milligrams per square meter).
-    fn concentration(&self, point: Vec2) -> Split {
-        let density = self.sum(|p| p.density(point));
-        Split {
-            west: density.west * MG_PER_KG,
-            east: density.east * MG_PER_KG,
-        }
+    /// Areal concentration from each source (kilograms per square meter).
+    fn concentration(&self, point: Vec2) -> Split<ArealMassDensity> {
+        self.sum(|p| p.density(point))
     }
 
     /// Fold one quantity for each puff into the source totals.
-    fn sum(&self, contribution: impl Fn(Puff) -> f32) -> Split {
+    fn sum<Q: AddAssign + Copy + Default>(&self, contribution: impl Fn(Puff) -> Q) -> Split<Q> {
         let mut split = Split::default();
         for &p in &self.puffs {
             split.add(p.source, contribution(p));
@@ -178,7 +212,7 @@ impl Tick {
 /// Advance only material that was already in the water.
 fn advance(puffs: &mut [Puff], ocean: &Environment) {
     for puff in puffs {
-        puff.advance(ocean, f32::from(STEP_S));
+        puff.advance(ocean, Time::new::<second>(f32::from(STEP_S)));
     }
 }
 
@@ -257,7 +291,7 @@ mod tests {
             "the old material keeps moving"
         );
         assert!(
-            (puff.variance - (initial.variance + 600.0)).abs() < 0.01,
+            ((puff.variance - initial.variance).get::<square_meter>() - 600.0).abs() < 0.01,
             "one minute increases variance by 600 square meters"
         );
         assert!(
@@ -265,21 +299,21 @@ mod tests {
             "same mass over more area lowers the peak"
         );
         assert_eq!(
-            puff.mass.to_bits(),
-            initial.mass.to_bits(),
+            puff.mass.get::<kilogram>().to_bits(),
+            initial.mass.get::<kilogram>().to_bits(),
             "transport and diffusion do not remove mass"
         );
         let n = 48_i16;
-        let cell = libm::sqrtf(puff.variance) * 0.125;
+        let cell = libm::sqrtf(puff.variance.get::<square_meter>()) * 0.125;
         let mass = (-n..=n)
             .flat_map(|y| (-n..=n).map(move |x| (x, y)))
             .map(|(x, y)| {
                 let point = puff.center + Vec2::new(f32::from(x) * cell, f32::from(y) * cell);
-                puff.density(point) * cell * cell
+                (puff.density(point) * Area::new::<square_meter>(cell * cell)).get::<kilogram>()
             })
             .sum::<f32>();
         assert!(
-            (mass - initial.mass).abs() < 0.01,
+            (mass - initial.mass.get::<kilogram>()).abs() < 0.01,
             "integrated density recovers injected mass"
         );
     }
@@ -291,14 +325,17 @@ mod tests {
         let before = ticks.iter().find(|t| t.seconds == 1_740).unwrap();
         let after = ticks.iter().find(|t| t.seconds == SWITCH_S).unwrap();
         assert!(
-            (before.mass().total() - after.mass().west).abs() < 0.01,
+            (before.mass().total() - after.mass().west)
+                .get::<kilogram>()
+                .abs()
+                < 0.01,
             "no old mass disappears at the switch"
         );
         assert!(
-            (after.mass().reset(after.active) - MASS_PER_RELEASE).abs() < 0.01,
+            (after.mass().reset(after.active).get::<kilogram>() - MASS_PER_RELEASE).abs() < 0.01,
             "the reset keeps only mass from the new source"
         );
-        let both = after.concentration(MIDDLE);
+        let both = after.concentration(MIDDLE).map(output::mg_per_m2);
         assert!(
             both.west > 0.0 && both.east > 0.0,
             "both releases are measurable at the same point in the model"

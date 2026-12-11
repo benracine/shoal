@@ -10,6 +10,10 @@ Use a deterministic two-dimensional passive tracer over Shoal's prescribed eddy 
 
 Each puff has a center in meters, an isotropic variance in square meters, and a fixed mass in kilograms. Advance the center with the local current. Increase variance by twice the effective diffusivity times the step duration. Evaluate areal concentration as the sum of Gaussian mass densities. Diffusion reduces peak concentration without removing mass. No chemical decay, vertical mixing, shear deformation, or boundary physics. The displayed window does not limit the puffs.
 
+## Physical quantities
+
+Use single-precision SI quantities for tracer mass, horizontal variance, diffusivity, step duration, and areal mass density. The Gaussian exponent is dimensionless. Keep numeric operation order and fused updates so probe values, paired track samples, and replay colors stay unchanged. Convert to kilograms and milligrams per square meter only at reporting boundaries. The reference scenario’s unitless sensor strength is unchanged.
+
 ## Evidence
 
 Record the old and new materials side by side with the reset control on one timeline using the same color scale. Export mass and areal concentration at fixed probes at each release. Verify conservation at the switch, independent current motion of existing material, decrease in peak with spreading, and the comparison's identical post-switch releases. Do not replace the curved plume in the baseline or reconnect experiments.

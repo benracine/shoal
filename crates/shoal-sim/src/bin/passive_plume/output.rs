@@ -7,8 +7,17 @@ use std::path::Path;
 
 use rerun::blueprint::{Blueprint, Horizontal, Spatial2DView, TimePanel, TimeSeriesView, Vertical};
 use shoal_environment::Vec2;
+use uom::si::areal_mass_density::kilogram_per_square_meter;
+use uom::si::f32::ArealMassDensity;
+use uom::si::mass::kilogram;
 
 use super::{EAST, MIDDLE, Source, Tick, WEST};
+
+/// Convert a source total to report units; doing this before adding the two
+/// source totals preserves the existing single-precision rounding.
+pub(super) fn mg_per_m2(density: ArealMassDensity) -> f32 {
+    density.get::<kilogram_per_square_meter>() * 1_000_000.0
+}
 
 /// Pixels per side.
 const GRID: u16 = 68;
@@ -32,9 +41,9 @@ pub(super) fn csv(ticks: &[Tick], path: &Path) -> std::io::Result<()> {
         "seconds,source_x_m,source_y_m,old_mass_kg,new_mass_kg,retained_mass_kg,reset_mass_kg,midpoint_old_mg_m2,midpoint_new_mg_m2,midpoint_retained_mg_m2,midpoint_reset_mg_m2,west_probe_old_mg_m2"
     )?;
     for tick in ticks {
-        let mass = tick.mass();
-        let at_midpoint = tick.concentration(MIDDLE);
-        let at_west = tick.concentration(WEST);
+        let mass = tick.mass().map(|m| m.get::<kilogram>());
+        let at_midpoint = tick.concentration(MIDDLE).map(mg_per_m2);
+        let at_west = tick.concentration(WEST).map(mg_per_m2);
         let source = tick.active.location();
         writeln!(
             out,
@@ -120,7 +129,7 @@ fn maps(tick: &Tick) -> (rerun::Image, rerun::Image) {
                 (f32::from(col) + 0.5).mul_add(CELL_M, LEFT_M),
                 (f32::from(row) + 0.5).mul_add(-CELL_M, TOP_M),
             );
-            let c = tick.concentration(p);
+            let c = tick.concentration(p).map(mg_per_m2);
             retained.extend(shade(c.west, c.east));
             let pixel = match tick.active {
                 Source::West => shade(c.west, 0.0),
@@ -213,8 +222,8 @@ fn log_values(
     tick: &Tick,
 ) -> Result<(), Box<rerun::RecordingStreamError>> {
     let quantities = [
-        ("mass", tick.mass()),
-        ("midpoint", tick.concentration(MIDDLE)),
+        ("mass", tick.mass().map(|m| m.get::<kilogram>())),
+        ("midpoint", tick.concentration(MIDDLE).map(mg_per_m2)),
     ];
     for (name, split) in quantities {
         let values = [
