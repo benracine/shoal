@@ -13,17 +13,20 @@ async function mobile(browser, width, fallback = false) {
     viewport: {width, height: 700}, isMobile: true, hasTouch: true, reducedMotion: "reduce",
   });
   try {
-    if (fallback) await page.route("**/reconnect-controls.js", (request) => request.abort());
+    if (fallback) await page.route(/\/reconnect-controls(?:-[0-9a-f]{16})?\.js$/, (request) => request.abort());
     await page.goto(route.href);
     await ready(page);
-    if (!fallback) await page.locator(".react-replay-controls").waitFor();
+    if (!fallback) {
+      await page.locator(".react-replay-controls").waitFor();
+      assert.equal(await page.evaluate(() => window.shoalReplay.snapshot().camera), "top");
+    }
     const controls = page.getByRole("region", {name: "Playback"});
     const canvas = page.locator("#partition canvas");
     const seek = fallback ? controls.locator("#jump")
       : controls.getByRole("button", {name: "Jump to event"});
     const play = controls.getByRole("button", {name: "Play", exact: true});
     const before = await canvas.boundingBox();
-    assert.ok(before.y < 490 && before.height >= 230, `Usable scene at ${width}px: ${JSON.stringify(before)}`);
+    assert.ok(before.y < 505 && before.height >= 230, `Usable scene at ${width}px: ${JSON.stringify(before)}`);
     assert.ok((await seek.boundingBox()).y < before.y, "event controls precede scene");
     assert.ok((await play.boundingBox()).y < before.y, "Play precedes scene");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
@@ -33,7 +36,7 @@ async function mobile(browser, width, fallback = false) {
       await seek.tap();
       await page.getByRole("menuitem", {name: "Reconnect 40:00"}).tap();
       await page.getByRole("menu").waitFor({state: "hidden"});
-      assert.equal(await controls.locator(".replay-mark").count(), 3);
+      assert.equal(await controls.locator(".replay-mark").count(), 4);
     }
     const after = await canvas.boundingBox();
     assert.ok(Math.abs(after.y - before.y) < 4, `seeking must leave the scene in place at ${width}px`);
@@ -45,9 +48,7 @@ async function mobile(browser, width, fallback = false) {
     assert.match(await score(page, "independent", "error").textContent(), /^\d+\.\d+ km$/);
     assert.ok(!(await page.locator(".mobile-scores").getAttribute("aria-live")));
 
-    const chooser = fallback
-      ? page.getByRole("button", {name: "Scattered loss", exact: true})
-      : page.getByRole("tab", {name: "Scattered loss"});
+    const chooser = page.getByRole("button", {name: "Scattered loss", exact: true});
     await chooser.tap();
     assert.equal(await canvas.isVisible(), false, "only selected canvas is visible");
     assert.equal(await page.locator("#independent canvas").isVisible(), true);
@@ -86,6 +87,67 @@ async function mobile(browser, width, fallback = false) {
   }
 }
 
+async function precisionReview(page, route) {
+  await page.goto(new URL("?t=2400", route).href);
+  await page.locator(".react-replay-actions").waitFor();
+  assert.equal(await page.locator("#react-controls, #react-recording-tabs").count(), 0);
+  const replay = () => page.evaluate(() => window.shoalReplay.snapshot());
+  await page.locator(".replay-tools summary").click();
+  const speed = page.getByLabel("Playback speed", {exact: true});
+  await speed.selectOption("1");
+  const play = page.getByRole("button", {name: "Play", exact: true});
+  await play.click();
+  await page.waitForFunction(() => window.shoalReplay.snapshot().second >= 2401, null, {timeout: 2400});
+  await page.getByRole("button", {name: "Pause", exact: true}).click();
+  assert.ok((await replay()).second < 2404, "1× follows elapsed wall time");
+  assert.equal((await replay()).rate, 1);
+  assert.match(await page.locator(".sample-time").textContent(), /40:00/, "score uses the most recent recorded ten-second interval");
+  await page.getByRole("button", {name: "+10 s sample"}).click();
+  assert.equal((await replay()).second, 2410);
+  await page.locator(".react-replay-controls").focus();
+  await page.keyboard.press("]");
+  assert.equal((await replay()).second, 2420);
+  await page.keyboard.press("l");
+  assert.equal((await replay()).second, 2430);
+  await page.getByText("Inspect the recorded sample at 40:30").click();
+  await page.getByText(/E1 → W1: 3; E1 → W2: 3; E1 → W3: 3/).waitFor();
+  await page.getByText("Not recorded in this replay.", {exact: true}).waitFor();
+  await page.getByLabel("Glider", {exact: true}).selectOption("4");
+  await page.getByText("E2 position", {exact: true}).waitFor();
+  await page.getByText(/Included: W1, W2, W3/).waitFor();
+
+  const recording = page.getByRole("button", {name: "Scattered loss", exact: true});
+  assert.match(await recording.getAttribute("aria-controls"), /(?:independent|bevy-scene) recorded-details/);
+  await recording.click();
+  await page.getByRole("button", {name: "Orbit", exact: true}).click();
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", {name: "Copy moment link"}).click();
+  const copied = new URL(await page.evaluate(() => navigator.clipboard.readText()));
+  assert.equal(copied.searchParams.get("t"), "2430");
+  assert.equal(copied.searchParams.get("camera"), "orbit");
+  assert.equal(copied.searchParams.get("recording"), "independent");
+  assert.equal(copied.searchParams.get("rate"), "1");
+  assert.ok(copied.searchParams.get("orbit"));
+  const regularWidth = (await page.getByRole("main").boundingBox()).width;
+  await page.getByRole("button", {name: "Present", exact: true}).click();
+  assert.ok(await page.locator("body[data-replay-presenting]").count());
+  assert.ok((await page.getByRole("main").boundingBox()).width > regularWidth,
+    "presentation takes over the navigation rail instead of fitting inside it");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("body[data-replay-presenting]").count(), 0);
+
+  await page.goto(copied.href);
+  await page.locator(".react-replay-actions").waitFor();
+  assert.equal((await replay()).mobile, "independent");
+  assert.equal((await replay()).camera, "orbit");
+  assert.equal((await replay()).second, 2430);
+  await page.getByRole("button", {name: "Jump to event"}).click();
+  await page.getByRole("menuitem", {name: "End 60:00"}).click();
+  await page.getByRole("button", {name: "Replay", exact: true}).click();
+  assert.ok((await replay()).second < 10);
+  await page.getByRole("button", {name: "Pause", exact: true}).click();
+}
+
 async function main() {
   const browser = await chromium.launch({executablePath: process.env.SHOAL_CHROMIUM});
   try {
@@ -113,7 +175,7 @@ async function main() {
     const bevy = page.getByRole("navigation", {name: "Replay renderers"}).getByRole("link", {name: "Bevy"});
     if (await bevy.count()) {
       await bevy.click();
-      await page.waitForURL(new URL("bevy-replay.html?t=2400", base).href);
+      await page.waitForURL(url => url.pathname.endsWith("bevy-replay.html") && url.searchParams.get("t") === "2400");
       await page.waitForFunction(() => window.shoalReplay?.snapshot().second === 2400
         || document.getElementById("bevy-status")?.hasAttribute("data-error"), null, {timeout: 28000});
       if (await page.locator("#bevy-status").getAttribute("data-error") !== null) {
@@ -124,7 +186,7 @@ async function main() {
         assert.ok((await page.getByRole("region", {name: "Playback"}).boundingBox()).y < bevyCanvas.y);
         assert.equal(await score(page, "partition", "error").textContent(), "3.91 km");
         assert.equal(await score(page, "independent", "error").textContent(), "0.22 km");
-        await page.getByRole("tab", {name: "Scattered loss"}).click();
+        await page.getByRole("button", {name: "Scattered loss", exact: true}).click();
         assert.equal(await page.evaluate(() => window.shoalReplay.snapshot().second), 2400);
         assert.equal(await page.evaluate(() => window.shoalReplay.snapshot().mobile), "independent");
         assert.equal(await score(page, "partition", "error").textContent(), "3.91 km");
@@ -133,13 +195,30 @@ async function main() {
         assert.equal(await page.evaluate(() => window.shoalReplay.snapshot().second), 1200);
         console.log("Real Bevy: both scores, clock handoff, shared event menu and recording tabs OK");
       }
-      await page.route("**/bevy-runtime/shoal_bevy_preview.js", route => route.abort());
-      await page.goto(new URL("bevy-replay.html?t=1200", base).href);
+      let unblock;
+      const gate = new Promise(resolve => { unblock = resolve; });
+      await page.route("**/bevy-runtime/shoal_bevy_preview.js", async route => {
+        await gate;
+        await route.abort();
+      });
+      await page.goto(new URL("bevy-replay.html?t=1200&recording=independent&camera=top", base).href, {waitUntil: "commit"});
       const fallback = page.getByRole("link", {name: "Open the JavaScript replay at this time"});
-      await fallback.waitFor();
-      assert.equal(await fallback.getAttribute("href"), "./reconnect-viewer.html?t=1200");
+      try {
+        await page.getByText("Loading the Bevy renderer…", {exact: true}).waitFor();
+        await fallback.waitFor();
+        const target = new URL(await fallback.getAttribute("href"), base);
+        assert.equal(target.searchParams.get("t"), "1200");
+        assert.equal(target.searchParams.get("recording"), "independent");
+        assert.equal(target.searchParams.get("camera"), "top");
+      } finally {
+        unblock();
+      }
+      await page.getByText("Bevy couldn’t start in this browser.", {exact: true}).waitFor();
+      await fallback.click();
+      await page.waitForURL(url => url.pathname.endsWith("reconnect-viewer.html") && url.searchParams.get("t") === "1200");
     }
-    console.log("Desktop controls above both scenes; keyboard menu, seek and camera work");
+    await precisionReview(page, route);
+    console.log("Desktop controls and precision tools: real-time rate, step, recorded data, presentation and copied state OK");
   } finally {
     await browser.close();
   }
