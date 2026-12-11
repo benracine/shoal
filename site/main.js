@@ -45,17 +45,21 @@ async function main() {
     return;
   }
 
-  const seek = (seconds) => viewer.setTime({
-    timeline: "elapsed",
-    durationNanos: BigInt(seconds) * 1_000_000_000n,
-    playState: "paused",
-  });
-  await seek(openingSecond());
+  let lastBookmark = openingSecond();
+  const seek = async (seconds) => {
+    await viewer.setTime({
+      timeline: "elapsed",
+      durationNanos: BigInt(seconds) * 1_000_000_000n,
+      playState: "paused",
+    });
+    lastBookmark = Number(seconds);
+  };
+  await seek(lastBookmark);
   bindRendererClock(async () => {
     const { recordings } = await viewer.getState();
     const current = recordings[0]?.currentTime;
-    return current?.timeline === "elapsed" ? Number(current.time) / 1e9 : openingSecond();
-  });
+    return current?.timeline === "elapsed" ? Number(current.time) / 1e9 : lastBookmark;
+  }, () => lastBookmark);
   setStatus("Paired replay ready. Both maps share the same clock.");
   for (const button of jumps.querySelectorAll("button")) {
     button.addEventListener("click", async () => {
