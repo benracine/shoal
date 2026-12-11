@@ -50,7 +50,7 @@ cp "$VIEWER_SRC/index.js" "$VIEWER_SRC/re_viewer.js" "$VIEWER_SRC/re_viewer_bg.w
     site/dist/vendor/web-viewer/
 
 if [ -z "${SHOAL_RUSTDOC_DIR:-}" ]; then
-    RUSTDOCFLAGS="-D warnings" cargo doc --workspace --lib --no-deps --locked
+    RUSTDOCFLAGS="-D warnings --default-theme=ayu" cargo doc --workspace --lib --no-deps --locked
     target_dir="$(cargo metadata --no-deps --format-version 1 |
         python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')"
     SHOAL_RUSTDOC_DIR="$target_dir/doc"
