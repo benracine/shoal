@@ -14,7 +14,7 @@ use parquet::file::properties::WriterProperties;
 use shoal_protocol::Strategy;
 
 use crate::run::{Config, run};
-use crate::summary::Summary;
+use crate::summary::{EstimateCoverage, Summary};
 
 /// Frame loss rates required by R3.2.
 pub const LOSS_RATES: [f32; 4] = [0.0, 0.1, 0.3, 0.5];
@@ -30,22 +30,31 @@ pub struct SweepRow {
     pub loss: f32,
     /// Run summary.
     pub summary: Summary,
+    /// Separate estimate coverage and estimated-only location errors.
+    pub coverage: EstimateCoverage,
 }
 
 /// Runs `seeds` × [`LOSS_RATES`] × [`Strategy::ALL`] and returns every row.
 #[must_use]
 pub fn collect(seeds: u64) -> Vec<SweepRow> {
+    collect_from(1, seeds)
+}
+
+/// Runs a contiguous reproducible seed slice without changing its settings.
+#[must_use]
+pub fn collect_from(first: u64, seeds: u64) -> Vec<SweepRow> {
     let mut rows = Vec::new();
-    let last = seeds.max(1);
-    for seed in 1..=last {
+    let last = first.saturating_add(seeds.max(1).saturating_sub(1));
+    for seed in first..=last {
         for loss in LOSS_RATES {
             for strategy in Strategy::ALL {
-                let summary = run(&Config::new(seed, strategy, loss)).summary();
+                let run = run(&Config::new(seed, strategy, loss));
                 rows.push(SweepRow {
                     seed,
                     strategy,
                     loss,
-                    summary,
+                    summary: run.summary(),
+                    coverage: run.estimate_coverage(),
                 });
             }
         }
@@ -66,12 +75,14 @@ pub fn write_csv(path: impl AsRef<Path>, rows: &[SweepRow]) -> io::Result<()> {
     let mut out = File::create(path)?;
     writeln!(
         out,
-        "seed,strategy,loss,median_error_m,p95_error_m,median_status_age_s,tracking_fraction,bytes_sent"
+        "seed,strategy,loss,median_error_m,p95_error_m,median_status_age_s,tracking_fraction,bytes_sent,estimate_fraction,estimated_median_error_m,estimated_p90_error_m"
     )?;
     for row in rows {
+        let estimate =
+            |value: Option<f32>| value.map_or_else(String::new, |v| format!("{:.6}", f64::from(v)));
         writeln!(
             out,
-            "{},{},{:.3},{:.6},{:.6},{:.6},{:.6},{}",
+            "{},{},{:.3},{:.6},{:.6},{:.6},{:.6},{},{:.6},{},{}",
             row.seed,
             row.strategy.name(),
             f64::from(row.loss),
@@ -80,6 +91,9 @@ pub fn write_csv(path: impl AsRef<Path>, rows: &[SweepRow]) -> io::Result<()> {
             f64::from(row.summary.median_status_age_s),
             f64::from(row.summary.tracking_fraction),
             row.summary.bytes_sent,
+            f64::from(row.coverage.fraction),
+            estimate(row.coverage.median_m),
+            estimate(row.coverage.p90_m),
         )?;
     }
     Ok(())
@@ -122,6 +136,9 @@ fn record_batch(rows: &[SweepRow]) -> io::Result<RecordBatch> {
         Field::new("median_status_age_s", DataType::Float64, false),
         Field::new("tracking_fraction", DataType::Float64, false),
         Field::new("bytes_sent", DataType::UInt64, false),
+        Field::new("estimate_fraction", DataType::Float64, false),
+        Field::new("estimated_median_error_m", DataType::Float64, true),
+        Field::new("estimated_p90_error_m", DataType::Float64, true),
     ]));
     let seed: Vec<u64> = rows.iter().map(|r| r.seed).collect();
     let strategy: Vec<&str> = rows.iter().map(|r| r.strategy.name()).collect();
@@ -143,6 +160,18 @@ fn record_batch(rows: &[SweepRow]) -> io::Result<RecordBatch> {
         .map(|r| f64::from(r.summary.tracking_fraction))
         .collect();
     let bytes_sent: Vec<u64> = rows.iter().map(|r| r.summary.bytes_sent).collect();
+    let coverage: Vec<f64> = rows
+        .iter()
+        .map(|r| f64::from(r.coverage.fraction))
+        .collect();
+    let estimated_median: Vec<Option<f64>> = rows
+        .iter()
+        .map(|r| r.coverage.median_m.map(f64::from))
+        .collect();
+    let estimated_p90: Vec<Option<f64>> = rows
+        .iter()
+        .map(|r| r.coverage.p90_m.map(f64::from))
+        .collect();
     RecordBatch::try_new(
         schema,
         vec![
@@ -154,6 +183,9 @@ fn record_batch(rows: &[SweepRow]) -> io::Result<RecordBatch> {
             Arc::new(Float64Array::from(status_age)),
             Arc::new(Float64Array::from(tracking)),
             Arc::new(UInt64Array::from(bytes_sent)),
+            Arc::new(Float64Array::from(coverage)),
+            Arc::new(Float64Array::from(estimated_median)),
+            Arc::new(Float64Array::from(estimated_p90)),
         ],
     )
     .map_err(arrow_io)
@@ -176,12 +208,17 @@ mod tests {
     use shoal_protocol::Strategy;
 
     use super::{LOSS_RATES, SweepRow, write_csv, write_parquet};
-    use crate::summary::Summary;
+    use crate::summary::{EstimateCoverage, Summary};
 
     fn sample_row() -> SweepRow {
         SweepRow {
             seed: 7,
             strategy: Strategy::ValuePerByte,
+            coverage: EstimateCoverage {
+                fraction: 0.75,
+                median_m: Some(80.0),
+                p90_m: Some(125.0),
+            },
             loss: 0.3,
             summary: Summary {
                 median_error_m: 100.0,
@@ -214,6 +251,10 @@ mod tests {
         assert!(text.contains("seed,strategy,loss"), "header");
         assert!(text.contains("value_per_byte"), "strategy name");
         assert!(text.contains(",0.300,"), "loss column");
+        assert!(
+            text.contains(",0.750000,80.000000,125.000000"),
+            "coverage columns"
+        );
         fs::remove_file(&path).expect("cleanup");
     }
 
@@ -263,6 +304,11 @@ mod tests {
             "median_error_m"
         );
 
+        let coverage = batch
+            .column_by_name("estimate_fraction")
+            .and_then(|column| column.as_any().downcast_ref::<arrow::array::Float64Array>())
+            .expect("estimate_fraction f64");
+        assert!((coverage.value(0) - 0.75).abs() < f64::EPSILON, "coverage");
         fs::remove_file(&path).expect("cleanup");
     }
 }
