@@ -53,11 +53,23 @@ async function read(page, surface, width) {
     const nav = document.querySelector(rail);
     const title = document.querySelector("main h1");
     const navLinks = Array.from(nav?.querySelectorAll("a") || []).map(box);
+    const cta = document.querySelector(".watch-comparison");
+    const ctaStyle = cta && getComputedStyle(cta);
+    const body = getComputedStyle(document.body).backgroundColor;
+    const background = body === "rgba(0, 0, 0, 0)" ? getComputedStyle(document.documentElement).backgroundColor : body;
     return {surface, width, scroll:document.documentElement.scrollWidth, header,
       rail:nav ? box(nav) : null, navLinks, title:title ? box(title) : null, main,
       innerLeft:main.x+main.left, innerWidth:main.width-main.left-main.right,
-      bodyColor:getComputedStyle(document.body).backgroundColor};
+      background, ctaColors:ctaStyle ? [ctaStyle.color, ctaStyle.backgroundColor] : null};
   }, {rail:surface.rail,surface:surface.name,width});
+}
+
+function contrast(colors) {
+  const luminance = css => css.match(/[\d.]+/g).slice(0, 3).map(Number)
+    .map(n => n / 255).map(n => n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4)
+    .reduce((sum, n, i) => sum + n * [0.2126, 0.7152, 0.0722][i], 0);
+  const levels = colors.map(luminance);
+  return (Math.max(...levels) + 0.05) / (Math.min(...levels) + 0.05);
 }
 
 function verifyGeometry(m, gutter, commonHeader) {
@@ -70,6 +82,10 @@ function verifyGeometry(m, gutter, commonHeader) {
   close(header.left, gutter, "header left gutter");
   close(header.right, gutter, "header right gutter");
   assert.equal(header.color, commonHeader.color, "shared header pigment");
+  assert.equal(m.background, "rgb(11, 16, 20)", "shared page background");
+  if (surface === "Rerun") {
+    assert.ok(m.ctaColors && contrast(m.ctaColors) >= 4.5, "primary link meets text contrast");
+  }
   close(header.height, commonHeader.height, "shared header height");
   assert.ok(main.y >= header.height - 1, "content starts below header");
   if (!desk) close(innerLeft, gutter, "content lines up to the phone/tablet gutter");
