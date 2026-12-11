@@ -5,6 +5,8 @@ The reference fleet spends twelve hours in a 10 km by 10 km patch of simulated o
 - **Eight surveyors** hold their heading and turn back at the domain boundary. Neither their own detections nor their plume estimate changes where they steer.
 - **Four trackers** can choose a new heading at the end of each three-hour dive. They aim back toward the strongest detection they measured on that dive if it is more than 50 m away. Otherwise they aim for their own plume estimate if it is more than 300 m away, or keep their heading. The estimate can include readings from the surveyors.
 
+Surveyors always report **Surveying**. A tracker reports **Tracking** if its latest sample met the detection cutoff. If it did not, it reports **Converging** when its estimate is more than 300 m away, and **Searching** otherwise. These are sensing states; the tracker does not change its heading on every sample.
+
 [Acoustic Frame Packing](results.md) keeps those roles fixed and varies which readings they send. The replay with a communication blackout uses prescribed tracks instead.
 
 ## A reference run
@@ -14,6 +16,14 @@ The sensor reads a unitless number between 0 and 1 at the glider’s position. O
 A circular current carries the plume, which spreads as it drifts. Every four hours the simulation clears the plume and starts a new one at least 4 km away.
 
 Each glider puts its own readings and the ones it receives on the same map. To estimate the plume center, the [node](../crates/shoal-protocol/src/node.rs) starts with the detection that has the greatest concentration after weighting for age. It averages the detections within 1.5 km of that point with the same weights and skips weights at or below 0.000001. The estimate does not drop a reading at a fixed age. Three hours is the age limit for choosing observations to transmit under the value-per-byte rule.
+
+## Coordinates
+
+The map uses local meters. The southwest corner is `(0, 0)`, `x` increases east, and `y` increases north. For the default 10 km square, `(5000, 5000)` is the center. It is not a latitude or longitude. Rust's [`Vec2`](../crates/shoal-environment/src/lib.rs) represents those two horizontal axes.
+
+Depth, where modeled, is separate: 0 m is the surface and larger numbers mean farther down. The reference simulation samples a horizontal field; the reconnect viewer shows glider depth, but its plume concentration is still independent of depth. The 3D viewers draw depth downward at four times the horizontal scale so the dive is visible.
+
+A frame sends the cell index for each horizontal coordinate, not the meter value. There are 256 cells along each axis, about 39 m per cell in the default domain. The receiver converts an index to the middle of that cell. Depth is not in the frame.
 
 ## How they talk
 
