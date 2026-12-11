@@ -111,18 +111,24 @@ impl Request {
     }
 
     /// Executes a validated grid without retaining the event logs.
-    pub(super) fn compute(&self) -> Batch {
+    pub(super) fn compute(&self, keep_going: impl Fn() -> bool) -> Option<Batch> {
         let rows = self
             .seeds
             .iter()
             .flat_map(|&seed| self.for_seed(seed))
-            .collect();
+            .map(|case| {
+                keep_going().then(|| {
+                    let simulated = run(&self.preset.config(case));
+                    Row::new(case, simulated.summary(), simulated.digest())
+                })
+            })
+            .collect::<Option<_>>()?;
         let template = self.preset.config(Case {
             seed: 0,
             strategy: Packing::RoundRobin,
             loss_percent: 0,
         });
-        Batch {
+        Some(Batch {
             preset: self.preset,
             duration_s: template.duration_s,
             vehicles: template.vehicles,
@@ -132,19 +138,15 @@ impl Request {
             acoustic_range_m: template.channel.range_m,
             corruption_probability: template.channel.corrupt,
             rows,
-        }
+        })
     }
     /// Evaluates each loss and strategy combination for this seed.
-    fn for_seed(&self, seed: u32) -> impl Iterator<Item = Row> + '_ {
+    fn for_seed(&self, seed: u32) -> impl Iterator<Item = Case> + '_ {
         self.loss_percent.iter().flat_map(move |&loss_percent| {
-            self.strategies.iter().map(move |&strategy| {
-                let case = Case {
-                    seed,
-                    strategy,
-                    loss_percent,
-                };
-                let simulated = run(&self.preset.config(case));
-                Row::new(case, simulated.summary(), simulated.digest())
+            self.strategies.iter().map(move |&strategy| Case {
+                seed,
+                strategy,
+                loss_percent,
             })
         })
     }
