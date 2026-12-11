@@ -4,7 +4,16 @@ const replay = document.getElementById("interactive-replay");
 const host = document.getElementById("viewer");
 const status = document.getElementById("status");
 const jumps = document.getElementById("replay-jumps");
-const reference = new URL(location.href).searchParams.get("replay") === "reference";
+const query = new URL(location.href).searchParams;
+const reference = query.get("replay") === "reference";
+let lastBookmark = openingSecond();
+let openViewer;
+
+bindRendererClock(async () => {
+  const state = await openViewer?.getState();
+  const current = state?.recordings[0]?.currentTime;
+  return current?.timeline === "elapsed" ? Number(current.time) / 1e9 : lastBookmark;
+}, () => lastBookmark);
 
 function setStatus(message, state = "ok") {
   if (!status) {
@@ -27,6 +36,7 @@ async function main() {
     document.getElementById("replay-title").textContent = "12-glider reference replay";
     document.getElementById("replay-intro").textContent = "The original reference scenario, recorded separately from the two reconnect runs.";
     document.getElementById("paired-return").hidden = false;
+    document.getElementById("front-evidence").hidden = true;
     document.getElementById("replay-description").textContent = "Reference recording";
     host.setAttribute("aria-label", "Rerun recording of the 12-glider reference scenario");
     document.getElementById("paired-key").hidden = true;
@@ -45,7 +55,6 @@ async function main() {
     return;
   }
 
-  let lastBookmark = openingSecond();
   const seek = async (seconds) => {
     await viewer.setTime({
       timeline: "elapsed",
@@ -55,11 +64,7 @@ async function main() {
     lastBookmark = Number(seconds);
   };
   await seek(lastBookmark);
-  bindRendererClock(async () => {
-    const { recordings } = await viewer.getState();
-    const current = recordings[0]?.currentTime;
-    return current?.timeline === "elapsed" ? Number(current.time) / 1e9 : lastBookmark;
-  }, () => lastBookmark);
+  openViewer = viewer;
   setStatus("Paired replay ready. Both maps share the same clock.");
   for (const button of jumps.querySelectorAll("button")) {
     button.addEventListener("click", async () => {
@@ -129,4 +134,8 @@ function startWhenOpen() {
 }
 
 replay?.addEventListener("toggle", startWhenOpen);
-startWhenOpen();
+if (replay && (reference || query.has("t") || location.hash === "#interactive-replay")) {
+  replay.open = true;
+  replay.scrollIntoView();
+  startWhenOpen();
+}

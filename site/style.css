@@ -157,6 +157,8 @@ main {
   text-underline-offset: 0.15em;
 }
 
+#interactive-replay { scroll-margin-top: 6.5rem; }
+
 #interactive-replay > summary {
   color: var(--accent);
   cursor: pointer;
@@ -238,6 +240,59 @@ main {
     gap: 0.25rem;
   }
 }
+
+
+.replay-still {
+  margin: .25rem 0 .4rem;
+  width: min(100%, 49rem);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  overflow: hidden;
+}
+
+.replay-still .still-label {
+  margin: 0;
+  padding: .4rem .65rem;
+  color: var(--muted);
+  font-size: .82rem;
+}
+
+.still-scores {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+}
+
+.still-scores > div {
+  min-width: 0;
+  padding: .25rem .65rem .45rem;
+}
+
+.still-scores > div + div { border-inline-start: 1px solid var(--line); }
+.still-scores dt { font-size: .85rem; }
+.still-scores dd {
+  margin: 0;
+  font-size: clamp(1.18rem, 4vw, 1.65rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.replay-still img { display: block; width: 100%; height: auto; }
+.replay-guide .still-note { color: var(--muted); font-size: .86rem; }
+.replay-guide .watch-comparison {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: .35rem .8rem;
+  background: var(--accent);
+  border-radius: .4rem;
+  color: var(--bg);
+  font-weight: 700;
+  text-decoration: none;
+}
+.replay-guide .watch-comparison:hover { background: var(--accent-hover); }
+.replay-guide .watch-comparison:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 
 .replay-start a:first-child { font-weight: 700; }
 .recording-links { margin-top: .45rem; }

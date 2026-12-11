@@ -19,10 +19,12 @@ async function pairedPage(browser, settings) {
       }
     `,
   }));
-  await page.goto(base);
+  await page.goto(new URL("?t=2400", base).href);
   await page.getByText("Paired replay ready. Both maps share the same clock.").waitFor({timeout: 60000});
   const state = await page.evaluate(() => window.pairedRerunTestViewer.getState());
   assert.equal(state.recordings.length, 1, "one recording, not independently controlled viewers");
+  assert.equal(String(state.recordings[0].currentTime.time), "2400000000000");
+  assert.equal(state.recordings[0].playState, "paused");
   const names = state.views.map(({name}) => name);
   for (const label of ["Fleet split", "Scattered loss", "West mean plume error (m), when estimated",
     "West estimates within 1.5 km (of 3)"]) assert.ok(names.includes(label), label);

@@ -9,7 +9,7 @@
     <title>Shoal | When contact returns</title>
     <meta
       name="description"
-      content="Paired Rerun replay of six underwater gliders tracking a drifting plume during a fleet split and during scattered packet loss."
+      content="Six simulated underwater gliders track a drifting chemical plume. Compare what they know after a blackout and after scattered packet loss."
     />
     <!-- Pinned to the same Rerun release as Cargo.toml / justfile. R2.3. -->
     <meta name="shoal-rerun-version" content="0.45.0" />
@@ -36,10 +36,26 @@
     <main data-page-turn>
       <section class="replay-guide page-turn-copy" aria-labelledby="replay-title">
         <h1 id="replay-title">When contact returns</h1>
-        <p id="replay-intro">A fleet split and scattered packet loss can erase about the same share of messages. Compare what the west gliders know when the plume moves at 20:00, then watch what changes when cross-group links are eligible again at 40:00.</p>
-        <nav class="replay-start" aria-label="Start here">
+        <p id="replay-intro">Six underwater gliders track a drifting chemical plume, but a blackout leaves them farther off than scattered packet loss does in this run.</p>
+        <div id="front-evidence">
+          <figure class="replay-still">
+            <figcaption>
+              <p class="still-label">At 40:00, when contact can return</p>
+              <dl class="still-scores" aria-label="Median error in the west gliders’ plume estimates">
+                <div><dt>Fleet blackout</dt><dd data-landing-score="partition">3.91 km</dd></div>
+                <div><dt>Scattered loss</dt><dd data-landing-score="independent">0.22 km</dd></div>
+              </dl>
+            </figcaption>
+            <img src="./reconnect-40m.webp" width="960" height="216"
+              alt="Paused replay: the west gliders’ estimate rings are far from the plume under blackout, but near it under scattered loss.">
+          </figure>
+          <p class="still-note">Median distance from the true plume center for west gliders with an estimate. One simulated pair, not a field result.</p>
+          <a class="watch-comparison" href="./reconnect-viewer.html?t=2400">Watch the comparison</a>
+        </div>
+        <nav class="replay-start" aria-label="Read the results">
+          <a href="./docs/reconnect.html#first-result">Reconnect results across 12 seeds</a>
           <a href="./docs/walkthrough.html">Shoal in five minutes</a>
-          <a href="./ops.html">Results and chart</a>
+          <a href="./ops.html">Message-packing study</a>
         </nav>
         <details class="recording-links">
           <summary>Recordings and downloads</summary>
@@ -51,10 +67,10 @@
             <li><a href="./reconnect-paired-legacy.rrd" download>Download the archived paired replay (original dive profile)</a></li>
           </ul>
         </details>
-        <p id="paired-return" hidden><a href="./">Back to the paired reconnect replay</a></p>
+        <p id="paired-return" hidden><a href="./?t=0">Back to the paired reconnect replay</a></p>
       </section>
-      <details id="interactive-replay" open>
-        <summary id="replay-description">Paired reconnect replay</summary>
+      <details id="interactive-replay">
+        <summary id="replay-description">Open the paired replay in Rerun</summary>
         <div id="replay-jumps" aria-label="Jump to a replay event" role="group" hidden>
           <button type="button" data-seconds="0">Start · 00:00</button>
           <button type="button" data-seconds="1200">Plume moves · 20:00</button>

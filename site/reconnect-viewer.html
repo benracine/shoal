@@ -12,37 +12,48 @@
 .evidence{margin-top:1rem;padding:1rem clamp(.85rem,2vw,1.25rem);border:1px solid #345668;border-left:3px solid #8edfd4;border-radius:.65rem;background:#102535;color:#d7e8ef}.evidence>p{margin:.45rem 0 0}.evidence h2{font-size:1.2rem}.evidence-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem 1.25rem;margin:.85rem 0 0}.evidence-grid dt{font-weight:700;color:#edf5f9}.evidence-grid dd{margin:.2rem 0 0;font-size:.9rem}.evidence-links{display:flex;gap:.25rem 1rem;flex-wrap:wrap;font-size:.9rem}.evidence .evidence-limit{color:#acc6d3;font-size:.88rem;margin-top:.85rem}@media(max-width:700px){.evidence-grid{grid-template-columns:1fr;gap:.6rem}}
 </style>
 </head>
-<body class="view-3d rail-page">
+<body class="view-3d rail-page js-replay">
 <!-- SHARED_SITE_HEADER -->
 <!-- RENDERER_TABS -->
 <main class="renderer-page" data-page-turn>
 <h1 class="renderer-title page-turn-copy">When contact returns</h1>
-<p class="renderer-intro page-turn-copy">Same six gliders, same seed, two ways to lose contact. Watch what the west group believes after the plume moves.</p>
+<p class="renderer-intro page-turn-copy">Same gliders and seed. Two ways to lose contact.</p>
+<div class="replay-stage">
+<section class="controls" aria-label="Playback">
+<div class="controls-row"><button id="play" type="button" aria-pressed="false">Play</button><button id="camera" type="button" aria-pressed="true">Guided camera</button><button id="overhead" type="button" aria-pressed="false">Top view</button><time class="clock" id="clock"><span id="clock-now">00:00</span><span class="replay-duration"> / 60:00</span></time></div>
+<input id="scrub" type="range" min="0" max="3600" value="0" step="1" aria-label="Simulation time in seconds">
+<div class="events" role="group" aria-label="Jump to an event"><button type="button" data-time="0">Start</button><button type="button" data-time="300">Split · 05:00</button><button type="button" data-time="1200">Plume moves · 20:00</button><button type="button" data-time="2400">Reconnect · 40:00</button></div>
+<div id="react-controls"></div>
+<p id="error" hidden>The replay data could not be loaded. The <a href="./docs/reconnect.html">experiment notes</a> explain the setup and results.</p>
+</section>
 <div class="controls-row mobile-mode" role="group" aria-label="Recording to show on mobile">
 <button id="show-partition" type="button" aria-pressed="true">Fleet split</button>
 <button id="show-independent" type="button" aria-pressed="false">Scattered loss</button>
 </div>
 <div id="react-recording-tabs"></div>
 <div class="panels">
-<section class="panel" id="partition" data-mobile-visible>
+<section class="panel" id="partition" aria-label="Fleet split replay" data-mobile-visible>
 <header><h2>Fleet split</h2><p class="status" id="partition-status">Loading replay</p></header>
 <canvas aria-label="Perspective replay of gliders under a group-wide outage"></canvas>
 <p class="scores"><span>West error: <b data-error>—</b></span><span>No estimate: <b data-missing>—</b></span><span>Recovery at minute 40: <b data-recovery>—</b></span></p>
 </section>
-<section class="panel" id="independent">
+<section class="panel" id="independent" aria-label="Scattered loss replay">
 <header><h2>Scattered loss</h2><p class="status" id="independent-status">Loading replay</p></header>
 <canvas aria-label="Perspective replay of gliders under independent frame loss"></canvas>
 <p class="scores"><span>West error: <b data-error>—</b></span><span>No estimate: <b data-missing>—</b></span><span>Recovery at minute 40: <b data-recovery>—</b></span></p>
 </section>
 </div>
-<section class="controls" aria-label="Playback">
-<div class="controls-row"><button id="play" type="button" aria-pressed="false">Play</button><button id="camera" type="button" aria-pressed="true">Guided camera</button><button id="overhead" type="button" aria-pressed="false">Top view</button><time class="clock" id="clock">00:00 / 60:00</time></div>
-<input id="scrub" type="range" min="0" max="3600" value="0" step="1" aria-label="Simulation time in seconds">
-<div class="events"><button type="button" data-time="0">Start</button><button type="button" data-time="300">Split · 05:00</button><button type="button" data-time="1200">Plume moves · 20:00</button><button type="button" data-time="2400">Reconnect · 40:00</button></div>
+<table class="mobile-scores table-wrap">
+<caption>West group at the shared time</caption>
+<thead><tr><th scope="col">Measure</th><th scope="col">Fleet split</th><th scope="col">Scattered loss</th></tr></thead>
+<tbody>
+<tr><th scope="row">Plume error</th><td data-mobile-score="partition error">—</td><td data-mobile-score="independent error">—</td></tr>
+<tr><th scope="row">No estimate</th><td data-mobile-score="partition missing">—</td><td data-mobile-score="independent missing">—</td></tr>
+<tr><th scope="row">Recovery after 40:00</th><td data-mobile-score="partition recovery">—</td><td data-mobile-score="independent recovery">—</td></tr>
+</tbody>
+</table>
 <p class="caption" id="caption"></p>
-<div id="react-controls"></div>
-<p id="error" hidden>The replay data could not be loaded. The <a href="./docs/reconnect.html">experiment notes</a> explain the setup and results.</p>
-</section>
+</div>
 <aside class="evidence" aria-labelledby="reconnect-evidence">
 <h2 id="reconnect-evidence">What the 40:00 comparison shows</h2>
 <p><strong>Scattered loss: already recovered.</strong> After the blackout, the west group needed <strong>40 more seconds</strong> in this recorded pair.</p>
