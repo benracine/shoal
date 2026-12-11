@@ -110,5 +110,6 @@ for route, name in (("index.html", "Rerun"), ("reconnect-viewer.html", "JavaScri
         page.write_text(renderer_tabs(page.read_text(), active=name, bevy=bevy))
 PYTHON
 
+python3 scripts/write_replay_manifest.py site/dist
 python3 scripts/check_pages.py site/dist
 echo "site ready under site/dist (Rerun $RERUN_VERSION)"
