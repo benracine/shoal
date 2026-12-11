@@ -1,10 +1,17 @@
 # Scenario
 
-Four gliders follow a chemical plume while eight survey the surrounding water on fixed headings. They spend twelve hours in the same 10 km by 10 km patch of simulated ocean. In [Acoustic Frame Packing](results.md), the gliders keep the same jobs. What changes is how they pick which readings to send.
+The reference fleet spends twelve hours in a 10 km by 10 km patch of simulated ocean. All twelve gliders sample the water they cross every 20 seconds. Each builds a plume estimate from its own detections and readings from the other gliders. They differ in what they do with that estimate.
+
+- **Eight surveyors** hold their heading and turn back at the domain boundary. Neither their own detections nor their plume estimate changes where they steer.
+- **Four trackers** can choose a new heading at the end of each three-hour dive. They aim back toward the strongest detection they measured on that dive if it is more than 50 m away. Otherwise they aim for their own plume estimate if it is more than 300 m away, or keep their heading. The estimate can include readings from the surveyors.
+
+[Acoustic Frame Packing](results.md) keeps those roles fixed and varies which readings they send. The replay with a communication blackout uses prescribed tracks instead.
 
 ## A reference run
 
-A circular current carries the plume, which spreads as it drifts. Every four hours the simulation clears the plume and starts a new one at least 4 km away. Gliders sample concentration at their own position every 20 seconds. A tracker holds its heading for a three-hour dive. At the next dive it aims at the strongest sample it collected, or at its own estimate if it detected nothing.
+The sensor reads a unitless number between 0 and 1 at the glider’s position. One is the model peak. These values are not concentrations in physical units. The separate [tracer study](passive-plume.md) reports the amount of tracer per horizontal area in mg/m².
+
+A circular current carries the plume, which spreads as it drifts. Every four hours the simulation clears the plume and starts a new one at least 4 km away.
 
 Each glider puts its own readings and the ones it receives on the same map. To estimate the plume center, the [node](../crates/shoal-protocol/src/node.rs) starts with the detection that has the greatest concentration after weighting for age. It averages the detections within 1.5 km of that point with the same weights and skips weights at or below 0.000001. The estimate does not drop a reading at a fixed age. Three hours is the age limit for choosing observations to transmit under the value-per-byte rule.
 
