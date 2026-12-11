@@ -176,16 +176,6 @@ def contents_rail(*, page_id: str, href_for) -> str:
     return f'<aside class="contents-rail"><nav aria-label="Contents">{contents_list(page_id=page_id, href_for=href_for)}</nav></aside>'
 
 
-def nav_href(*, depth: int, href: str) -> str:
-    """Resolve a documentation href for a page under docs/ (depth levels below site root)."""
-    if href.startswith(("http://", "https://")):
-        return href
-    if href.startswith("../"):
-        return ("../" * (depth - 1)) + href if depth > 1 else href
-    prefix = "" if depth == 1 else "../"
-    return f"{prefix}{href}"
-
-
 def nav_href_from_site(site: str, href: str) -> str:
     """Resolve a documentation href given a prefix to the site root (e.g. '../')."""
     if href.startswith(("http://", "https://")):
@@ -312,15 +302,6 @@ def add_rustdoc_navigation(root: Path) -> None:
     )
 
 
-def docs_chrome_from_docs(*, depth: int, page_id: str) -> str:
-    """Chrome for a page living under docs/ (or adr/)."""
-    return docs_chrome(
-        page_id=page_id,
-        root="../" * depth,
-        href_for=lambda href: nav_href(depth=depth, href=href),
-    )
-
-
 def docs_chrome_from_site(*, site: str, page_id: str) -> str:
     """Chrome for a page outside docs/ (Results, Requirements) given site-root prefix."""
     return docs_chrome(
@@ -405,14 +386,6 @@ def turn_links(prev_href: str = "", prev_label: str = "", next_href: str = "", n
 </nav>"""
 
 
-def chapter_pager_from_docs(*, depth: int, page_id: str) -> str:
-    return chapter_pager(
-        page_id=page_id,
-        href_for=lambda href: nav_href(depth=depth, href=href),
-        root="../" * depth,
-    )
-
-
 def chapter_pager_from_site(*, site: str, page_id: str) -> str:
     return chapter_pager(
         page_id=page_id,
@@ -424,10 +397,6 @@ def chapter_pager_from_site(*, site: str, page_id: str) -> str:
 def docs_keys_script(src: str) -> str:
     """Load ArrowLeft/ArrowRight handler that follows chapter-prev/next hrefs."""
     return f'<script src="{src}" defer></script>'
-
-
-def docs_keys_script_from_docs(*, depth: int) -> str:
-    return docs_keys_script(f"{'../' * depth}docs-keys.js")
 
 
 def docs_keys_script_from_site(*, site: str) -> str:
@@ -491,12 +460,11 @@ def main() -> None:
     if len(sys.argv) > 4:
         add_rustdoc_navigation(Path(sys.argv[4]))
 
-    # Docs and their injected siblings share one navigation stylesheet.
+    # The book uses the same prebuilt Tailwind shell and page-turn script.
     site_root = out_dir.parent
-    for name in ("style.css", "docs.css", "navigation.css", "docs-keys.js", "docs-copy.js"):
-        src_asset = ROOT / "site" / name
-        if src_asset.is_file():
-            shutil.copy2(src_asset, site_root / name)
+    if not (site_root / "navigation.css").is_file():
+        raise SystemExit("Build the shared shell first: npm --prefix site run build:shell")
+    shutil.copy2(ROOT / "site/docs-keys.js", site_root / "docs-keys.js")
 
     build_book(out_dir)
 
@@ -572,10 +540,7 @@ def build_book(out_dir: Path) -> None:
         (theme / "head.hbs").write_text(
             '<link rel="stylesheet" href="{{path_to_root}}../navigation.css">\n'
             '<script src="{{path_to_root}}../docs-keys.js" defer></script>\n')
-        palette = (ROOT / "site/style.css").read_text().split("\n}", 1)[0] + "\n}\n"
-        # mdBook owns --bg; use a separate Shoal token for the adapter.
-        palette = palette.replace("--bg:", "--shoal-book-bg:").replace("var(--bg)", "var(--shoal-book-bg)")
-        (book / "shoal-book.css").write_text(palette + (ROOT / "book/shoal-book.css").read_text())
+        shutil.copy2(ROOT / "book/shoal-book.css", book)
         (source_dir / "SUMMARY.md").write_text(book_summary())
         (source_dir / "contents.md").write_text(hub_body().replace('href="../ops.html"', 'href="results.html"'))
         (source_dir / "results.md").write_text(

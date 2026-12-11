@@ -35,10 +35,10 @@ fi
 rm -rf site/dist
 mkdir -p site/dist/vendor/web-viewer
 
-cp site/index.html site/main.js site/viewer-links.js site/style.css site/docs.css site/docs-keys.js \
+cp site/index.html site/main.js site/viewer-links.js site/style.css site/docs-keys.js \
     site/ops.html site/ops.css site/ops.js site/strategy-sweep.svg \
     site/reconnect-viewer.html site/reconnect-viewer.js site/reconnect-replay.json site/reconnect-40m.webp site/dist/
-(cd site && npm run build:reconnect)
+(cd site && npm run build:reconnect && npm run build:shell)
 cp "$RRD" site/dist/shoal.rrd
 cp "$PAIR" site/dist/reconnect-paired.rrd
 cp "$LEGACY_PAIR" site/dist/reconnect-paired-legacy.rrd
