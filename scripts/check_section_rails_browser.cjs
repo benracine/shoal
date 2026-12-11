@@ -48,6 +48,7 @@ async function checkBounds(browser) {
 }
 
 async function checkReaderContents(browser) {
+  await checkPhoneContentsDrawer(browser);
   for (const width of [412, 1440]) {
     const page = await browser.newPage({viewport: {width, height: 900}, isMobile: width < 500, hasTouch: width < 500});
     await page.goto(new URL("docs/", base).href);
@@ -224,3 +225,41 @@ main().catch((error) => {
   console.error(error);
   process.exitCode = 1;
 });
+
+async function checkPhoneContentsDrawer(browser) {
+  for (const width of [320, 390, 412, 619]) {
+    const page = await browser.newPage({viewport: {width, height: 800}, isMobile: true, hasTouch: true, reducedMotion: "reduce"});
+    await page.goto(new URL("docs/", base).href);
+    const header = page.locator("header.docs-chrome");
+    const wrapper = page.locator("#mdbook-page-wrapper");
+    const toolbar = page.locator("#mdbook-menu-bar");
+    const toggle = page.locator("#mdbook-sidebar-toggle");
+    const sidebar = page.locator("#mdbook-sidebar");
+    const before = await wrapper.boundingBox();
+    await toggle.tap();
+    await page.waitForFunction(() => document.querySelector("#mdbook-sidebar-toggle").getAttribute("aria-expanded") === "true");
+    await page.evaluate(async () => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const moving = ["#mdbook-page-wrapper", "#mdbook-sidebar"].flatMap(id => document.querySelector(id).getAnimations());
+      await Promise.allSettled(moving.map(animation => animation.finished));
+    });
+    const after = await wrapper.boundingBox();
+    const drawer = await sidebar.boundingBox();
+    const bar = await toolbar.boundingBox();
+    assert.equal(after.x, before.x, `opening must not move the page at ${width}px`);
+    assert.equal(after.width, before.width);
+    assert.equal((await header.boundingBox()).x, 0, "shared header remains fixed");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    assert.ok(drawer.y >= bar.y + bar.height - 1, "contents opens below the toolbar");
+    assert.ok(drawer.width <= width - 47, "drawer fits on the phone");
+    assert.equal(await page.locator("#mdbook-sidebar-resize-handle").isVisible(), false);
+    await toggle.tap();
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false", "toolbar can close the drawer");
+    await toggle.tap();
+    await sidebar.getByRole("link", {name: /Architecture/}).tap();
+    await page.waitForURL("**/architecture.html");
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false", "following a chapter closes the drawer");
+    assert.equal((await wrapper.boundingBox()).x, 0);
+    await page.close();
+  }
+}

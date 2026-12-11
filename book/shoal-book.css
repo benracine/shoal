@@ -64,3 +64,16 @@ html.sidebar-visible #mdbook-menu-bar { top: var(--shoal-header-height) !importa
 .content pre > .buttons button { min-width: 44px; min-height: 44px; }
 .content pre > .buttons button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .content pre > .result { grid-column: 1 / -1; }
+
+/* mdBook shifts the entire page on phones. Keep its toggle and scrolling,
+   but layer the contents below the toolbar so the header stays viewport-fixed. */
+@media (width < 620px) {
+    #mdbook-sidebar {
+        top: calc(var(--shoal-header-height) + var(--menu-bar-height) + 1px);
+        --sidebar-width: min(280px, calc(100vw - 48px));
+        z-index: 100;
+    }
+    #mdbook-sidebar-toggle-anchor:checked ~ #mdbook-page-wrapper { transform: none; }
+    #mdbook-sidebar-toggle-anchor:checked ~ #mdbook-sidebar { box-shadow: 8px 0 20px #0006; }
+    #mdbook-sidebar-resize-handle { display: none; }
+}
