@@ -50,8 +50,9 @@ body.rail-page > main {
 }
 
 .replay-guide h1 {
-  font-size: 1.2rem;
-  margin: 0 0 0.25rem;
+  font-size: clamp(1.45rem, 3.3vw, 2.65rem);
+  line-height: 1.08;
+  margin: 0 0 0.55rem;
 }
 
 .replay-guide p {
@@ -187,3 +188,27 @@ body.rail-page > main {
 .recording-links summary { cursor: pointer; width: fit-content; min-height: 44px; display: list-item; align-content: center; }
 .recording-links ul { margin-top: .25rem; }
 .recording-links li { padding-block: .2rem; }
+
+.replay-guide .project-credit {
+  color: var(--muted);
+  font-size: .85rem;
+  margin-bottom: .35rem;
+}
+
+.project-proof {
+  border-block-start: 1px solid var(--line);
+  padding-top: .65rem;
+  margin-top: .65rem;
+  font-size: .88rem;
+}
+
+.still-legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  color: var(--text);
+  font-size: .82rem;
+}
+
+.still-legend > span { padding: .35rem .65rem; }
+.still-legend > span + span { border-inline-start: 1px solid var(--line); }
+.replay-fallback { margin-block: .45rem; }
