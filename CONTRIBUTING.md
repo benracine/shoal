@@ -4,7 +4,7 @@ Set up Shoal locally and run the same checks used in CI. See [Principles](docs/p
 
 ## Setup
 
-Requires [mdBook 0.5.2](https://github.com/rust-lang/mdBook/releases/tag/v0.5.2) for the site, Rust (pinned in `rust-toolchain.toml`), [just](https://just.systems/), Python 3, [StrictDoc](https://strictdoc.readthedocs.io/) (`uv tool install strictdoc`), and Node (for Tailwind and markdownlint). Optional: `cargo-deny`.
+Requires [mdBook 0.5.2](https://github.com/rust-lang/mdBook/releases/tag/v0.5.2) for the site, Rust (pinned in `rust-toolchain.toml`), [just](https://just.systems/), Python 3, [StrictDoc](https://strictdoc.readthedocs.io/) (`python3 -m pip install -r .github/requirements-pages.txt`), and Node (for Tailwind and markdownlint). Optional: `cargo-deny`.
 
 Build output goes to `~/.cache/cargo-target/swarm` (set in `.cargo/config.toml`) so it stays out of synced folders.
 
@@ -26,7 +26,7 @@ just test     # run tests
 just view     # open output/shoal.rrd in the Rerun web viewer
 ```
 
-`just docs` is the fast loop for prose. `just site` still builds everything the hosted site needs, including StrictDoc under `/requirements/`. To create the recordings first, run `cargo run --release --locked -p shoal-sim --bin shoal-sim` and `cargo run --release --locked -p shoal-sim --bin reconnect -- --paired-only`.
+`just docs` is the fast loop for prose. `just site` still builds everything the hosted site needs, including StrictDoc under `/requirements/`. To generate the complete recording set and check the browser replay against it, run `bash scripts/build_recordings.sh`. Pages may reuse a verified recording set when only the site or prose changed. Every pull request still builds the site and tests the 40-minute comparison in a browser.
 
 `scripts/ci.sh` is the single definition of CI stages. GitHub Actions runs the same script in named jobs: **Housekeeping** (fmt, clippy, deny, markdown) gates **Compile**, **Prove**, **Document**, and **Specify** (requirements trace and the Pages pin check). The Pages check also covers chapter navigation and the Results page.
 

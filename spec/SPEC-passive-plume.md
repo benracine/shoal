@@ -15,3 +15,7 @@ Each puff has a center in meters, an isotropic variance in square meters, and a 
 Record the old and new materials side by side with the reset control on one timeline using the same color scale. Export mass and areal concentration at fixed probes at each release. Verify conservation at the switch, independent current motion of existing material, decrease in peak with spreading, and the comparison's identical post-switch releases. Do not replace the curved plume in the baseline or reconnect experiments.
 
 The hosted Docs page appears under Follow-up experiments and in Chapters, outside the sequential reading path. A Pages build that packages the recording offers the paired Rerun recording and probe CSV as downloads; docs-only builds still explain how to reproduce them.
+
+## Sensitivity check
+
+Build a separate transect through the original midpoint at 40 minutes. Hold centers fixed between the two added-shear cases and compare circular puffs with mass-normalized elliptical puffs stretched by the added linear shear. Keep the release schedule, diffusion, and old/new source identities. Record retained and reset amounts every 25 m; this check does not overwrite the baseline plot, recording, or probe CSV.

@@ -21,6 +21,17 @@ pub struct Summary {
     pub outcomes: [u64; 4],
 }
 
+/// Estimate coverage and location error without a default-position substitution.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct EstimateCoverage {
+    /// Fraction of glider samples with an available estimate.
+    pub fraction: f32,
+    /// Median plume error among available estimates, meters.
+    pub median_m: Option<f32>,
+    /// 90th-percentile error among available estimates, meters.
+    pub p90_m: Option<f32>,
+}
+
 impl Run {
     /// Sums up the run.
     #[must_use]
@@ -57,6 +68,23 @@ impl Run {
             tracking_fraction: fraction(tracking, tracker_ticks),
             bytes_sent,
             outcomes,
+        }
+    }
+
+    /// Separately score coverage and error without the default position.
+    #[must_use]
+    pub fn estimate_coverage(&self) -> EstimateCoverage {
+        let samples = self.ticks.iter().flat_map(|t| &t.vehicles);
+        let total = samples.clone().count();
+        let mut errors: Vec<f32> = samples
+            .filter(|sample| sample.estimate.is_some())
+            .map(|sample| sample.error_m)
+            .collect();
+        let available = errors.len();
+        EstimateCoverage {
+            fraction: fraction(available, total),
+            median_m: (available > 0).then(|| quantile(&mut errors, 0.5)),
+            p90_m: (available > 0).then(|| quantile(&mut errors, 0.9)),
         }
     }
 
@@ -202,6 +230,47 @@ mod tests {
         assert!((quantile(&mut v, 0.5) - 3.0).abs() < f32::EPSILON, "median");
         assert!((quantile(&mut v, 1.0) - 5.0).abs() < f32::EPSILON, "max");
         assert!(quantile(&mut [], 0.5).abs() < f32::EPSILON, "empty is zero");
+    }
+
+    #[test]
+    fn unavailable_estimates_do_not_improve_the_available_only_score() {
+        let mut record = run(&short(1));
+        for sample in record.ticks.iter_mut().flat_map(|t| &mut t.vehicles) {
+            sample.estimate = None;
+            sample.error_m = 500.0;
+        }
+        let absent = record.estimate_coverage();
+        assert_eq!(absent.median_m, None, "all unavailable has no median");
+        assert!(
+            absent.fraction.abs() < f32::EPSILON,
+            "no sample is available"
+        );
+        let one = record
+            .ticks
+            .first_mut()
+            .and_then(|tick| tick.vehicles.first_mut())
+            .expect("short run has at least one sample");
+        one.estimate = Some(shoal_environment::Vec2::new(0.0, 0.0));
+        one.error_m = 2_000.0;
+        let coverage = record.estimate_coverage();
+        assert!(
+            coverage.fraction > 0.0 && coverage.fraction < 1.0,
+            "partly available"
+        );
+        assert_eq!(
+            coverage.median_m.map(f32::to_bits),
+            Some(2_000.0_f32.to_bits()),
+            "only the available estimate is scored"
+        );
+        assert_eq!(
+            coverage.p90_m.map(f32::to_bits),
+            Some(2_000.0_f32.to_bits()),
+            "only the available estimate is scored"
+        );
+        assert!(
+            (record.summary().median_error_m - 500.0).abs() < f32::EPSILON,
+            "the old score still includes fallback"
+        );
     }
 
     #[test]

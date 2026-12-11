@@ -39,6 +39,18 @@ To isolate that feature, rerun the same 12 seeds at 30% loss with one change: re
 
 The full value-per-byte rule helped consistently in this spot check. The added weight alone made little difference and sometimes made estimates worse. We did not repeat that check across the remaining seeds or loss rates. The [stock](data/sweep-30pct-stock.csv) and [no-boost](data/sweep-30pct-no-boost.csv) CSV files contain all 36 runs for each version of the spot check.
 
+## Location error and time in the plume
+
+Recovery asks whether gliders found the new center after one event. The longer sweep answers what their estimates look like over the entire trip. Its original location score substitutes the center of the area when a glider has no estimate. The per-run exports now also report the share of samples with an estimate, plus the median and 90th-percentile error among only those estimates. Compare availability with both error columns; sending nothing should not look good just because unavailable samples disappear from an error calculation.
+
+In the same 12-seed spot check at 30% loss, the lowest typical error did not mean a lower upper tail or much more time in the plume. These are medians across twelve seeds of the per-run measures below. Time in the plume means the fraction of tracker samples classified as tracking by the modeled detector, not a measured probability of detection or a result for all gliders.
+
+| Packing rule | Location error (run median) | Location error (run 95th percentile) | Tracker time in plume |
+| --- | ---: | ---: | ---: |
+| Value per byte | 1,139 m | 5,292 m | 24.9% |
+| Freshest first | 1,192 m | 5,287 m | 24.7% |
+| Round-robin | 2,145 m | 6,398 m | 19.7% |
+
 ## What the follow-up experiments found
 
 - [When the fleet reconnects](reconnect.md): After a sustained split, median recovery took 40 seconds in this setup for all three packing rules. The six-byte summary did not shorten recovery.
@@ -77,3 +89,7 @@ Put both files in the same output directory, then run:
 ```sh
 python3 scripts/summarize_sweep.py output/stock.csv --loss 0.30 --no-boost output/no-boost.csv
 ```
+
+### Export all 1,200 rows in chunks
+
+`just sweep` still runs all 100 seeds by default. For a long run, build once and run it in smaller seed slices. For example, `SHOAL_SWEEP_FIRST_SEED=1 SHOAL_SWEEP_SEEDS=10 SHOAL_SWEEP_OUT=output/parts/01.csv just sweep` covers seeds 1–10. Repeat starting at 11, 21, and so on to 91, with a distinct output name per slice. Run `python3 scripts/merge_sweep.py output/sweep.csv output/parts/*.csv` to assemble the complete table; missing or duplicate run keys are errors. Plot that CSV with `just chart`. CSV and Parquet inputs use the same exact across-seed median.

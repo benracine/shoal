@@ -1,5 +1,6 @@
 """Make a browser data file from the paired, local reconnect recordings."""
 
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -39,6 +40,9 @@ def panel(mode, recovery_s):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="verify without rewriting JSON")
+    check = parser.parse_args().check
     scores = {
         row["loss"]: int(row["recovery_s"]) if row["recovery_s"] else None
         for row in rows(RUNS / "comparison.csv")
@@ -49,9 +53,13 @@ def main():
     data = {mode: panel(mode, scores[mode]) for mode in ("partition", "independent")}
     if not all(len(run["frames"]) == 361 for run in data.values()):
         raise ValueError("each recording must contain 361 timed samples")
-    (ROOT / "site" / "reconnect-replay.json").write_text(
-        json.dumps(data, separators=(",", ":")) + "\n"
-    )
+    replay = ROOT / "site" / "reconnect-replay.json"
+    packed = json.dumps(data, separators=(",", ":")) + "\n"
+    if check:
+        if replay.read_text() != packed:
+            raise SystemExit("Browser replay differs from the recorded pair; regenerate site/reconnect-replay.json")
+    else:
+        replay.write_text(packed)
 
 
 if __name__ == "__main__":

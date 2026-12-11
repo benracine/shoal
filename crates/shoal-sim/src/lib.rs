@@ -14,4 +14,4 @@ pub mod sweep;
 
 pub use record::{RecordError, record};
 pub use run::{Belief, Config, Outcome, Run, TICK_MS, Tick, Transmission, VehicleSample, run};
-pub use summary::Summary;
+pub use summary::{EstimateCoverage, Summary};

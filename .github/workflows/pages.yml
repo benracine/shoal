@@ -3,17 +3,10 @@ name: Pages
 on:
   push:
     branches: [main]
-    # Sim/site/requirements rebuild the recording. Doc sources also rebuild so
-    # the hosted /docs/ tree cannot drift from the markdown in the repo.
     paths:
       - "crates/**"
       - "site/**"
-      - "scripts/build_site.sh"
-      - "scripts/build_bevy.sh"
-      - "scripts/check_pages.py"
-      - "scripts/chart_navigation_drift.py"
-      - "scripts/render_docs.py"
-      - "scripts/inject_reqs_chrome.py"
+      - "scripts/**"
       - "requirements/**"
       - "strictdoc.toml"
       - "README.md"
@@ -24,18 +17,19 @@ on:
       - "Cargo.lock"
       - "justfile"
       - "rust-toolchain.toml"
+      - ".cargo/**"
+      - ".github/requirements-pages.txt"
       - ".github/workflows/pages.yml"
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # Keep one deploy running. Newer pushes only replace other *pending* runs in
 # this group; an in-flight recording is left alone (cancel-in-progress: false).
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -46,9 +40,15 @@ env:
 jobs:
   build:
     name: Build site
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
+      - name: Identify recording inputs
+        env:
+          INPUT_HASH: ${{ hashFiles('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.cargo/**', 'crates/**', 'scripts/build_recordings.sh', 'scripts/pack_reconnect_viewer.py', 'site/reconnect-replay.json') }}
+        run: |
+          test -n "$INPUT_HASH"
+          echo "RECORDINGS_KEY=shoal-recordings-v1-ubuntu-24.04-${{ runner.arch }}-$INPUT_HASH" >> "$GITHUB_ENV"
       - name: Install toolchain from rust-toolchain.toml
         run: rustup toolchain install && rustup show active-toolchain
       - uses: Swatinem/rust-cache@v2
@@ -63,7 +63,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install StrictDoc
-        run: pip install strictdoc
+        run: python -m pip install -r .github/requirements-pages.txt
       - name: Install mdBook v0.5.2
         run: |
           archive=mdbook-v0.5.2-x86_64-unknown-linux-musl.tar.gz
@@ -72,16 +72,30 @@ jobs:
           mkdir -p "$RUNNER_TEMP/mdbook"
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/mdbook"
           echo "$RUNNER_TEMP/mdbook" >> "$GITHUB_PATH"
-      - name: Compile shoal-sim (release)
-        run: cargo build --release --locked -p shoal-sim
-      - name: Record the curated scenario
-        run: cargo run --release --locked -p shoal-sim --bin shoal-sim
-      - name: Record the paired reconnect replay and archive
-        run: cargo run --release --locked -p shoal-sim --bin reconnect -- --paired-only
-      - name: Record the navigation-drift walkthrough
-        run: cargo run --release --locked -p shoal-sim --bin navigation_drift
-      - name: Record the passive-plume comparison
-        run: cargo run --release --locked -p shoal-sim --bin passive_plume
+      - name: Restore recordings for these exact inputs
+        uses: actions/cache/restore@v4
+        id: recordings
+        with:
+          path: |
+            output/shoal.rrd
+            output/reconnect/reconnect-paired.rrd
+            output/reconnect/reconnect-paired-legacy.rrd
+            output/navigation-drift/navigation-drift.rrd
+            output/navigation-drift/samples.csv
+            output/passive-plume/passive-plume.rrd
+            output/passive-plume/probes.csv
+            output/recordings.sha256
+          key: ${{ env.RECORDINGS_KEY }}
+      - name: Verify or generate the complete recording set
+        env:
+          EXACT_CACHE_HIT: ${{ steps.recordings.outputs.cache-hit }}
+        run: |
+          if [ "$EXACT_CACHE_HIT" = true ] && bash scripts/build_recordings.sh --verify; then
+            echo "Using a verified recording set for these inputs"
+          else
+            bash scripts/build_recordings.sh
+            bash scripts/build_recordings.sh --verify
+          fi
       - name: Build public Rust API docs
         env:
           RUSTDOCFLAGS: -D warnings --default-theme=ayu
@@ -102,13 +116,45 @@ jobs:
           SHOAL_PASSIVE_PLUME_DIR: ${{ github.workspace }}/output/passive-plume
           SHOAL_BEVY_WEB_DIR: ${{ github.workspace }}/output/bevy
         run: scripts/build_site.sh output/shoal.rrd
+      - name: Smoke-test the published comparison
+        run: |
+          npm install --prefix "$RUNNER_TEMP/shoal-browser" --no-audit --no-fund --no-package-lock playwright@1.57.0
+          "$RUNNER_TEMP/shoal-browser/node_modules/.bin/playwright" install --with-deps chromium
+          webroot="$(mktemp -d)"
+          ln -s "$PWD/site/dist" "$webroot/shoal"
+          python3 -m http.server --bind 127.0.0.1 --directory "$webroot" 8765 > "$RUNNER_TEMP/shoal-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true; rm -rf "$webroot"' EXIT
+          export SHOAL_PUBLIC_PREVIEW=http://127.0.0.1:8765/shoal/
+          export SHOAL_PLAYWRIGHT="$RUNNER_TEMP/shoal-browser/node_modules/playwright"
+          curl --retry 10 --retry-connrefused --fail --silent --show-error "$SHOAL_PUBLIC_PREVIEW" > /dev/null
+          node scripts/check_replay_landing_browser.cjs
+      - name: Save verified recordings from main
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.recordings.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            output/shoal.rrd
+            output/reconnect/reconnect-paired.rrd
+            output/reconnect/reconnect-paired-legacy.rrd
+            output/navigation-drift/navigation-drift.rrd
+            output/navigation-drift/samples.csv
+            output/passive-plume/passive-plume.rrd
+            output/passive-plume/probes.csv
+            output/recordings.sha256
+          key: ${{ env.RECORDINGS_KEY }}
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: site/dist
 
   deploy:
     name: Deploy Pages
     needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages

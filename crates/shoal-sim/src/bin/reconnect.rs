@@ -9,6 +9,13 @@ mod viewer;
 
 #[expect(
     clippy::redundant_pub_crate,
+    reason = "sensitivity helper is visible only to the binary"
+)]
+#[path = "reconnect/sensitivity.rs"]
+mod sensitivity;
+
+#[expect(
+    clippy::redundant_pub_crate,
     reason = "experiment helpers are visible only to the binary"
 )]
 mod model {
@@ -31,7 +38,7 @@ mod model {
     /// Start of the cross-group partition.
     const CUT_S: u16 = 300;
     /// Range without the depth penalty, meters.
-    const RANGE_M: f32 = 5_500.0;
+    pub(super) const RANGE_M: f32 = 5_500.0;
 
     #[derive(Clone, Copy, Debug)]
     /// Cross-group loss condition.
@@ -112,8 +119,8 @@ mod model {
         f32::from(half_cycle.saturating_sub(phase.abs_diff(half_cycle))) * vertical_mps
     }
 
-    /// Whether depth and horizontal separation allow this link.
-    pub(super) fn in_range(depth: Depth, seconds: u16, from: u8, to: u8) -> bool {
+    /// Separation plus the depth penalty used by the link model.
+    pub(super) fn link_distance(depth: Depth, seconds: u16, from: u8, to: u8) -> f32 {
         let separation = position(from, seconds).distance(position(to, seconds));
         let penalty = match depth {
             Depth::Flat => 0.0,
@@ -121,34 +128,19 @@ mod model {
                 6.0 * (depth_m(depth, from, seconds) - depth_m(depth, to, seconds)).abs()
             }
         };
-        separation + penalty <= RANGE_M
+        separation + penalty
     }
 
     /// Times and senders in fixed slot order.
-    pub(super) fn slots() -> impl Iterator<Item = (u16, u8)> {
+    pub(super) fn slots(first: u8) -> impl Iterator<Item = (u16, u8)> {
         (0..=END_S)
             .step_by(usize::from(SLOT_S))
-            .zip((0..FLEET).cycle())
+            .zip((0..FLEET).cycle().skip(usize::from(first)))
     }
 
     /// Whether the cross-group partition is active.
-    const fn cut(seconds: u16) -> bool {
+    pub(super) const fn cut(seconds: u16) -> bool {
         seconds >= CUT_S && seconds < RETURN_S
-    }
-
-    /// Match the expected number of drops, only over physically possible cross-group links.
-    pub(super) fn matched_loss(depth: Depth) -> f32 {
-        let mut eligible = 0_u16;
-        let mut dropped = 0_u16;
-        for (seconds, from) in slots() {
-            for to in 0..FLEET {
-                let usable =
-                    u16::from(group(from) != group(to) && in_range(depth, seconds, from, to));
-                eligible = eligible.saturating_add(usable);
-                dropped = dropped.saturating_add(usable.saturating_mul(u16::from(cut(seconds))));
-            }
-        }
-        f32::from(dropped) / f32::from(eligible.max(1))
     }
 
     #[cfg(test)]
@@ -157,7 +149,8 @@ mod model {
         reason = "tests panic on failure by design"
     )]
     mod tests {
-        use super::{Depth, Loss, MOVE_S, RETURN_S, in_range, matched_loss, slots};
+        use super::{Depth, Loss, MOVE_S, RANGE_M, RETURN_S, link_distance, slots};
+        use crate::{Setup, matched_loss};
 
         #[test]
         fn outage_covers_the_source_move_and_then_ends() {
@@ -170,7 +163,7 @@ mod model {
                 "partition ends exactly at reconnect"
             );
             assert!(
-                (0.4..0.8).contains(&matched_loss(Depth::Cycle)),
+                (0.4..0.8).contains(&matched_loss(Depth::Cycle, Setup::default())),
                 "control has a nontrivial matched loss"
             );
         }
@@ -183,13 +176,14 @@ mod model {
                 assert!((depth_m(Depth::Glide, 0, seconds) - expected_m).abs() < f32::EPSILON);
             }
             assert!((depth_m(Depth::Glide, 1, 0) - 100.0).abs() < f32::EPSILON);
-            assert!((0.0..1.0).contains(&matched_loss(Depth::Glide)));
+            assert!((0.0..1.0).contains(&matched_loss(Depth::Glide, Setup::default())));
         }
 
         #[test]
         fn depth_changes_cross_group_contact_opportunities() {
-            let mut range_changes = slots().filter(|&(seconds, _)| {
-                in_range(Depth::Flat, seconds, 0, 3) && !in_range(Depth::Cycle, seconds, 0, 3)
+            let mut range_changes = slots(0).filter(|&(seconds, _)| {
+                link_distance(Depth::Flat, seconds, 0, 3) <= RANGE_M
+                    && link_distance(Depth::Cycle, seconds, 0, 3) > RANGE_M
             });
             assert!(
                 range_changes.next().is_some(),
@@ -373,7 +367,8 @@ use shoal_sim::{
 use shoal_vehicle::{DETECTION_THRESHOLD, Mode, Role};
 
 use model::{
-    Depth, FLEET, Loss, MOVE_S, RETURN_S, SLOT_S, group, in_range, matched_loss, position, slots,
+    Depth, FLEET, Loss, MOVE_S, RANGE_M, RETURN_S, SLOT_S, cut, group, link_distance, position,
+    slots,
 };
 use wire::Summary;
 
@@ -420,22 +415,25 @@ struct Sampler {
     sends: BTreeMap<ObsKey, u16>,
     /// Last concentration measured on the track.
     reading: f32,
+    /// Physical track used for movement and sensing.
+    track_id: u8,
 }
 
 impl Sampler {
     /// Start with no observations or peer hints.
-    fn new(id: u8) -> Self {
+    fn new(id: u8, track_id: u8) -> Self {
         Self {
             node: Node::new(id, FLEET, Strategy::FreshestFirst, GRID),
             hints: BTreeMap::new(),
             sends: BTreeMap::new(),
             reading: 0.0,
+            track_id,
         }
     }
 
     /// Record the current position and any detection.
-    fn sense(&mut self, env: &Environment, seconds: u16, now: Stamp) {
-        let point = position(self.node.id(), seconds);
+    fn sense(&mut self, env: &Environment, seconds: u16, now: Stamp, setup: Setup) {
+        let point = position(self.track_id, seconds);
         let (x, y) = (GRID.cell(point.x), GRID.cell(point.y));
         self.reading = env.concentration(point);
         self.node.locate(Status { stamp: now, x, y });
@@ -443,8 +441,8 @@ impl Sampler {
             self.node.observe(
                 now,
                 Obs {
-                    x,
-                    y,
+                    x: setup.coarsen(x),
+                    y: setup.coarsen(y),
                     level: level(self.reading),
                 },
             );
@@ -452,7 +450,8 @@ impl Sampler {
     }
 
     /// Rank one observation; all values within a strategy use the same scale.
-    fn score(&self, policy: Policy, key: ObsKey, value: Obs, now: Stamp) -> f32 {
+    fn score(&self, policy: Policy, sample: (ObsKey, Obs), now: Stamp, decay_ticks: f32) -> f32 {
+        let (key, value) = sample;
         match policy {
             Policy::Freshest => f32::from(key.stamp.0),
             Policy::Strongest => f32::from(value.level),
@@ -465,7 +464,7 @@ impl Sampler {
                 let age = f32::from(now.0.saturating_sub(key.stamp.0));
                 let unknown = f32::from(u8::try_from(missing).unwrap_or_default());
                 (1.0 + f32::from(value.level)) * (0.25 + unknown)
-                    / (1.0 + age / 30.0)
+                    / (1.0 + age / decay_ticks)
                     / (1.0 + sent)
             }
         }
@@ -483,18 +482,23 @@ impl Sampler {
     ///
     /// # Errors
     /// Returns a frame error if the encoded frame exceeds its budget.
-    fn transmit(&mut self, policy: Policy, now: Stamp) -> Result<(Vec<u8>, u8), FrameError> {
+    fn transmit(
+        &mut self,
+        policy: Policy,
+        now: Stamp,
+        setup: Setup,
+    ) -> Result<(Vec<u8>, u8), FrameError> {
         let mut chosen: Vec<(ObsKey, Obs)> = self
             .node
             .picture()
             .observations()
             .iter()
-            .filter(|(key, _)| key.stamp.age_secs(now) <= 600)
+            .filter(|(key, _)| key.stamp.age_secs(now) <= setup.cutoff_s())
             .map(|(&key, &value)| (key, value))
             .collect();
         chosen.sort_unstable_by(|&(a, x), &(b, y)| {
-            self.score(policy, b, y, now)
-                .total_cmp(&self.score(policy, a, x, now))
+            self.score(policy, (b, y), now, setup.decay_ticks())
+                .total_cmp(&self.score(policy, (a, x), now, setup.decay_ticks()))
                 .then(b.stamp.cmp(&a.stamp))
                 .then(a.cmp(&b))
         });
@@ -553,7 +557,7 @@ impl Sampler {
             })
             .collect();
         VehicleSample {
-            position: position(self.node.id(), seconds),
+            position: position(self.track_id, seconds),
             role: Role::Surveyor,
             mode: Mode::Surveying,
             reading: self.reading,
@@ -580,6 +584,146 @@ struct Trial {
     policy: Policy,
     /// Loss probability used by the independent control.
     rate: f32,
+    /// Experimental controls; the hosted replay always uses the default.
+    setup: Setup,
+}
+
+#[derive(Clone, Copy, Debug)]
+/// Timing controls held fixed within each paired comparison.
+struct Setup {
+    /// Glider who owns the first slot in the round-robin schedule.
+    first_sender: u8,
+    /// Seconds at which the original plume is replaced.
+    move_s: u16,
+    /// Other variations change one control at a time.
+    control: Control,
+}
+
+#[derive(Clone, Copy, Debug)]
+/// One extra experimental variation, never combined with another.
+enum Control {
+    /// Original settings.
+    Baseline,
+    /// Block all receptions while retaining local samples.
+    LocalOnly,
+    /// Swap the tracks and source locations of the two groups.
+    SwapGroups,
+    /// Linearly taper delivery over the last kilometre of effective range.
+    SoftRange,
+    /// Use one correlated loss draw per simulated minute.
+    MinuteBursts,
+    /// Give senders fixed offsets of zero, one, or two seconds.
+    OffsetSlots,
+    /// Coarsen observations while leaving the 32-byte format intact.
+    CoarseGrid,
+    /// Halve the sender's age window.
+    ShortWindow,
+    /// Double the sender's age window.
+    LongWindow,
+    /// Halve the sender's half-weight age.
+    FastDecay,
+    /// Double the sender's half-weight age.
+    SlowDecay,
+}
+
+impl Setup {
+    /// Map node identity to physical track.
+    const fn track(self, id: u8) -> u8 {
+        if matches!(self.control, Control::SwapGroups) {
+            if id < 3 {
+                id.saturating_add(3)
+            } else {
+                id.saturating_sub(3)
+            }
+        } else {
+            id
+        }
+    }
+
+    /// Pick the start and replacement locations for the chosen groups.
+    const fn source(self, replacement: bool) -> Vec2 {
+        let east = replacement != matches!(self.control, Control::SwapGroups);
+        Vec2::new(if east { 7_000.0 } else { 3_000.0 }, 5_000.0)
+    }
+
+    /// Shift a transmission but not its sampling slot.
+    fn send_s(self, seconds: u16, from: u8) -> u16 {
+        if matches!(self.control, Control::OffsetSlots) {
+            seconds.saturating_add(u16::from(from).checked_rem(3).unwrap_or_default())
+        } else {
+            seconds
+        }
+    }
+
+    /// Conditional probability of delivery before the experimental loss rule.
+    fn link_probability(self, depth: Depth, seconds: u16, from: u8, to: u8) -> f32 {
+        let score = link_distance(depth, seconds, self.track(from), self.track(to));
+        if score > RANGE_M {
+            0.0
+        } else if matches!(self.control, Control::SoftRange) {
+            ((RANGE_M - score) / 1_000.0).clamp(0.0, 1.0)
+        } else {
+            1.0
+        }
+    }
+
+    /// Round measurements down to a four-cell grid without changing wire width.
+    const fn coarsen(self, cell: u8) -> u8 {
+        if matches!(self.control, Control::CoarseGrid) {
+            cell & 0b1111_1100
+        } else {
+            cell
+        }
+    }
+
+    /// Age limit for transmitting a reading, in seconds.
+    const fn cutoff_s(self) -> u32 {
+        if matches!(self.control, Control::ShortWindow) {
+            300
+        } else if matches!(self.control, Control::LongWindow) {
+            1_200
+        } else {
+            600
+        }
+    }
+
+    /// Peer-summary age term reaches half weight after this many ten-second ticks.
+    const fn decay_ticks(self) -> f32 {
+        if matches!(self.control, Control::FastDecay) {
+            15.0
+        } else if matches!(self.control, Control::SlowDecay) {
+            60.0
+        } else {
+            30.0
+        }
+    }
+}
+
+/// Match the expected blackout drops after physical eligibility and the range taper.
+fn matched_loss(depth: Depth, setup: Setup) -> f32 {
+    let mut eligible = 0.0;
+    let mut dropped = 0.0;
+    for (seconds, from) in slots(setup.first_sender) {
+        let at = setup.send_s(seconds, from);
+        for to in (0..FLEET).filter(|to| group(from) != group(*to)) {
+            let chance = setup.link_probability(depth, at, from, to);
+            eligible += chance;
+            if cut(at) {
+                dropped += chance;
+            }
+        }
+    }
+    dropped / eligible.max(1.0)
+}
+
+impl Default for Setup {
+    fn default() -> Self {
+        Self {
+            first_sender: 0,
+            move_s: MOVE_S,
+            control: Control::Baseline,
+        }
+    }
 }
 
 impl Trial {
@@ -606,21 +750,38 @@ fn one_slot(
 ) -> Result<Vec<Transmission>, FrameError> {
     let now = Stamp::from_secs(u32::from(seconds));
     let sender = fleet.get_mut(usize::from(from)).ok_or(FrameError::Length)?;
-    let (bytes, obs) = sender.transmit(trial.policy, now)?;
+    let (bytes, obs) = sender.transmit(trial.policy, now, trial.setup)?;
     let size = u8::try_from(bytes.len()).unwrap_or_default();
-    let sent_ms = u64::from(seconds).saturating_mul(1_000);
+    let at = trial.setup.send_s(seconds, from);
+    let sent_ms = u64::from(at).saturating_mul(1_000);
     let mut records = Vec::new();
     for receiver in fleet {
         let to = receiver.node.id();
         if from == to {
             continue;
         }
-        let distance = position(from, seconds).distance(position(to, seconds));
+        let distance =
+            position(trial.setup.track(from), at).distance(position(trial.setup.track(to), at));
         let draw = rng.unit();
+        let correlated = if matches!(trial.setup.control, Control::MinuteBursts) {
+            let minute = u64::from(at).checked_div(60).unwrap_or_default();
+            Rng::new(trial.seed ^ minute.wrapping_mul(0x854D_DA13_C59B_470D)).unit()
+        } else {
+            draw
+        };
+        let chance = trial.setup.link_probability(trial.depth, at, from, to);
+        let link_rng = trial.seed
+            ^ 0x76AC_294B_3814_D19F
+            ^ (u64::from(at) << 16_u32)
+            ^ (u64::from(from) << 8_u32)
+            ^ u64::from(to);
         let arrival_ms = sent_ms.saturating_add(Channel::arrival_ms(bytes.len(), distance));
-        let (outcome, new_obs) = if !in_range(trial.depth, seconds, from, to) {
+        let (outcome, new_obs) = if chance <= 0.0 {
             (Outcome::OutOfRange, 0)
-        } else if group(from) != group(to) && trial.loss.drops(seconds, draw, trial.rate) {
+        } else if matches!(trial.setup.control, Control::LocalOnly)
+            || Rng::new(link_rng).unit() >= chance
+            || (group(from) != group(to) && trial.loss.drops(at, correlated, trial.rate))
+        {
             (Outcome::Lost, 0)
         } else {
             receiver
@@ -648,8 +809,10 @@ fn one_slot(
 fn simulate(trial: Trial) -> Result<Run, FrameError> {
     let mut rng = Rng::new(trial.seed);
     let mut env = Environment::new(GRID.size);
-    env.relocate(Vec2::new(3_000.0, 5_000.0));
-    let mut fleet: Vec<Sampler> = (0..FLEET).map(Sampler::new).collect();
+    env.relocate(trial.setup.source(false));
+    let mut fleet: Vec<Sampler> = (0..FLEET)
+        .map(|id| Sampler::new(id, trial.setup.track(id)))
+        .collect();
     let mut config = Config::new(trial.seed, Strategy::FreshestFirst, trial.rate);
     config.vehicles = FLEET;
     config.trackers = 0;
@@ -659,16 +822,16 @@ fn simulate(trial: Trial) -> Result<Run, FrameError> {
         ticks: Vec::new(),
         transmissions: Vec::new(),
     };
-    for (seconds, from) in slots() {
+    for (seconds, from) in slots(trial.setup.first_sender) {
         let now = Stamp::from_secs(u32::from(seconds));
         if seconds > 0 {
             env.step(f32::from(SLOT_S));
         }
-        if seconds == MOVE_S {
-            env.relocate(Vec2::new(7_000.0, 5_000.0));
+        if seconds == trial.setup.move_s {
+            env.relocate(trial.setup.source(true));
         }
         for glider in &mut fleet {
-            glider.sense(&env, seconds, now);
+            glider.sense(&env, seconds, now, trial.setup);
         }
         result.ticks.push(Tick {
             time_ms: u64::from(seconds).saturating_mul(1_000),
@@ -686,7 +849,7 @@ fn simulate(trial: Trial) -> Result<Run, FrameError> {
 #[derive(Debug, Default)]
 /// One run’s recovery, availability, and traffic metrics.
 struct Metrics {
-    /// Seconds from the scheduled reconnect to sustained west-group recovery.
+    /// Seconds from the start of scoring to sustained first-group recovery.
     recovery_s: Option<u64>,
     /// West sample ticks without an estimate after reconnect.
     missing: u32,
@@ -706,8 +869,13 @@ const RECOVERY_M: f32 = 1_500.0;
 impl Metrics {
     /// Extract recovery and traffic from the replay record.
     fn from_run(run: &Run) -> Self {
+        Self::at_time(run, RETURN_S)
+    }
+
+    /// Use a later scoring start when the plume moves after contact returns.
+    fn at_time(run: &Run, score_from_s: u16) -> Self {
         let mut m = Self::default();
-        let returned_ms = u64::from(RETURN_S).saturating_mul(1_000);
+        let returned_ms = u64::from(score_from_s).saturating_mul(1_000);
         let mut streak = 0_u8;
         for tick in run.ticks.iter().filter(|t| t.time_ms >= returned_ms) {
             let mut close = 0_u8;
@@ -838,7 +1006,7 @@ fn write_estimates(run: &Run, profile: Depth, folder: &Path) -> std::io::Result<
 /// Balanced combinations; channel draws use the same seed across policies.
 fn trials(profile: Depth) -> impl Iterator<Item = Trial> {
     [Depth::Flat, profile].into_iter().flat_map(|depth| {
-        let rate = matched_loss(depth);
+        let rate = matched_loss(depth, Setup::default());
         (1..=12).flat_map(move |seed| {
             [Loss::Partition, Loss::Independent]
                 .into_iter()
@@ -851,6 +1019,7 @@ fn trials(profile: Depth) -> impl Iterator<Item = Trial> {
                             depth,
                             policy,
                             rate,
+                            setup: Setup::default(),
                         })
                 })
         })
@@ -876,6 +1045,9 @@ fn record_showcase(profile: Depth, path: &Path) -> Result<(), Box<dyn Error>> {
 /// Returns an error if the experiment cannot run or its outputs cannot be written.
 fn main() -> Result<(), Box<dyn Error>> {
     let flag = std::env::args().nth(1);
+    if flag.as_deref() == Some("--sensitivity") {
+        return sensitivity::write(Path::new("output/reconnect-sensitivity"));
+    }
     let legacy = flag.as_deref() == Some("--legacy");
     let (profile, folder) = if legacy {
         (Depth::Cycle, Path::new("output/reconnect-legacy"))
@@ -917,7 +1089,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     reason = "tests panic on failure by design"
 )]
 mod tests {
-    use super::{Depth, Loss, Metrics, Policy, RETURN_S, Trial, matched_loss, simulate};
+    use super::{Depth, Loss, Metrics, Policy, RETURN_S, Setup, Trial, matched_loss, simulate};
     use shoal_sim::Outcome;
 
     /// @relation(R3.5, scope=function)
@@ -951,6 +1123,77 @@ mod tests {
         }
     }
 
+    #[test]
+    fn changing_slot_owner_keeps_outage_and_sampling_times_fixed() {
+        for first_sender in 0..super::FLEET {
+            let trial = Trial {
+                seed: 1,
+                loss: Loss::Partition,
+                depth: Depth::Glide,
+                policy: Policy::PeerSummary,
+                rate: matched_loss(
+                    Depth::Glide,
+                    Setup {
+                        first_sender,
+                        ..Setup::default()
+                    },
+                ),
+                setup: Setup {
+                    first_sender,
+                    ..Setup::default()
+                },
+            };
+            let run = simulate(trial).expect("controlled phase run");
+            assert_eq!(run.ticks.len(), 361, "same sampling duration");
+            assert_eq!(
+                run.transmissions.first().map(|tx| tx.from),
+                Some(first_sender),
+                "the first slot rotates"
+            );
+            assert!(
+                run.transmissions
+                    .iter()
+                    .all(|tx| !(300_000..2_400_000).contains(&tx.sent_ms)
+                        || super::group(tx.from) == super::group(tx.to)
+                        || tx.outcome != Outcome::Delivered),
+                "scheduled blackout is fixed"
+            );
+        }
+    }
+
+    #[test]
+    fn staggered_transmissions_still_finish_before_the_next_sample() {
+        let setup = Setup {
+            control: super::Control::OffsetSlots,
+            ..Setup::default()
+        };
+        let trial = Trial {
+            seed: 1,
+            loss: Loss::Partition,
+            depth: Depth::Glide,
+            policy: Policy::PeerSummary,
+            rate: matched_loss(Depth::Glide, setup),
+            setup,
+        };
+        let run = simulate(trial).expect("controlled timing run");
+        let slot_ms = u64::from(super::SLOT_S) * 1_000;
+        for tx in run
+            .transmissions
+            .iter()
+            .filter(|tx| tx.outcome == Outcome::Delivered)
+        {
+            let slot_end = tx
+                .sent_ms
+                .div_euclid(slot_ms)
+                .saturating_add(1)
+                .saturating_mul(slot_ms);
+            assert!(
+                tx.arrival_ms < slot_end,
+                "the receiver updates before the next sample"
+            );
+        }
+    }
+
     /// Check the same outage in the archived and corrected simulations.
     fn check_partition(depth: Depth) {
         let trial = Trial {
@@ -958,7 +1201,8 @@ mod tests {
             loss: Loss::Partition,
             depth,
             policy: Policy::PeerSummary,
-            rate: matched_loss(depth),
+            rate: matched_loss(depth, Setup::default()),
+            setup: Setup::default(),
         };
         let run = simulate(trial).expect("controlled run");
         let cross = |t: &&shoal_sim::Transmission| super::group(t.from) != super::group(t.to);

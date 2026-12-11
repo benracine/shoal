@@ -24,6 +24,28 @@ cargo run --locked -p shoal-sim --bin passive_plume
 
 Open `output/passive-plume/passive-plume.rrd` in Rerun. Set the clock to **40:00** to read the midpoint probe at the exact comparison shown above, or step through **30:00** to see the sources switch. The left panel retains the first release history; the right panel isolates what the tracer would look like if that history had been erased. The raw values are in `output/passive-plume/probes.csv`.
 
+## Does stretching change the result?
+
+The circular-puff replay shows how much depends on where you sample. In a separate check, we added a steady shear: the added eastward velocity changes by 0.2 m/s over 500 m north-to-south. Both shear runs move the puff centers along the same paths. One keeps each puff circular; the other lets the added shear stretch and tilt it while conserving mass. This comparison isolates the shape effect. We kept the same release schedule and diffusivity.
+
+At 40:00, a north–south transect through the midpoint gives these amounts from the **old source alone**. This is how much extra tracer the history model contains at each probe compared with clearing the old releases. Units are mg/m².
+
+| Position relative to midpoint | Original ocean, circular puffs | Added shear, circular puffs | Added shear, stretching puffs |
+| --- | ---: | ---: | ---: |
+| 500 m south | 1.0 | 1.4 | <0.1 |
+| 250 m south | 23 | 31 | 5 |
+| Midpoint | 104 | 142 | 90 |
+| 250 m north | 90 | 129 | 216 |
+| 500 m north | 18 | 27 | 78 |
+
+With the added shear, the strongest old-tracer reading along this transect moved from 100 m north to 250 m north when the puffs were allowed to stretch. At the midpoint alone, the reading fell. Retaining old tracer matters in both cases, but one probe cannot show where along the transect the signal was strongest. The test applies the added linear shear to puff shape, without tracking deformation from the background eddy or modeling turbulence.
+
+```sh
+python3 scripts/passive_plume_sensitivity.py
+```
+
+The script writes `output/passive-plume/sensitivity-transect.csv` at 25 m intervals. It does not replace the original CSV or recording.
+
 ## Limits
 
-This is a comparison of two source treatments in one synthetic ocean. The diffusivity is a chosen model input, not a field estimate. The patches stay circular, so the model does not resolve how shear stretches them into filaments. There is no vertical mixing, chemistry, or coastline. The plot covers a finite area, but the mass sums include the entire modeled tracer, even outside that view. The original Shoal and reconnect runs are unchanged.
+This is a comparison of two source treatments in one synthetic ocean. The diffusivity is a chosen model input, not a field estimate. The recorded baseline keeps patches circular. The separate sensitivity check lets them stretch, but neither model resolves the fine shape of real filaments. There is no vertical mixing, chemistry, or coastline. The plot covers a finite area, but the mass sums include the entire modeled tracer, even outside that view. The original Shoal and reconnect runs are unchanged.

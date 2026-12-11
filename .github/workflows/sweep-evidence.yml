@@ -1,0 +1,65 @@
+name: Sweep evidence
+
+# Rerun the full published experiment only when this evidence recipe changes.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/sweep-evidence.yml'
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TARGET_DIR: ${{ github.workspace }}/target
+
+concurrency:
+  group: sweep-evidence-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shard:
+    name: Sweep seeds from ${{ matrix.first }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        first: [1, 11, 21, 31, 41, 51, 61, 71, 81, 91]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: sweep-evidence
+          save-if: 'false'
+      - run: cargo build --release --locked -p shoal-sim --bin sweep
+      - name: Record one ten-seed shard
+        env:
+          SHOAL_SWEEP_SEEDS: '10'
+          SHOAL_SWEEP_FIRST_SEED: ${{ matrix.first }}
+          SHOAL_SWEEP_OUT: output/sweep-${{ matrix.first }}.csv
+        run: cargo run --release --locked -p shoal-sim --bin sweep
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sweep-shard-${{ matrix.first }}
+          path: output/sweep-${{ matrix.first }}.csv
+          if-no-files-found: error
+
+  assemble:
+    name: Validate all 1,200 cells
+    needs: shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sweep-shard-*
+          path: output/parts
+          merge-multiple: true
+      - run: python3 scripts/merge_sweep.py output/sweep.csv output/parts/*.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shoal-100-seed-evidence
+          path: output/sweep.csv
+          if-no-files-found: error

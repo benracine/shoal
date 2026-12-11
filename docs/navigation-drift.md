@@ -38,6 +38,37 @@ Open `output/navigation-drift/navigation-drift.rrd` in Rerun. On the map, blue m
 
 The plots compare three different quantities: how far off the worst glider position is, the average distance from each available plume estimate to the true center, and the largest distance between any two available plume estimates. That last distance measures agreement. It can be small while the fleet's estimates are all wrong. The companion `samples.csv` gives each glider's values rather than only the fleet summaries. A blank field means the estimate was unavailable.
 
+## Does the result survive different position errors?
+
+Keep the actual tracks, plume, and contact schedule fixed. Instead of tying the position errors to one current field, impose a 0.15 m/s error in the reported velocity. It accumulates to a 1.62 km position error per glider after three hours. Compare gliders drifting in the same direction with gliders drifting in three directions 120° apart. Repeat both cases after rotating the imposed errors by 90°.
+
+| Direction of imposed errors | Final mean plume location error | Largest separation between final estimates |
+| --- | ---: | ---: |
+| All east | 1.70 km | 39 m |
+| All south | 1.51 km | 40 m |
+| 120° apart, starting east | 1.66 km | 23 m |
+| 120° apart, starting south | 1.75 km | 1 m |
+
+Different error directions did not make the fleet disagree at the end of these runs. The gliders still traded and reused the same mistagged observations. Trading readings can bring the estimates together even when the position errors that produced those readings point different ways. This does not show that agreement is always tight; it shows that agreement is not a check against the true location.
+
+## What if a GPS fix is noisy?
+
+Run the hourly-fix case again, with an exact launch position and a fresh, independent random offset for each glider at each later fix. Draw each offset uniformly inside a 10 m or 50 m disk. These radii are test inputs, not claims about GPS performance.
+
+| Hourly fix | Mean plume location error over the run |
+| --- | ---: |
+| Exact | 560 m |
+| 10 m disk, 32 trials | 561 m median (559–563 m) |
+| 50 m disk, 32 trials | 560 m median (552–573 m) |
+
+Even the noisiest modeled fixes helped in this setup: the launch-only case averaged 911 m. At the first fix the worst glider position error had been about 613 m; adding up to 50 m of fix error still left the fleet's plume error close to 753 m at that instant. The old sample tags were still in use.
+
+```sh
+cargo run --release --locked -p shoal-sim --bin navigation_drift -- --sensitivity
+```
+
+The command writes one row per condition and random seed to `output/navigation-drift/sensitivity.csv`. It uses the same codec and estimator as the replay and does not replace the original recording or sample CSV.
+
 ## Limits
 
-This experiment assumes an exact fix and a glider that knows its own motion through the water but has no estimate of the current. It tests what bad coordinates do to a shared picture. It does not predict GPS error, model vertical motion or navigation sensors, test steering with a bad fix, or change the reference and reconnect replays.
+The original replay assumes exact fixes and a glider that knows its own motion through the water but has no estimate of the current. The extra cases impose different error directions and bounded GPS noise without changing the sampled water. They do not model different oceans, correlated fix errors, or missed fixes. It tests what bad coordinates do to a shared picture. It does not predict GPS error, model vertical motion or navigation sensors, test steering with a bad fix, or change the reference and reconnect replays.

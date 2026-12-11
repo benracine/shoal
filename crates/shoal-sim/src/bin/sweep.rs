@@ -4,7 +4,7 @@ use core::error::Error;
 use std::env;
 use std::process::ExitCode;
 
-use shoal_sim::sweep::{collect, write_csv, write_parquet};
+use shoal_sim::sweep::{collect_from, write_csv, write_parquet};
 
 /// Default CSV path under the gitignored `output/` tree.
 const OUT_CSV: &str = "output/sweep.csv";
@@ -40,7 +40,11 @@ fn run() -> Result<(), Box<dyn Error>> {
             .strip_suffix(".csv")
             .map_or_else(|| OUT_PARQUET.to_owned(), |stem| format!("{stem}.parquet"))
     });
-    let rows = collect(seeds);
+    let first = env::var("SHOAL_SWEEP_FIRST_SEED")
+        .ok()
+        .and_then(|s| s.parse::<u64>().ok())
+        .unwrap_or(1);
+    let rows = collect_from(first, seeds);
     write_csv(&csv_path, &rows)?;
     write_parquet(&parquet_path, &rows)?;
     #[expect(clippy::print_stdout, reason = "the binary's one-line summary")]
