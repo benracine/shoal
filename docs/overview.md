@@ -1,6 +1,6 @@
 # Overview
 
-Twelve simulated gliders track a drifting chemical plume. Every two minutes or so, each can send 32 bytes. In the [comparison](../site/ops.html), choosing readings for their estimated value per byte beat sending the newest readings, but only narrowly.
+Twelve simulated gliders track a drifting chemical plume. Every two minutes or so, each can send 32 bytes. In the [100-seed comparison](results.md), choosing readings for their estimated value per byte beat sending the newest readings, but only narrowly.
 
 ## The constraint
 
