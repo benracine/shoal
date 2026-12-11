@@ -83,17 +83,14 @@ if [ -n "${SHOAL_BEVY_WEB_DIR:-}" ]; then
     cp site/bevy/bevy-preview.{js,css} site/dist/
     PYTHONPATH=scripts python3 - <<'PYTHON'
 from pathlib import Path
-from render_docs import insert_site_header
+from render_docs import insert_site_header, renderer_tabs
 
 dist = Path("site/dist")
 preview = Path("site/bevy/index.html").read_text()
-(dist / "bevy-replay.html").write_text(insert_site_header(preview, site="./", page_id="bevy"))
+bevy = insert_site_header(preview, site="./", page_id="bevy")
+(dist / "bevy-replay.html").write_text(renderer_tabs(bevy, active="Bevy"))
 existing = dist / "reconnect-viewer.html"
-marker = "<!-- BEVY_PREVIEW_LINK -->"
-html = existing.read_text()
-if html.count(marker) != 1:
-    raise SystemExit("expected one Bevy preview link marker")
-existing.write_text(html.replace(marker, '<a href="./bevy-replay.html">Try Bevy preview</a>'))
+existing.write_text(renderer_tabs(existing.read_text(), active="JavaScript"))
 PYTHON
 fi
 

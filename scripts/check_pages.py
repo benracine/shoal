@@ -193,7 +193,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'id="reference"' in hub_text
     assert 'class="chapter-meta"' not in hub_text, "the contents page is not a chapter"
     assert 'class="chapter-nav"' in hub_text
-    assert 'class="chapter-prev"' in hub_text and ">3D View</span>" in hub_text
+    assert 'class="chapter-prev"' not in hub_text
     assert 'class="chapter-next" href="overview.html"' in hub_text
     assert 'src="../docs-keys.js"' in hub_text, (
         "hub must load chapter arrow-key navigation"
@@ -321,8 +321,8 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
 SITE_URL = "https://example.invalid/shoal/"
 NAV_LINK = re.compile(r'<a href="([^"]+)"(?: aria-current="([^"]+)")?>([^<]+)</a>')
 TOP_LEVEL = (
-    ("Replay", ""), ("3D View", "reconnect-viewer.html"),
     ("Docs", "docs/"), ("Rust API", "rustdoc/"),
+    ("Rerun", ""), ("3D View", "reconnect-viewer.html"),
 )
 START_HERE = (("Shoal in five minutes", "docs/walkthrough.html"),)
 CHAPTERS = (
@@ -396,10 +396,10 @@ def test_built_navigation(dist: Path) -> None:
         page = dist / route
         check_shared_header(dist, page / "index.html" if page.is_dir() else page, "Docs", chapter)
     for route, previous, following in (
-        ("index.html", None, "reconnect-viewer.html"),
-        ("reconnect-viewer.html", "", "docs/"),
-        ("docs/index.html", "reconnect-viewer.html", "docs/overview.html"),
-        ("rustdoc/index.html", CHAPTERS[-1][1], None),
+        ("docs/index.html", None, "docs/overview.html"),
+        ("rustdoc/index.html", CHAPTERS[-1][1], ""),
+        ("index.html", "rustdoc/", "reconnect-viewer.html"),
+        ("reconnect-viewer.html", "", None),
     ):
         text = (dist / route).read_text()
         assert re.search(r'<script src="[^"]*docs-keys.js" defer>', text), route
@@ -474,13 +474,20 @@ def test_optional_bevy_preview(dist: Path) -> None:
     """The JS replay links to Bevy only when the renderer is actually bundled."""
     replay = (dist / "reconnect-viewer.html").read_text()
     preview = dist / "bevy-replay.html"
-    link = 'href="./bevy-replay.html"'
-    assert (link in replay) == preview.is_file()
+    assert ('aria-label="3D renderer"' in replay) == preview.is_file()
     if preview.is_file():
         text = preview.read_text()
-        assert 'href="./reconnect-viewer.html">← JS replay</a>' in text
+        for markup, active in ((replay, "JavaScript"), (text, "Bevy")):
+            assert '<main class="renderer-page" data-page-turn>' in markup
+            tabs = re.search(r'<nav class="renderer-tabs"[^>]*>(.*?)</nav>', markup, re.S)
+            assert tabs
+            assert [(href, label) for href, _, label in NAV_LINK.findall(tabs[1])] == [
+                ("./reconnect-viewer.html", "JavaScript"), ("./bevy-replay.html", "Bevy")
+            ]
+            assert [(label, value) for _, value, label in NAV_LINK.findall(tabs[1]) if value] == [(active, "page")]
         assert 'src="./bevy-preview.js"' in text and 'id="bevy-canvas"' in text
         assert 'aria-current="location">3D View</a>' in text
+        assert 'class="chapter-prev" href="./"' in text
         for asset in ("bevy-preview.js", "bevy-preview.css",
                       "bevy-runtime/shoal_bevy_preview.js", "bevy-runtime/shoal_bevy_preview_bg.wasm"):
             assert (dist / asset).stat().st_size > 0, f"missing preview asset {asset}"

@@ -363,19 +363,22 @@ def nav_href_from_site(site: str, href: str) -> str:
     return f"{site}docs/{href}"
 
 
+SITE_VIEWS = (
+    ("docs", "Docs", "docs/"),
+    ("rustdoc", "Rust API", "rustdoc/"),
+    ("viewer", "Rerun", ""),
+    ("replay", "3D View", "reconnect-viewer.html"),
+)
+VIEW_DESTINATION = {key: (label, href) for key, label, href in SITE_VIEWS}
+
+
 def docs_chrome(*, page_id: str, root: str, href_for) -> str:
     """Render one site nav; show the chapter picker only within Docs."""
-    routes = (
-        ("viewer", "Replay", ""),
-        ("replay", "3D View", "reconnect-viewer.html"),
-        ("docs", "Docs", "docs/"),
-        ("rustdoc", "Rust API", "rustdoc/"),
-    )
     section = page_id if page_id in ("viewer", "replay", "rustdoc") else "docs"
     if page_id == "bevy":
         section = "replay"
     views = []
-    for key, label, href in routes:
+    for key, label, href in SITE_VIEWS:
         current = ""
         if key == section:
             mode = "location" if (key == "docs" and page_id != "index") or page_id == "bevy" else "page"
@@ -397,6 +400,20 @@ def docs_chrome(*, page_id: str, root: str, href_for) -> str:
   {picker}
   <a class="project-link" href="{GITHUB}">GitHub</a>
 </header>"""
+
+
+def renderer_tabs(markup: str, *, active: str) -> str:
+    """Place both direct renderer links in the same location on each view."""
+    marker = "<!-- RENDERER_TABS -->"
+    if markup.count(marker) != 1:
+        raise ValueError("expected one renderer tabs marker")
+    links = []
+    for name, route in (("JavaScript", "reconnect-viewer.html"), ("Bevy", "bevy-replay.html")):
+        current = ' aria-current="page"' if name == active else ""
+        links.append(f'<a href="./{route}"{current}>{name}</a>')
+    return markup.replace(
+        marker, f'<nav class="renderer-tabs" aria-label="3D renderer">{" ".join(links)}</nav>'
+    )
 
 
 def insert_site_header(template: str, *, site: str, page_id: str) -> str:
@@ -472,7 +489,7 @@ def chapter_pager(*, page_id: str, href_for, root: str) -> str:
     if i is None and page_id != "index":
         return ""
     if i is None:
-        return turn_links(root + "reconnect-viewer.html", "3D View", href_for(CHAPTERS[0][2]), CHAPTERS[0][1])
+        return turn_links(next_href=href_for(CHAPTERS[0][2]), next_label=CHAPTERS[0][1])
     if i > 0:
         _, prev_label, prev_href, _ = CHAPTERS[i - 1]
     else:
@@ -485,14 +502,22 @@ def chapter_pager(*, page_id: str, href_for, root: str) -> str:
 
 def site_pager(site: str, page_id: str) -> str:
     """Join the non-chapter destinations to the reading order."""
-    if page_id == "viewer":
-        return turn_links(next_href=site + "reconnect-viewer.html", next_label="3D View")
-    if page_id == "replay":
-        return turn_links(site, "Replay", site + "docs/", "Contents")
+    if page_id == "bevy":
+        page_id = "replay"
+    view_keys = [key for key, _, _ in SITE_VIEWS]
+    if page_id not in view_keys or page_id == "docs":
+        return ""
+    position = view_keys.index(page_id)
     if page_id == "rustdoc":
-        _, label, href, _ = CHAPTERS[-1]
-        return turn_links(nav_href_from_site(site, href), label)
-    return ""
+        _, previous_label, href, _ = CHAPTERS[-1]
+        previous_href = nav_href_from_site(site, href)
+    else:
+        previous_label, href = VIEW_DESTINATION[view_keys[position - 1]]
+        previous_href = site + href
+    if position + 1 == len(view_keys):
+        return turn_links(previous_href, previous_label)
+    next_label, href = VIEW_DESTINATION[view_keys[position + 1]]
+    return turn_links(previous_href, previous_label, site + href, next_label)
 
 
 def turn_links(prev_href: str = "", prev_label: str = "", next_href: str = "", next_label: str = "") -> str:
