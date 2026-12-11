@@ -13,3 +13,7 @@ Gliders sample at true positions but encode positions from their navigator in th
 ## Evidence
 
 The standalone binary writes a CSV with true and reported coordinates, concentration, fix status, individual plume error, and fleet disagreement. A Rerun recording has a map of true and reported positions beside three plots: position error, plume error, and fleet disagreement. Missing estimates remain blank in the CSV and do not count as zero error or agreement. The reference sim, reconnect experiment, and their recordings are unchanged.
+
+## Sensitivity checks
+
+As a separate export, impose equal tag-drift magnitudes with aligned or spread directions while preserving truth, or add independent bounded position errors to the hourly fixes. Alternate directions and GPS offsets must never change the sampled water or the contact schedule. Summarize the resulting navigation and plume errors, agreement, and sample availability in a separate CSV; the original recording and samples must be unchanged.

@@ -1,0 +1,5 @@
+# Pages release check
+
+A pull request must build the same artifact as a Pages deployment without deploying it. The browser test opens the built home page, follows Watch the comparison, and checks that the clock stops at 40:00 with both west-group errors visible: 3.91 km for the blackout and 0.22 km for scattered loss. It covers phone and desktop layouts without relying on GPU support.
+
+CI and Pages install StrictDoc from one version pin. The recording step generates the reference, current pair, archived pair, and experiment recordings and samples as one batch. Regenerating the current pair also verifies the browser data against the checked-in replay JSON. To reuse a batch, the cache key must match the runner platform, Rust toolchain, Cargo manifest and lockfile, simulation crates, and recording scripts. No partial-key restore is allowed. An index covers the exact expected recording and sample files; absent, corrupt or incomplete batches are regenerated. Only a main-branch Pages build can save a batch. Site styling and prose are not cache inputs; the site is built and checked afresh on every run. The cache is an optimization, not a publication source of truth.
