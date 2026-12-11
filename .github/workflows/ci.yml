@@ -104,7 +104,7 @@ jobs:
         with:
           node-version: "22"
       - name: Install StrictDoc
-        run: pip install strictdoc
+        run: python -m pip install -r .github/requirements-pages.txt
       - name: requirements trace
         run: scripts/ci.sh reqs
       - name: pages pin (R2.3)
