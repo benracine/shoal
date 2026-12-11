@@ -6,6 +6,12 @@
 )]
 mod output;
 
+#[expect(
+    clippy::redundant_pub_crate,
+    reason = "track output is visible only to the binary"
+)]
+mod tracks;
+
 use core::error::Error;
 use core::f32::consts::TAU;
 use std::path::Path;
@@ -206,6 +212,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     let folder = Path::new("output/passive-plume");
     std::fs::create_dir_all(folder)?;
     let ticks = run();
+    if std::env::args().nth(1).as_deref() == Some("--tracks-only") {
+        tracks::csv(&ticks, &folder.join("track-samples.csv"))?;
+        return Ok(());
+    }
     output::csv(&ticks, &folder.join("probes.csv"))?;
     output::record(&ticks, &folder.join("passive-plume.rrd"))?;
     Ok(())
