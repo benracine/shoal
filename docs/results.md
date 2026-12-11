@@ -59,7 +59,7 @@ In the same 12-seed spot check at 30% loss, the lowest typical error did not mea
 
 ## What the follow-up experiments found
 
-- [Network Partition vs. Independent Loss](reconnect.md): After a sustained split, median recovery took 40 seconds in this setup for all three packing rules. The six-byte summary in the recorded implementation did not shorten recovery. The study notes document the concentration-ranking limitation.
+- [Network Partition vs. Independent Loss](reconnect.md): After a sustained split, median recovery took 40 seconds in this setup for all three packing rules. With the corrected concentration ranking, the six-byte summary did not shorten recovery. The study notes document the concentration-ranking limitation.
 - [Dead-Reckoning Drift](navigation-drift.md): In the launch-only run, the gliders' final estimates agreed to within 42 m while averaging 1.60 km from the true plume center. Agreement was a poor proxy for accuracy.
 - [Tracer Persistence After a Source Switch](passive-plume.md): Ten minutes after the source switched, the same probe read 129 mg/m² when the old tracer was retained and 25 mg/m² when it was cleared. The difference was tracer already in the water.
 
