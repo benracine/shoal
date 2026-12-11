@@ -1,0 +1,304 @@
+/* Shared Shoal layout. Compile once; leave vendor resets and widget styling to
+   mdBook, Rustdoc, and the renderers. Fixed-scale tokens bridge mdBook's rem. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none);
+
+:root {
+  color-scheme: dark;
+  /* Shared across viewer, ops, docs, and StrictDoc (aliases below). */
+  --shoal-bg: #0b1014;
+  --panel: #12181f;
+  --panel-2: #161e26;
+  --text: #e4e9ef;
+  --muted: #8f9aa8;
+  --line: #222b36;
+  --highlight: #1c2732;
+  --accent: #6abcc9;
+  --accent-hover: #98d5df;
+  --danger: #e8a8a8;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
+
+  /* StrictDoc custom.css reads these names. */
+  --color-bg-main: var(--shoal-bg);
+  --color-bg-contrast: var(--panel);
+  --color-bg-secondary: var(--panel-2);
+  --color-fg-main: var(--text);
+  --color-fg-contrast: var(--text);
+  --color-fg-secondary: var(--muted);
+  --color-fg-accent: var(--accent);
+  --color-border: var(--line);
+  --color-highlight: var(--highlight);
+  --color-link: var(--accent);
+  --color-hover: var(--accent-hover);
+  --color-fg-hover: var(--accent-hover);
+
+  --shoal-gutter: clamp(12px, 2.5vw, 28px);
+  --shoal-rail-width: 208px;
+  --shoal-reading-width: 740px;
+  --shoal-viewer-width: 1320px;
+  --shoal-header-height: 54.6px;
+}
+
+@media (max-width: 640px) {
+  :root { --shoal-header-height: 98.6px; }
+}
+
+header.docs-chrome {
+  @apply sticky top-0 grid items-center border-b;
+  z-index: var(--shoal-nav-layer, 40);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 12.8px;
+  padding: 4.8px var(--shoal-gutter);
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: 14px/1.25 var(--sans);
+}
+
+.docs-chrome :is(.brand .name, .project-link, .view-tabs a) {
+  @apply flex min-h-[44px] box-border items-center font-semibold no-underline;
+  font-size: inherit;
+  color: var(--muted);
+}
+
+.docs-chrome .brand { grid-column: 1; grid-row: 1; }
+.docs-chrome .brand .name { color: var(--text); font-size: 16.8px; }
+.docs-chrome .project-link { grid-column: 3; grid-row: 1; }
+
+.docs-chrome nav.view-tabs {
+  grid-column: 2;
+  grid-row: 1;
+  @apply flex min-w-0;
+  gap: 3.2px;
+  background: none;
+  border: 0;
+}
+
+.docs-chrome .view-tabs a {
+  @apply justify-center rounded-[5.6px];
+  padding-inline: 10.4px;
+}
+
+.docs-chrome .view-tabs a[aria-current],
+.docs-chrome .view-tabs a:hover {
+  color: var(--text);
+  background: var(--panel-2);
+}
+
+.docs-chrome .view-tabs a[aria-current] {
+  box-shadow: inset 0 -2px var(--accent);
+}
+
+.docs-chrome :is(a, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* The same grouped list appears on the index, the reading rail, and phones. */
+.contents-picker {
+  display: none;
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+}
+.contents-picker.is-reference { display: block; }
+.contents-picker summary {
+  color: var(--text);
+  cursor: pointer;
+  padding-inline: .65rem;
+  line-height: 44px;
+}
+.contents-panel {
+  position: absolute;
+  inset: 100% auto auto clamp(.55rem, 2vw, 1.25rem);
+  width: min(22rem, calc(100vw - 1.1rem));
+  max-height: min(65dvh, 34rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: .65rem .85rem;
+  box-sizing: border-box;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: .45rem;
+  box-shadow: 0 .4rem 1rem #0005;
+}
+.contents-rail { display: none; }
+.contents-heading {
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 650;
+  margin: .9rem 0 .15rem;
+}
+.contents-panel .contents-links,
+.contents-rail .contents-links { margin: 0; padding-inline-start: 1.45rem; }
+.contents-panel li,
+.contents-rail li { padding-inline-start: .15rem; color: var(--muted); }
+:is(.contents-panel, .contents-rail) a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  color: var(--text);
+  text-decoration: none;
+}
+:is(.contents-panel, .contents-rail) a[aria-current],
+:is(.contents-panel, .contents-rail) a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+:is(.contents-panel, .contents-rail) a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (max-width: 1149px) {
+  .contents-picker { display: block; }
+  .contents-panel a { min-height: 44px; }
+}
+@media (max-width: 640px) {
+  .docs-chrome nav.view-tabs {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .docs-chrome .view-tabs a { @apply text-center; padding-inline: 2.4px; }
+  .contents-picker { grid-column: 1 / -1; grid-row: 3; }
+}
+
+/* Two content widths within the same gutters and rail. */
+:is(body.rail-page, body.ops) > main {
+  @apply mx-auto w-full min-w-0;
+  max-width: var(--shoal-viewer-width);
+  padding-inline: var(--shoal-gutter);
+}
+:is(body.rail-page > main.page-turn-copy, body.ops > main.ops-main) {
+  max-width: calc(var(--shoal-reading-width) + var(--shoal-gutter) * 2);
+}
+body.view-3d .renderer-page { padding-block: var(--shoal-gutter); }
+.renderer-page h1.renderer-title {
+  @apply m-0;
+  font-size: clamp(2rem, 4vw, 3rem);
+  letter-spacing: -.04em;
+  line-height: 1.08;
+}
+.renderer-page :is(.renderer-intro, .renderer-notes) { margin: .6rem 0 1.1rem; }
+.renderer-page .renderer-intro { color: var(--muted); max-width: 60ch; }
+
+nav.section-switcher {
+  @apply flex flex-wrap items-center;
+  gap: .15rem .3rem;
+  margin: 8px var(--shoal-gutter) 0;
+  padding: .2rem .35rem;
+  border: 1px solid var(--line);
+  border-radius: .4rem;
+  background: var(--panel);
+}
+nav.section-switcher[hidden] { display: none; }
+@media (max-width: 640px) {
+  nav.crate-rail { @apply grid grid-cols-2; }
+  .crate-rail a { padding-inline: 6px; font-size: .85rem; }
+}
+.section-switcher-title { display: none; }
+.section-switcher a {
+  @apply flex min-h-[44px] items-center rounded-sm font-semibold no-underline;
+  padding: 0 .65rem;
+  color: var(--text);
+  font-size: .9rem;
+
+}
+.section-switcher a[aria-current], .section-switcher a:hover {
+  color: var(--accent);
+  background: var(--panel-2);
+}
+.section-switcher a[aria-current] { box-shadow: inset 0 -2px var(--accent); }
+.section-switcher a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+@media (min-width: 1150px) {
+  :is(body.rail-page:has(> .section-switcher:not([hidden])), body.ops:has(> .contents-rail)) {
+    @apply grid items-start;
+    grid-template-columns: var(--shoal-rail-width) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  :is(body.rail-page, body.ops) > header.docs-chrome { @apply col-span-full; }
+  :is(body.rail-page > nav.section-switcher:not([hidden]), body.ops > .contents-rail) {
+    @apply sticky m-0 overflow-auto rounded-none border-0 border-e bg-transparent;
+    top: var(--shoal-header-height);
+    max-height: calc(100dvh - var(--shoal-header-height));
+    padding: 14px 16px 16px;
+    border-color: var(--line);
+  }
+  body.rail-page > nav.section-switcher:not([hidden]) { @apply grid; }
+  body.ops > .contents-rail { @apply block; }
+  .section-switcher-title {
+    @apply block;
+    padding-inline: .65rem;
+    color: var(--muted);
+    font-size: .8rem;
+    font-weight: 650;
+  }
+  .section-switcher a[aria-current] { box-shadow: inset 2px 0 var(--accent); }
+}
+
+body.ops > main.ops-main { padding-block: var(--shoal-gutter) 40px; }
+body.ops .chapter-meta {
+  margin: 0 0 3px;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+/* Previous/Next links on Shoal pages; mdBook keeps its native pager. */
+.chapter-nav {
+  @apply flex flex-wrap justify-between;
+  gap: 1rem 1.5rem;
+  margin-top: 2.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.chapter-nav .chapter-slot {
+  flex: 1 1 8rem;
+  min-height: 0;
+}
+
+.chapter-nav a {
+  @apply flex flex-col;
+  gap: 0.2rem;
+  max-width: 16rem;
+  text-decoration: none;
+}
+
+.chapter-nav .chapter-prev {
+  @apply items-start text-left;
+}
+
+.chapter-nav .chapter-next {
+  @apply ms-auto items-end text-right;
+}
+
+.chapter-nav .chapter-dir {
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.chapter-nav .chapter-title {
+  color: var(--accent);
+  font-size: 0.95rem;
+  font-weight: 550;
+  line-height: 1.3;
+}
+
+.chapter-nav a:hover .chapter-title {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+/* Keep native pan/orbit and sliders outside the prose swipe surface. */
+:is(.page-turn-copy, main.ops-main) { touch-action: pan-y pinch-zoom; }

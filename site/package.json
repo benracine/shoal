@@ -10,9 +10,12 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "@tailwindcss/cli": "4.3.5",
+    "esbuild": "0.28.2",
+    "tailwindcss": "4.3.5"
   },
   "scripts": {
+    "build:shell": "tailwindcss --input ./shell.css --output ./dist/navigation.css --minify",
     "build:reconnect": "esbuild reconnect-controls.jsx --bundle --minify --legal-comments=eof --outfile=dist/reconnect-controls.js"
   }
 }
