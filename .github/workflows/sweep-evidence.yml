@@ -10,6 +10,9 @@ on:
 permissions:
   contents: read
 
+env:
+  CARGO_TARGET_DIR: ${{ github.workspace }}/target
+
 concurrency:
   group: sweep-evidence-${{ github.ref }}
   cancel-in-progress: true
