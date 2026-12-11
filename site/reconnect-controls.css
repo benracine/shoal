@@ -234,8 +234,17 @@
 .native-jump select { max-width: 8rem; }
 @media (max-width: 700px) {
   :is(.js-replay,.bevy-replay) main.renderer-page { padding-block-start: .45rem; }
-  :is(.js-replay,.bevy-replay) .renderer-title { font-size: clamp(1.65rem, 7vw, 2.3rem); }
-  :is(.js-replay,.bevy-replay) .renderer-intro { margin: .25rem 0 .45rem; font-size: .875rem; }
+  /* Match the shared heading selector so the desktop type scale cannot leak onto phones. */
+  :is(.js-replay,.bevy-replay) .renderer-page h1.renderer-title {
+    font-size: clamp(1.5rem, 5.9vw, 2rem);
+    text-wrap: balance;
+  }
+  :is(.js-replay,.bevy-replay) .renderer-page .renderer-intro {
+    margin: .15rem 0 .45rem;
+    font-size: .875rem;
+  }
+  .replay-stage { row-gap: .28rem; }
+  #replay-recording-controls-v2:not(:empty) { row-gap: .28rem; }
   .replay-stage .controls { padding: .25rem .5rem; }
   .replay-stage :is(button,select) { min-height: 44px; padding: .25rem .45rem; font-size: .8rem; }
   .replay-stage :is(.clock, .react-replay-actions time) { margin: 0; font-size: .8rem; }
