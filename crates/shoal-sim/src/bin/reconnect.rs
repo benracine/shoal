@@ -601,6 +601,8 @@ struct Setup {
     control: Control,
     /// How the packing policies interpret a quantized concentration.
     ranking: Ranking,
+    /// When successful frames change the receiver’s picture.
+    reception: ReceptionTiming,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -620,6 +622,15 @@ impl Ranking {
             Self::ArchivedWireLevel => f32::from(wire_level),
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Receive timing differs only for the historical recording.
+enum ReceptionTiming {
+    /// Apply the frame at its nominal arrival.
+    Arrival,
+    /// Reproduce the historic send-slot update.
+    ArchivedSendSlot,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -746,6 +757,7 @@ impl Default for Setup {
             move_s: MOVE_S,
             control: Control::Baseline,
             ranking: Ranking::Concentration,
+            reception: ReceptionTiming::Arrival,
         }
     }
 }
@@ -761,7 +773,71 @@ impl Trial {
     }
 }
 
-/// Transmit once and resolve all eligible receptions before the next slot.
+/// A successfully scheduled frame and the index of its replay record.
+struct PendingReception {
+    /// Index into the output in send order.
+    record: usize,
+    /// Milliseconds when reception completes.
+    arrival_ms: u64,
+    /// Frame to decode at arrival.
+    bytes: Vec<u8>,
+}
+
+#[derive(Default)]
+/// Keep records in send order, even when frames finish arriving out of order.
+struct Receptions {
+    /// One replay record per sender and receiver attempt.
+    records: Vec<Transmission>,
+    /// Frames not yet applied to their receiver.
+    pending: Vec<PendingReception>,
+}
+
+impl Receptions {
+    /// Deliver by arrival time. Ties are resolved in transmission-record order.
+    ///
+    /// # Errors
+    /// Returns a frame error if a queued record or receiver index is invalid.
+    fn deliver_through(
+        &mut self,
+        at_ms: u64,
+        fleet: &mut [Sampler],
+        policy: Policy,
+    ) -> Result<(), FrameError> {
+        self.pending
+            .sort_unstable_by_key(|item| (item.arrival_ms, item.record));
+        let ready = self
+            .pending
+            .partition_point(|item| item.arrival_ms <= at_ms);
+        for item in self.pending.drain(..ready) {
+            let tx = self
+                .records
+                .get_mut(item.record)
+                .ok_or(FrameError::Length)?;
+            let receiver = fleet
+                .get_mut(usize::from(tx.to))
+                .ok_or(FrameError::Length)?;
+            let seconds = item.arrival_ms.checked_div(1_000).unwrap_or_default();
+            let now = Stamp::from_secs(u32::try_from(seconds).unwrap_or(u32::MAX));
+            (tx.outcome, tx.new_obs) = apply_reception(receiver, policy, tx.from, &item.bytes, now);
+        }
+        Ok(())
+    }
+}
+
+/// Apply a frame and report whether it decoded and contributed new readings.
+fn apply_reception(
+    receiver: &mut Sampler,
+    policy: Policy,
+    from: u8,
+    bytes: &[u8],
+    now: Stamp,
+) -> (Outcome, u8) {
+    receiver
+        .receive(policy, from, bytes, now)
+        .map_or((Outcome::Corrupt, 0), |n| (Outcome::Delivered, n))
+}
+
+/// Transmit once and schedule eligible receptions.
 ///
 /// # Errors
 /// Returns a frame error if the sender cannot encode its frame.
@@ -769,16 +845,16 @@ fn one_slot(
     trial: Trial,
     fleet: &mut [Sampler],
     rng: &mut Rng,
-    seconds: u16,
-    from: u8,
-) -> Result<Vec<Transmission>, FrameError> {
+    slot: (u16, u8),
+    receptions: &mut Receptions,
+) -> Result<(), FrameError> {
+    let (seconds, from) = slot;
     let now = Stamp::from_secs(u32::from(seconds));
     let sender = fleet.get_mut(usize::from(from)).ok_or(FrameError::Length)?;
     let (bytes, obs) = sender.transmit(trial.policy, now, trial.setup)?;
     let size = u8::try_from(bytes.len()).unwrap_or_default();
     let at = trial.setup.send_s(seconds, from);
     let sent_ms = u64::from(at).saturating_mul(1_000);
-    let mut records = Vec::new();
     for receiver in fleet {
         let to = receiver.node.id();
         if from == to {
@@ -810,12 +886,17 @@ fn one_slot(
             || (group(from) != group(to) && trial.loss.drops(at, correlated, trial.rate))
         {
             (Outcome::Lost, 0)
+        } else if trial.setup.reception == ReceptionTiming::ArchivedSendSlot {
+            apply_reception(receiver, trial.policy, from, &bytes, now)
         } else {
-            receiver
-                .receive(trial.policy, from, &bytes, now)
-                .map_or((Outcome::Corrupt, 0), |n| (Outcome::Delivered, n))
+            receptions.pending.push(PendingReception {
+                record: receptions.records.len(),
+                arrival_ms,
+                bytes: bytes.clone(),
+            });
+            (Outcome::Delivered, 0) // Final decoding outcome is set at arrival.
         };
-        records.push(Transmission {
+        receptions.records.push(Transmission {
             sent_ms,
             arrival_ms,
             from,
@@ -826,7 +907,7 @@ fn one_slot(
             outcome,
         });
     }
-    Ok(records)
+    Ok(())
 }
 
 /// Run the controlled scenario and keep the replay events.
@@ -849,7 +930,11 @@ fn simulate(trial: Trial) -> Result<Run, FrameError> {
         ticks: Vec::new(),
         transmissions: Vec::new(),
     };
+    let mut receptions = Receptions::default();
     for (seconds, from) in slots(trial.setup.first_sender) {
+        let sample_ms = u64::from(seconds).saturating_mul(1_000);
+        // Earlier transmissions arriving on the tick count in that sample.
+        receptions.deliver_through(sample_ms, &mut fleet, trial.policy)?;
         let now = Stamp::from_secs(u32::from(seconds));
         if seconds > 0 {
             env.step(f32::from(SLOT_S));
@@ -861,15 +946,25 @@ fn simulate(trial: Trial) -> Result<Run, FrameError> {
             glider.sense(&env, seconds, now, trial.setup);
         }
         result.ticks.push(Tick {
-            time_ms: u64::from(seconds).saturating_mul(1_000),
+            time_ms: sample_ms,
             plume_center: env.plume_center,
             plume_sigma: env.plume_sigma,
             vehicles: fleet.iter().map(|g| g.sample(&env, seconds, now)).collect(),
         });
-        result
-            .transmissions
-            .extend(one_slot(trial, &mut fleet, &mut rng, seconds, from)?);
+        let sent_ms = u64::from(trial.setup.send_s(seconds, from)).saturating_mul(1_000);
+        // An offset sender can use frames that arrived since the sampling tick.
+        receptions.deliver_through(sent_ms, &mut fleet, trial.policy)?;
+        one_slot(
+            trial,
+            &mut fleet,
+            &mut rng,
+            (seconds, from),
+            &mut receptions,
+        )?;
     }
+    // Keep the final send's eventual outcome without adding a new score tick.
+    receptions.deliver_through(u64::MAX, &mut fleet, trial.policy)?;
+    result.transmissions = receptions.records;
     Ok(result)
 }
 
@@ -1035,6 +1130,7 @@ fn trials(profile: Depth) -> impl Iterator<Item = Trial> {
     let mut setup = Setup::default();
     if matches!(profile, Depth::Cycle) {
         setup.ranking = Ranking::ArchivedWireLevel;
+        setup.reception = ReceptionTiming::ArchivedSendSlot;
     }
     [Depth::Flat, profile].into_iter().flat_map(move |depth| {
         let rate = matched_loss(depth, setup);
@@ -1127,6 +1223,95 @@ mod tests {
     use shoal_protocol::{Frame, Obs, ObsKey, Stamp, level};
     use shoal_sim::Outcome;
 
+    /// Build two receptions in send order: one late, then one tied with the sample.
+    fn sample_boundary_fixture(policy: Policy) -> ([Sampler; 3], super::Receptions) {
+        use super::{PendingReception, Receptions, Transmission};
+
+        let mut sender = Sampler::new(0, 0);
+        sender.node.observe(
+            Stamp::from_secs(0),
+            Obs {
+                x: 10,
+                y: 10,
+                level: level(0.9),
+            },
+        );
+        let (bytes, obs) = sender
+            .transmit(policy, Stamp::from_secs(0), Setup::default())
+            .expect("valid frame");
+        let fleet = [sender, Sampler::new(1, 1), Sampler::new(2, 2)];
+        let receptions = Receptions {
+            records: vec![
+                Transmission {
+                    sent_ms: 0,
+                    arrival_ms: 10_001,
+                    from: 0,
+                    to: 1,
+                    bytes: u8::try_from(bytes.len()).expect("frame length fits"),
+                    obs,
+                    new_obs: 0,
+                    outcome: Outcome::Delivered,
+                },
+                Transmission {
+                    sent_ms: 0,
+                    arrival_ms: 10_000,
+                    from: 0,
+                    to: 2,
+                    bytes: u8::try_from(bytes.len()).expect("frame length fits"),
+                    obs,
+                    new_obs: 0,
+                    outcome: Outcome::Delivered,
+                },
+            ],
+            pending: vec![
+                PendingReception {
+                    record: 0,
+                    arrival_ms: 10_001,
+                    bytes: bytes.clone(),
+                },
+                PendingReception {
+                    record: 1,
+                    arrival_ms: 10_000,
+                    bytes,
+                },
+            ],
+        };
+        (fleet, receptions)
+    }
+
+    /// @relation(R3.6, scope=function)
+    #[test]
+    fn late_reception_cannot_change_a_sample_but_a_tie_can() {
+        use super::{Environment, GRID};
+
+        let policy = Policy::PeerSummary;
+        let (mut fleet, mut receptions) = sample_boundary_fixture(policy);
+        let env = Environment::new(GRID.size);
+        let now = Stamp::from_secs(10);
+        receptions
+            .deliver_through(10_000, &mut fleet, policy)
+            .expect("valid pending records");
+
+        let before = fleet.get(1).expect("first receiver").sample(&env, 10, now);
+        let tied = fleet.get(2).expect("second receiver").sample(&env, 10, now);
+        assert_eq!(before.obs_held, 0);
+        assert!(before.estimate.is_none());
+        assert_eq!(tied.obs_held, 1);
+        assert!(tied.estimate.is_some());
+
+        receptions
+            .deliver_through(10_001, &mut fleet, policy)
+            .expect("valid pending records");
+        let next = fleet
+            .get(1)
+            .expect("first receiver")
+            .sample(&env, 20, Stamp::from_secs(20));
+        assert_eq!(next.obs_held, 1);
+        assert_eq!(next.estimate, tied.estimate);
+        assert_eq!(receptions.records.first().expect("first record").new_obs, 1);
+        assert_eq!(receptions.records.get(1).expect("second record").new_obs, 1);
+    }
+
     #[test]
     fn equal_age_and_peer_state_favor_stronger_concentration() {
         let sampler = Sampler::new(0, 0);
@@ -1184,15 +1369,17 @@ mod tests {
     }
 
     #[test]
-    fn only_the_archived_profile_uses_the_old_wire_ranking() {
+    fn only_the_archived_profile_uses_the_old_ranking_and_send_timing() {
         assert!(
             super::trials(Depth::Cycle)
-                .all(|trial| trial.setup.ranking == Ranking::ArchivedWireLevel),
-            "the archived profile must reproduce its original ordering"
+                .all(|trial| trial.setup.ranking == Ranking::ArchivedWireLevel
+                    && trial.setup.reception == super::ReceptionTiming::ArchivedSendSlot),
+            "the archived profile must reproduce its original ordering and timing"
         );
         assert!(
-            super::trials(Depth::Glide).all(|trial| trial.setup.ranking == Ranking::Concentration),
-            "the current profile uses the corrected ordering"
+            super::trials(Depth::Glide).all(|trial| trial.setup.ranking == Ranking::Concentration
+                && trial.setup.reception == super::ReceptionTiming::Arrival),
+            "the current profile uses corrected ordering and scheduled arrival"
         );
     }
 

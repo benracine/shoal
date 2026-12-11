@@ -18,7 +18,7 @@ The independent-loss control has the same expected number of cross-group drops o
 
 ## Why a ten-second slot?
 
-The [channel helper](../crates/shoal-sim/src/channel.rs) calculates payload time at 80 bit/s: 3.2 seconds for 32 bytes, plus travel time in water. The [WHOI modem](https://acomms.whoi.edu/micro-modem/) lists 3.9 seconds for its rate-0 packet, or 5 seconds with cycle initiation. The reference simulator queues an arrival after payload time and travel time. This experiment records that nominal arrival time using horizontal separation, but [applies a successful reception at the send slot](../crates/shoal-sim/src/bin/reconnect.rs), after taking that slot's sample. The next estimate can therefore use it. The recovery comparison is on a ten-second grid; it does not test modem timing, interference, or whether a frame would make a particular real-world deadline.
+The [channel helper](../crates/shoal-sim/src/channel.rs) calculates payload time at 80 bit/s: 3.2 seconds for 32 bytes, plus travel time in water. The [WHOI modem](https://acomms.whoi.edu/micro-modem/) lists 3.9 seconds for its rate-0 packet, or 5 seconds with cycle initiation. The [reconnect simulator](../crates/shoal-sim/src/bin/reconnect.rs) queues a successful frame at its nominal arrival, calculated from payload time and horizontal separation. A frame that finishes at the sample time can affect that estimate; a frame that finishes later cannot. Earlier sends arriving at the same time are applied in send-record order. The 3D replay groups messages by send slot and samples estimates every ten seconds. It does not show exact arrivals or test a real modem's timing.
 
 ## What goes in a frame
 
