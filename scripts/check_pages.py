@@ -148,7 +148,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert (dist / "reconnect-viewer.js").is_file(), "missing replay script asset"
     assert (dist / "reconnect-controls.js").is_file(), "missing React controls bundle"
     assert (dist / "reconnect-controls.css").is_file(), "missing React controls styles"
-    assert 'href="./reconnect-viewer.html" aria-current="page">3D View</a>' in reconnect.read_text()
+    assert 'href="./" aria-current="location">Results</a>' in reconnect.read_text()
     replay = json.loads((dist / "reconnect-replay.json").read_text())
     for mode in ("partition", "independent"):
         frames = replay[mode]["frames"]
@@ -332,7 +332,7 @@ SITE_URL = "https://example.invalid/shoal/"
 NAV_LINK = re.compile(r'<a href="([^"]+)"(?: aria-current="([^"]+)")?>([^<]+)</a>')
 TOP_LEVEL = (
     ("Docs", "docs/"), ("Rust API", "rustdoc/"),
-    ("Rerun", ""), ("3D View", "reconnect-viewer.html"),
+    ("Results", ""),
 )
 START_HERE = (("Shoal in five minutes", "docs/walkthrough.html"),)
 CHAPTERS = (
@@ -405,12 +405,16 @@ def test_built_navigation(dist: Path) -> None:
     for chapter, route in DOC_PAGES:
         page = dist / route
         check_shared_header(dist, page / "index.html" if page.is_dir() else page, "Docs", chapter)
-    for route, previous, following in (
+    bevy = (dist / "bevy-replay.html").is_file()
+    destinations = (
         ("docs/index.html", None, "docs/overview.html"),
         ("rustdoc/index.html", CHAPTERS[-1][1], ""),
         ("index.html", "rustdoc/", "reconnect-viewer.html"),
-        ("reconnect-viewer.html", "", None),
-    ):
+        ("reconnect-viewer.html", "", "bevy-replay.html" if bevy else None),
+    )
+    if bevy:
+        destinations += (("bevy-replay.html", "reconnect-viewer.html", None),)
+    for route, previous, following in destinations:
         text = (dist / route).read_text()
         assert re.search(r'<script src="[^"]*docs-keys.js" defer>', text), route
         for direction, destination in (("prev", previous), ("next", following)):
@@ -443,7 +447,13 @@ def test_built_navigation(dist: Path) -> None:
     assert re.findall(r'<article><a href="[^"]+">(shoal-[^<]+)</a>', api_index) == [
         "shoal-environment", "shoal-protocol", "shoal-sim", "shoal-vehicle"
     ]
-    for crate in ("shoal_environment", "shoal_protocol", "shoal_sim", "shoal_vehicle"):
+    crates = ["shoal_environment", "shoal_protocol", "shoal_sim", "shoal_vehicle"]
+    expected_crates = [(crate.replace("_", "-"), f"rustdoc/{crate}/") for crate in crates]
+    rail = re.search(r'<nav class="section-switcher crate-rail"[^>]*>(.*?)</nav>', api_index)
+    assert rail and rail.start() < api_index.index("<main"), "Rust API must have a crate rail"
+    assert [(label, resolve_local_link(dist, "rustdoc/index.html", href))
+            for href, _, label in NAV_LINK.findall(rail[1])] == expected_crates
+    for crate in crates:
         assert (rustdoc / crate / "index.html").is_file(), f"missing generated docs for {crate}"
     source_pages = list((rustdoc / "src").rglob("*.html"))
     assert source_pages, "expected generated Rust source pages"
@@ -458,6 +468,11 @@ def test_built_navigation(dist: Path) -> None:
             (label, resolve_local_link(dist, route, href))
             for href, _, label in NAV_LINK.findall(trail[1])
         ] == [("Rust API", "rustdoc/"), ("Shoal Docs", "docs/")], route
+        if 'class="sidebar-elems"' in text:
+            switcher = re.search(r'<details class="shoal-crates">(.*?)</details>', text)
+            assert switcher and switcher.start() < text.index("<main"), route
+            assert [(label, resolve_local_link(dist, route, href))
+                    for href, _, label in NAV_LINK.findall(switcher[1])] == expected_crates, route
 
     assert (dist / "navigation.css").is_file()
 
@@ -494,17 +509,23 @@ def test_optional_bevy_preview(dist: Path) -> None:
         routes.append(("bevy-replay.html", "Bevy"))
     for route, active in routes:
         markup = (dist / route).read_text()
-        tabs = re.search(r'<nav class="renderer-tabs"[^>]*>(.*?)</nav>', markup, re.S)
-        assert tabs
+        tabs = re.search(r'<nav class="renderer-tabs section-switcher"[^>]*>(.*?)</nav>', markup, re.S)
+        assert tabs and tabs.start() < markup.index("<main"), route
+        assert markup.count("renderer-tabs section-switcher") == 1, route
         assert [(href, label) for href, _, label in NAV_LINK.findall(tabs[1])] == expected
         assert [(label, value) for _, value, label in NAV_LINK.findall(tabs[1]) if value] == [(active, "page")]
+        section = re.search(r'<nav class="view-tabs"[^>]*>(.*?)</nav>', markup, re.S)
+        assert section
+        assert [(label, value) for _, value, label in NAV_LINK.findall(section[1]) if value] == [
+            ("Results", "page" if active == "Rerun" else "location")
+        ], route
     assert (dist / "viewer-links.js").is_file()
     if preview.is_file():
         text = preview.read_text()
         assert '<main class="renderer-page" data-page-turn>' in text
         assert 'src="./bevy-preview.js"' in text and 'id="bevy-canvas"' in text
-        assert 'aria-current="location">3D View</a>' in text
-        assert 'class="chapter-prev" href="./"' in text
+        assert 'aria-current="location">Results</a>' in text
+        assert 'class="chapter-prev" href="./reconnect-viewer.html"' in text
         for asset in ("bevy-preview.js", "bevy-preview.css",
                       "bevy-runtime/shoal_bevy_preview.js", "bevy-runtime/shoal_bevy_preview_bg.wasm"):
             assert (dist / asset).stat().st_size > 0, f"missing preview asset {asset}"

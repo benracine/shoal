@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import os
 import re
 import shutil
 import sys
@@ -366,22 +367,25 @@ def nav_href_from_site(site: str, href: str) -> str:
 SITE_VIEWS = (
     ("docs", "Docs", "docs/"),
     ("rustdoc", "Rust API", "rustdoc/"),
-    ("viewer", "Rerun", ""),
-    ("replay", "3D View", "reconnect-viewer.html"),
+    ("results", "Results", ""),
 )
-VIEW_DESTINATION = {key: (label, href) for key, label, href in SITE_VIEWS}
+RENDERER_VIEWS = (
+    ("viewer", "Rerun", ""),
+    ("replay", "JavaScript", "reconnect-viewer.html"),
+    ("bevy", "Bevy", "bevy-replay.html"),
+)
+RESULT_PAGES = {key for key, _, _ in RENDERER_VIEWS}
 
 
 def docs_chrome(*, page_id: str, root: str, href_for) -> str:
     """Render one site nav; show the chapter picker only within Docs."""
-    section = page_id if page_id in ("viewer", "replay", "rustdoc") else "docs"
-    if page_id == "bevy":
-        section = "replay"
+    section = "results" if page_id in RESULT_PAGES else "rustdoc" if page_id == "rustdoc" else "docs"
     views = []
     for key, label, href in SITE_VIEWS:
         current = ""
         if key == section:
-            mode = "location" if (key == "docs" and page_id != "index") or page_id == "bevy" else "page"
+            at_root = page_id in ("index", "rustdoc", "viewer")
+            mode = "page" if at_root else "location"
             current = f' aria-current="{mode}"'
         views.append(f'<a href="{root}{href}"{current}>{label}</a>')
 
@@ -408,28 +412,42 @@ def renderer_tabs(markup: str, *, active: str, bevy: bool) -> str:
     if markup.count(marker) != 1:
         raise ValueError("expected one renderer tabs marker")
     links = []
-    renderers = [("Rerun", "./"), ("JavaScript", "./reconnect-viewer.html")]
-    if bevy:
-        renderers.append(("Bevy", "./bevy-replay.html"))
-    for name, route in renderers:
+    for _, name, route in RENDERER_VIEWS if bevy else RENDERER_VIEWS[:-1]:
         current = ' aria-current="page"' if name == active else ""
-        links.append(f'<a href="{route}"{current}>{name}</a>')
+        links.append(f'<a href="./{route}"{current}>{name}</a>')
     return markup.replace(
-        marker, f'<nav class="renderer-tabs" aria-label="3D renderer">{" ".join(links)}</nav>'
+        marker,
+        '<nav class="renderer-tabs section-switcher" aria-label="Replay renderers">'
+        '<span class="section-switcher-title" aria-hidden="true">Viewers</span>'
+        f'{" ".join(links)}</nav>',
     )
 
 
-def insert_site_header(template: str, *, site: str, page_id: str) -> str:
+def insert_site_header(template: str, *, site: str, page_id: str, bevy: bool = False) -> str:
     marker = "<!-- SHARED_SITE_HEADER -->"
     if template.count(marker) != 1:
         raise ValueError("expected one shared header marker")
     chrome = docs_chrome_from_site(site=site, page_id=page_id)
-    return template.replace(marker, chrome).replace("<!-- SHARED_SITE_PAGER -->", site_pager(site, page_id))
+    return template.replace(marker, chrome).replace("<!-- SHARED_SITE_PAGER -->", site_pager(site, page_id, bevy=bevy))
+
+
+API_CRATES = ("shoal_environment", "shoal_protocol", "shoal_sim", "shoal_vehicle")
+
+
+def crate_links(*, prefix: str, current: str = "") -> str:
+    """Links to alphabetized crate roots; native Rustdoc owns the item links."""
+    links = []
+    for crate in API_CRATES:
+        marker = ' aria-current="location"' if crate == current else ""
+        links.append(f'<a href="{prefix}{crate}/"{marker}>{crate.replace("_", "-")}</a>')
+    return "".join(links)
 
 
 def add_rustdoc_navigation(root: Path) -> None:
     """Give generated pages a way back without changing Rustdoc's search or layout."""
     content = re.compile(r'<section id="main-content"[^>]*>')
+    # Insert beside the native crate header, not inside Rustdoc's dynamic item list.
+    sidebar = '<div class="sidebar-elems">'
     for page_path in sorted(root.rglob("*.html")):
         if page_path == root / "index.html":
             continue
@@ -441,11 +459,25 @@ def add_rustdoc_navigation(root: Path) -> None:
             ' · <a href="' + back + '../docs/">Shoal Docs</a></p>'
         )
         updated = content.sub(lambda match: match[0] + trail, source, count=1)
+        if sidebar in updated and updated != source:
+            current = next((part for part in page_path.relative_to(root).parts if part in API_CRATES), "")
+            links = crate_links(prefix=back, current=current)
+            switcher = (
+                '<details class="shoal-crates"><summary>Crates</summary>'
+                '<div style="display:grid;gap:.25rem;padding:.35rem 0">'
+                f'{links}</div></details>'
+            )
+            updated = updated.replace(sidebar, sidebar + switcher, 1)
         if updated != source:
             page_path.write_text(updated)
     landing = ROOT / "site" / "rustdoc-index.html"
     (root / "index.html").write_text(
-        insert_site_header(landing.read_text(), site="../", page_id="rustdoc")
+        insert_site_header(landing.read_text(), site="../", page_id="rustdoc").replace(
+            "<!-- CRATE_RAIL -->",
+            '<nav class="section-switcher crate-rail" aria-label="Rust crates">'
+            '<span class="section-switcher-title" aria-hidden="true">Crates</span>'
+            f'{crate_links(prefix="./")}</nav>',
+        )
     )
 
 
@@ -503,23 +535,23 @@ def chapter_pager(*, page_id: str, href_for, root: str) -> str:
     return turn_links(href_for(prev_href), prev_label, root + "rustdoc/", "Rust API")
 
 
-def site_pager(site: str, page_id: str) -> str:
+def site_pager(site: str, page_id: str, *, bevy: bool) -> str:
     """Join the non-chapter destinations to the reading order."""
-    if page_id == "bevy":
-        page_id = "replay"
-    view_keys = [key for key, _, _ in SITE_VIEWS]
-    if page_id not in view_keys or page_id == "docs":
+    renderers = RENDERER_VIEWS if bevy or page_id == "bevy" else RENDERER_VIEWS[:-1]
+    api = ("rustdoc", "Rust API", "rustdoc/")
+    order = (api, *renderers)
+    position = next((i for i, (key, _, _) in enumerate(order) if key == page_id), None)
+    if position is None:
         return ""
-    position = view_keys.index(page_id)
-    if page_id == "rustdoc":
+    if position == 0:
         _, previous_label, href, _ = CHAPTERS[-1]
         previous_href = nav_href_from_site(site, href)
     else:
-        previous_label, href = VIEW_DESTINATION[view_keys[position - 1]]
+        _, previous_label, href = order[position - 1]
         previous_href = site + href
-    if position + 1 == len(view_keys):
+    if position + 1 == len(order):
         return turn_links(previous_href, previous_label)
-    next_label, href = VIEW_DESTINATION[view_keys[position + 1]]
+    _, next_label, href = order[position + 1]
     return turn_links(previous_href, previous_label, site + href, next_label)
 
 
@@ -668,9 +700,10 @@ def linked_docs_images() -> set[str]:
 def main() -> None:
     out_dir = Path(sys.argv[1] if len(sys.argv) > 1 else "site/dist/docs")
     out_dir.mkdir(parents=True, exist_ok=True)
+    bevy = bool(os.environ.get("SHOAL_BEVY_WEB_DIR"))
     for filename, page_id in zip(sys.argv[2:4], ("viewer", "replay"), strict=False):
         viewer = Path(filename)
-        viewer.write_text(insert_site_header(viewer.read_text(), site="./", page_id=page_id))
+        viewer.write_text(insert_site_header(viewer.read_text(), site="./", page_id=page_id, bevy=bevy))
     if len(sys.argv) > 4:
         add_rustdoc_navigation(Path(sys.argv[4]))
 
