@@ -10,6 +10,7 @@ the source tree always; pass a built dist directory to also check the artifact.
 from __future__ import annotations
 
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -86,7 +87,11 @@ def check_replay_fallback(html: str) -> None:
     primary = re.search(r'<nav class="replay-start"[^>]*>(.*?)</nav>', intro, re.S)
     assert primary and primary[1].count("<a ") == 2
     assert 'href="./docs/walkthrough.html"' in primary[1]
-    assert '<summary>Recordings and downloads</summary>' in intro
+    recordings = re.search(r'<details class="recording-links">(.*?)</details>', intro, re.S)
+    assert recordings and "<summary>Recordings and downloads</summary>" in recordings[1]
+    assert 'href="./reconnect-paired-legacy.rrd" download' in recordings[1], (
+        "the original dive replay belongs in Recordings and downloads"
+    )
     assert "Paired reconnect replay</summary>" in replay
     assert "<noscript>" in replay
 
@@ -124,7 +129,7 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert ops_src.count('href="./docs/') == 0, (
         "Results source must not hand-maintain docs chapter hrefs"
     )
-    for name in ("shoal.rrd", "reconnect-paired.rrd"):
+    for name in ("shoal.rrd", "reconnect-paired.rrd", "reconnect-paired-legacy.rrd"):
         rrd = dist / name
         assert rrd.is_file() and rrd.stat().st_size > 0, f"missing recording at {rrd}"
         with rrd.open("rb") as stream:
@@ -534,13 +539,37 @@ def test_reviewer_walkthrough(dist: Path) -> None:
         if asset.is_file():
             assert asset.stat().st_size > 0
 
+
+def test_reconnect_replay_uses_the_glide_profile(site: Path) -> None:
+    """Both 3D renderers use the same corrected recording, not the archived cycle."""
+    data_path = site / "reconnect-replay.json"
+    pair = json.loads(data_path.read_text())
+    fleet, scattered = (pair[mode]["frames"] for mode in ("partition", "independent"))
+    assert len(fleet) == len(scattered) == 361
+    for step, (split_frame, scattered_frame) in enumerate(zip(fleet, scattered, strict=True)):
+        split, control = split_frame[2], scattered_frame[2]
+        assert len(split) == len(control) == 6
+        for glider, (record, reference) in enumerate(zip(split, control, strict=True)):
+            assert record[:3] == reference[:3], "the two conditions must share the same tracks"
+            t = (step * 10 + glider * 800) % 6_400
+            depth = (3_200 - abs(t - 3_200)) / 8
+            assert math.isclose(record[2], depth, abs_tol=0.051), "wrong or stale dive profile"
+    assert '"./reconnect-replay.json"' in (site / "reconnect-viewer.js").read_text()
+    bevy_module = site / "bevy-preview.js"
+    if bevy_module.is_file():
+        assert 'fetch("./reconnect-replay.json")' in bevy_module.read_text()
+
+
 def main() -> None:
     test_site_source_pins_matching_viewer()
+    test_reconnect_replay_uses_the_glide_profile(ROOT / "site")
     check_replay_fallback((ROOT / "site" / "index.html").read_text())
     print(f"source OK: site pins Rerun {PIN} for the reference and paired reconnect recordings")
     if len(sys.argv) > 1:
         dist = Path(sys.argv[1])
         test_built_site_hosts_recording_and_pin(dist)
+        test_reconnect_replay_uses_the_glide_profile(dist)
+        assert (dist / "reconnect-replay.json").read_bytes() == (ROOT / "site" / "reconnect-replay.json").read_bytes()
         test_built_navigation(dist)
         test_reference_pages(dist)
         test_optional_bevy_preview(dist)

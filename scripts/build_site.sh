@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Build the GitHub Pages artifact: embedded Rerun viewer, docs, requirements,
-# with the reference and paired reconnect recordings (never committed).
+# with the reference, paired reconnect, and archived recordings (never committed).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 RRD="${1:-output/shoal.rrd}"
 PAIR="${2:-output/reconnect/reconnect-paired.rrd}"
+LEGACY_PAIR="${3:-$(dirname "$PAIR")/reconnect-paired-legacy.rrd}"
 RERUN_VERSION="$(sed -n 's/^rerun_version := "\(.*\)"/\1/p' justfile | head -n 1)"
 VIEWER_SRC="site/node_modules/@rerun-io/web-viewer"
 
@@ -24,6 +25,11 @@ if [ ! -f "$PAIR" ]; then
     exit 1
 fi
 
+if [ ! -f "$LEGACY_PAIR" ]; then
+    echo "error: missing legacy paired recording at $LEGACY_PAIR (run: cargo run --release --locked -p shoal-sim --bin reconnect -- --paired-only)" >&2
+    exit 1
+fi
+
 (cd site && npm ci)
 
 rm -rf site/dist
@@ -35,6 +41,7 @@ cp site/index.html site/main.js site/viewer-links.js site/style.css site/docs.cs
 (cd site && npm run build:reconnect)
 cp "$RRD" site/dist/shoal.rrd
 cp "$PAIR" site/dist/reconnect-paired.rrd
+cp "$LEGACY_PAIR" site/dist/reconnect-paired-legacy.rrd
 cp docs/images/shoal-rerun.gif site/dist/shoal-rerun.gif
 printf '%s\n' "$RERUN_VERSION" > site/dist/rerun-version.txt
 
