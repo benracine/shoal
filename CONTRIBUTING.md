@@ -4,7 +4,7 @@ Set up Shoal locally and run the same checks used in CI. See [Principles](docs/p
 
 ## Setup
 
-Requires Rust (pinned in `rust-toolchain.toml`), [just](https://just.systems/), Python 3, [StrictDoc](https://strictdoc.readthedocs.io/) (`uv tool install strictdoc`), and Node (for markdownlint). Optional: `cargo-deny`.
+Requires [mdBook 0.5.2](https://github.com/rust-lang/mdBook/releases/tag/v0.5.2) for the site, Rust (pinned in `rust-toolchain.toml`), [just](https://just.systems/), Python 3, [StrictDoc](https://strictdoc.readthedocs.io/) (`uv tool install strictdoc`), and Node (for markdownlint). Optional: `cargo-deny`.
 
 Build output goes to `~/.cache/cargo-target/swarm` (set in `.cargo/config.toml`) so it stays out of synced folders.
 
@@ -13,7 +13,7 @@ Build output goes to `~/.cache/cargo-target/swarm` (set in `.cargo/config.toml`)
 ```sh
 just chart    # aggregate sweep into docs/images/strategy-sweep.svg
 just ci       # everything GitHub Actions runs, in the same order
-just docs     # render markdown docs into site/dist/docs (no recording needed)
+just docs     # build the mdBook into site/dist/docs (no recording needed)
 just lint     # rustfmt, clippy, markdownlint
 just preview  # refresh docs/images/shoal-preview.svg from a short run
 just reqs     # check requirements and their test links
@@ -32,7 +32,7 @@ just view     # open output/shoal.rrd in the Rerun web viewer
 
 ## Documentation
 
-The [docs index](docs/README.md) links the reader-facing chapters. Pages builds those chapters from `docs/` and the StrictDoc browser from `requirements/`.
+The [docs index](docs/README.md) links the reader-facing chapters. Pages builds those chapters with mdBook from `docs/`, and the separate StrictDoc browser from `requirements/`. The Pages build stages the chapter URLs and shared header from the same navigation data used by the rest of the site.
 
 **Soft wrap only.** Write each paragraph (and each list item) as one source line and let the editor or viewer wrap it. Do not hard-wrap prose at a column. Markdownlint keeps `MD013` off for that reason. `python3 scripts/softwrap_md.py` rewrites the tree; `--check` exits non-zero if anything is still hard-wrapped.
 

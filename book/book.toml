@@ -1,0 +1,19 @@
+[book]
+title = "Shoal Docs"
+language = "en"
+src = "src"
+
+[build]
+create-missing = false
+
+[output.html]
+default-theme = "navy"
+preferred-dark-theme = "navy"
+no-section-label = false
+additional-css = ["shoal-book.css"]
+
+[output.html.fold]
+enable = false
+
+[output.html.print]
+enable = false

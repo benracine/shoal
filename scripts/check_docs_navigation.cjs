@@ -7,7 +7,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "../site/docs-keys.js"), "utf8");
 
-function scenario({ hasChapter = true, hasNext = true, hasView = false } = {}) {
+function scenario({ hasChapter = true, hasNext = true, hasView = false, hasBook = false } = {}) {
   const routes = [];
   const events = new Map();
   const body = { closest: () => null };
@@ -16,13 +16,19 @@ function scenario({ hasChapter = true, hasNext = true, hasView = false } = {}) {
   const link = (href) => ({ href, getAttribute: () => href });
   const document = {
     body,
+    getElementById(id) {
+      assert.equal(id, "mdbook-content");
+      return hasBook ? {querySelector: () => chapter} : null;
+    },
     addEventListener: (kind, handler) => events.set(kind, handler),
     querySelector(selector) {
       if (selector === "details.contents-picker") return null;
       if (selector.startsWith("main.")) return hasChapter ? chapter : null;
       if (selector === "main[data-page-turn]") return hasView ? chapter : null;
-      if (selector === "a.chapter-prev") return link("/previous");
-      if (selector === "a.chapter-next") return hasNext ? link("/next") : null;
+      if (selector === "a.chapter-prev") return hasBook ? null : link("/previous");
+      if (selector === "a.chapter-next") return hasNext && !hasBook ? link("/next") : null;
+      if (selector === "a.nav-chapters.previous") return link("/book-previous");
+      if (selector === "a.nav-chapters.next") return link("/book-next");
       throw new Error(`Unexpected selector: ${selector}`);
     },
   };
@@ -83,6 +89,12 @@ const cases = [
     const player = { closest: (selector) => selector.includes("#viewer") ? {} : null };
     s.start(100, 120, player); s.end(230, 120);
     s.key("ArrowRight", player);
+  }, []],
+  ["book swipe follows native links", {hasChapter:false, hasBook:true}, (s) => { s.start(250, 120); s.end(150, 120); }, ["/book-next"]],
+  ["book arrows are left to mdBook", {hasChapter:false, hasBook:true}, (s) => s.key("ArrowRight"), []],
+  ["book table keeps its gesture", {hasChapter:false, hasBook:true}, (s) => {
+    s.start(250, 120, {closest: (selector) => selector.includes(", table,") ? {} : null});
+    s.end(150, 120);
   }, []],
   ["reference page", { hasChapter: false }, (s) => { s.start(100, 120); s.end(230, 120); }, []],
   ["last chapter", { hasNext: false }, (s) => { s.start(250, 120); s.end(150, 120); }, []],

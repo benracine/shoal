@@ -54,9 +54,10 @@
   }
 
   prepareContents();
+  const book = document.getElementById?.("mdbook-content");
 
   document.addEventListener("keydown", function (event) {
-    if (event.defaultPrevented) {
+    if (book || event.defaultPrevented) {
       return;
     }
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
@@ -85,7 +86,7 @@
 
   // Enable on the reading surfaces, including the blank page margins.
   var chapter = document.querySelector("main.doc, main.ops-main, main.layout_main") ||
-    document.querySelector("main[data-page-turn]");
+    document.querySelector("main[data-page-turn]") || book?.querySelector("main");
   if (!chapter) return;
 
   var start = null;
@@ -97,7 +98,7 @@
   function canStart(target) {
     if (!target || typeof target.closest !== "function" ||
         isPlayerSurface(target) ||
-        target.closest("nav, header, footer, button, input, textarea, select, [contenteditable], canvas, iframe, pre, .table-wrap")) {
+        target.closest("nav, header, footer, button, input, textarea, select, [contenteditable], canvas, iframe, pre, table, .table-wrap")) {
       return false;
     }
     for (var el = target; el && el !== chapter; el = el.parentElement) {
@@ -139,7 +140,8 @@
     var dx = touch.clientX - gesture.x;
     var dy = touch.clientY - gesture.y;
     if (Math.abs(dx) < 72 || Math.abs(dy) > 48 || Math.abs(dx) < 1.7 * Math.abs(dy)) return;
-    var link = document.querySelector(dx < 0 ? "a.chapter-next" : "a.chapter-prev");
+    var link = document.querySelector(dx < 0 ? "a.chapter-next" : "a.chapter-prev") ||
+      (book && document.querySelector(dx < 0 ? "a.nav-chapters.next" : "a.nav-chapters.previous"));
     if (link && link.getAttribute("href")) {
       if (event.cancelable) event.preventDefault();
       window.location.assign(link.href);

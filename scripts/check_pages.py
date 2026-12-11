@@ -172,14 +172,14 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     principles = docs / "principles.html"
     assert principles.is_file(), "principles page missing"
     principles_text = principles.read_text()
-    assert ">Principles</h1>" in principles_text, "principles title must match the doc-nav label"
+    assert ">Principles</a></h1>" in principles_text, "principles title must match the doc-nav label"
     assert "traceability matrix" in principles_text and "R4.1" in principles_text, (
         "Principles must explain traceability with a concrete example"
     )
     assert "Spec before code" not in principles_text, (
         "reader-facing Principles must not contain agent workflow"
     )
-    assert ">Overview</h1>" in overview_text, "overview title must match the doc-nav label"
+    assert ">Overview</a></h1>" in overview_text, "overview title must match the doc-nav label"
     assert 'id="the-constraint"' in overview_text, "overview headings need stable deep-link ids"
     assert "The constraint" in overview_text, "overview must open the packing lesson"
     assert "Scope" in overview_text, "overview must state what the simulation isolates"
@@ -190,52 +190,34 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert (docs / "adr" / "index.html").is_file(), "docs/adr index missing"
     hub_text = hub.read_text()
     assert ">Contents</h1>" in hub_text
-    assert 'class="reading-hint"' in hub_text and "<kbd>→</kbd>" in hub_text
-    assert hub_text.count('class="lede"') == 1, "docs hub must have exactly one lede"
-    assert "Four pages tell the story" not in hub_text, "hub must not use story/pitch framing"
-    assert "One path through the project" not in hub_text, (
-        "hub must not keep a second intro that competes with the lede"
-    )
-    assert "why the demo exists" not in hub_text, "hub must not pitch why a demo exists"
-    assert 'href="../style.css"' in hub_text, "docs must use shared site stylesheet"
-    assert 'href="../docs.css"' in hub_text, "docs must use shared docs stylesheet"
-    assert 'class="cta"' not in hub_text, "docs hub must not invent a second CTA nav"
-    assert 'id="reference"' in hub_text
-    assert 'class="chapter-meta"' not in hub_text, "the contents page is not a chapter"
-    assert 'class="chapter-nav"' in hub_text
-    assert 'class="chapter-prev"' not in hub_text
-    assert 'class="chapter-next" href="overview.html"' in hub_text
-    assert 'src="../docs-keys.js"' in hub_text, (
-        "hub must load chapter arrow-key navigation"
-    )
-    assert ">Results<" in hub_text and 'href="../ops.html"' in hub_text, (
-        "hub path must name Results once toward the packing board"
-    )
-    assert (dist / "docs.css").is_file(), "docs.css missing from dist"
-    assert (dist / "docs-keys.js").is_file(), "docs-keys.js missing from dist"
+    assert 'id="reference"' in hub_text and 'id="chapters"' in hub_text
+    assert 'href="../navigation.css"' in hub_text
+    assert re.search(r'href="shoal-book-[a-f0-9]+.css"', hub_text)
+    assert 'href="results.html"' in hub_text
+    assert 'id="mdbook-search-toggle"' in hub_text
+    assert 'id="mdbook-sidebar-toggle"' in hub_text
+    assert (dist / "docs.css").is_file() and (dist / "docs-keys.js").is_file()
     research = docs / "research.html"
     assert research.is_file(), "research page missing"
     research_text = research.read_text()
-    assert 'class="table-wrap"' in research_text, "research tables need a scroll wrapper"
     assert "<table>" in research_text, "research notes must render as a table"
-    assert ">Research</h1>" in research_text, "research title must match the doc-nav label"
+    assert ">Research</a></h1>" in research_text, "research title must match the doc-nav label"
     scenario = docs / "scenario.html"
     assert scenario.is_file(), "scenario page missing"
     scenario_text = scenario.read_text()
-    assert ">Scenario</h1>" in scenario_text, "scenario title must match the doc-nav label"
+    assert ">Scenario</a></h1>" in scenario_text, "scenario title must match the doc-nav label"
     assert "A reference run" in scenario_text, "scenario must narrate the run before the defaults table"
     assert "\u2014" not in scenario_text and "\u2013" not in scenario_text, (
         "scenario must not use em or en dashes"
     )
     adr_index = (docs / "adr" / "index.html").read_text()
     architecture_markup = (docs / "architecture.html").read_text()
-    for name in ("shoal-components.svg", "shoal-activity.svg"):
-        assert f'<img src="images/{name}" alt=' in architecture_markup
+    for name in ("shoal-components.svg", "shoal-activity.svg", "shoal-sequence.svg"):
+        assert f'src="images/{name}"' in architecture_markup
         assert (docs / "images" / name).is_file()
     assert ">Decisions</h1>" in adr_index, "decisions title must match the doc-nav label"
     arch = architecture.read_text()
-    assert 'class="mermaid"' in arch, "architecture diagrams must render as Mermaid"
-    assert "mermaid" in arch.lower(), "architecture page must load Mermaid"
+    assert 'src="images/shoal-sequence.svg"' in arch, "ship the pre-rendered Mermaid sequence"
     # Published pages must not point at raw .md paths that 404 on Pages.
     broken = re.compile(
         r'href="(?:\./)?(?:docs/)?(?:ARCHITECTURE|ROADMAP|architecture|roadmap|CONTRIBUTING|README)\.md(?:#[^"]*)?"'
@@ -395,19 +377,31 @@ def test_built_navigation(dist: Path) -> None:
     for label, route in TOP_LEVEL:
         page = dist / route
         check_shared_header(dist, page / "index.html" if page.is_dir() else page, label)
-    hub = (dist / "docs/index.html").read_text()
-    landing = re.search(r'<nav class="contents-index"[^>]*>(.*?)</nav>', hub, re.S)
-    assert landing
-    assert [(label, resolve_local_link(dist, "docs/index.html", href))
-            for href, _, label in NAV_LINK.findall(landing[1])] == list(DOC_PAGES)
-    numbered = re.search(r'<ol class="contents-links">(.*?)</ol>', landing[1], re.S)
-    assert numbered and [label for _, _, label in NAV_LINK.findall(numbered[1])] == [label for label, _ in CHAPTERS]
-    for chapter, route in DOC_PAGES:
-        page = dist / route
-        check_shared_header(dist, page / "index.html" if page.is_dir() else page, "Docs", chapter)
+    book = dist / "docs"
+    order = [route.removeprefix("docs/") if route != "ops.html" else "results.html"
+             for _, route in CHAPTERS]
+    toc = (book / "toc.html").read_text()
+    chapter_links = re.findall(r'<a href="([^"]+)" target="_parent">', toc)
+    assert [link for link in chapter_links if link in order] == order
+    for previous, following in zip(order, order[1:]):
+        text = (book / previous).read_text()
+        assert re.search(rf'<a rel="next prefetch" href="{re.escape(following)}"', text)
+        assert f'rel="prev" href="{previous}"' in (book / following).read_text()
+    assert 'href="../ops.html"' in (book / "results.html").read_text()
+    assert 'rel="next prefetch" href="overview.html"' in (book / "index.html").read_text()
+    assert 'rel="prev" href="index.html"' in (book / "overview.html").read_text()
+    for page in [book / "index.html", *(book / item for item in chapter_links)]:
+        check_shared_header(dist, page, "Docs")
+    for route, anchors in (
+        ("navigation-drift.html", ("what-happened",)),
+        ("reconnect.html", ("first-result",)),
+        ("architecture.html", ("component-diagram", "simulation-loop", "one-frame-from-sender-to-receiver",
+                               "state-and-messages", "invariants", "code-map", "diagram-source", "deferred")),
+    ):
+        text = (book / route).read_text()
+        assert all(f'id="{anchor}"' in text for anchor in anchors), route
     bevy = (dist / "bevy-replay.html").is_file()
     destinations = (
-        ("docs/index.html", None, "docs/overview.html"),
         ("rustdoc/index.html", CHAPTERS[-1][1], ""),
         ("index.html", "rustdoc/", "reconnect-viewer.html"),
         ("reconnect-viewer.html", "", "bevy-replay.html" if bevy else None),
@@ -423,20 +417,6 @@ def test_built_navigation(dist: Path) -> None:
                 assert not link, route
             else:
                 assert link and resolve_local_link(dist, route, link[1]) == destination, route
-    for i, (_, route) in enumerate(CHAPTERS):
-        text = (dist / route).read_text()
-        assert f'Chapter {i+1} of {len(CHAPTERS)}' in text, route
-        prev = re.search(r'class="chapter-prev" href="([^"]+)"', text)
-        following = re.search(r'class="chapter-next" href="([^"]+)"', text)
-        assert prev and resolve_local_link(dist, route, prev[1]) == (CHAPTERS[i-1][1] if i else "docs/index.html"), route
-        if i+1 < len(CHAPTERS):
-            assert following and resolve_local_link(dist, route, following[1]) == CHAPTERS[i+1][1], route
-        else:
-            assert following and resolve_local_link(dist, route, following[1]) == "rustdoc/", route
-    for _, route in START_HERE + REFERENCE:
-        page = dist / route
-        text = (page / "index.html" if page.is_dir() else page).read_text()
-        assert 'class="chapter-nav"' not in text and 'class="chapter-meta"' not in text, route
     for page in (dist / "requirements").rglob("*.html"):
         check_shared_header(dist, page, "Docs", "Requirements")
         route = page.relative_to(dist).as_posix()
@@ -487,9 +467,9 @@ def test_reference_pages(dist: Path) -> None:
         hub = (dist / "docs" / "index.html").read_text()
         assert f'<a href="{file}">{title}</a>' in hub, f"Docs Home lost the {title} link"
         route = f"docs/{file}"
-        body = (dist / route).read_text().split('<main class="doc">', 1)[1]
+        body = (dist / route).read_text().split('<main>', 1)[1].split('</main>', 1)[0]
         assert 'class="chapter-nav"' not in body
-        assert re.search(rf'<h1[^>]*>{title}</h1>', body)
+        assert re.search(rf'<h1[^>]*><a [^>]*>{title}</a></h1>', body)
         for href in re.findall(r'<a href="([^"]+)">', body):
             if urlsplit(href).scheme:
                 continue
@@ -537,7 +517,7 @@ def test_passive_plume_page(dist: Path) -> None:
     assert '<a href="passive-plume.html">When the plume source moves</a>' in home
     page = (dist / "docs" / "passive-plume.html").read_text()
     assert '<h1 id="when-the-plume-source-moves">' in page
-    assert 'class="chapter-next" href="../rustdoc/"' in page
+    assert 'rel="next prefetch" href="../rustdoc/"' in page
     for name in ("passive-plume.rrd", "passive-plume-probes.csv"):
         asset = dist / name
         assert (f'href="../{name}" download' in page) == asset.is_file()
