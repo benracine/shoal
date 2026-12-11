@@ -134,7 +134,7 @@ START_HERE = (
 CHAPTERS = (
     ("overview", "Overview", "overview.html", "The problem and what the simulation found."),
     ("scenario", "Scenario", "scenario.html", "The simulated ocean, fleet, and acoustic link."),
-    ("results", "Results", "../ops.html", "How the message-packing rules compared across 100 seeds."),
+    ("results", "Results", "results.html", "How the message-packing rules compared across 100 seeds."),
     ("architecture", "Architecture", "architecture.html", "How a measurement moves through the Rust code."),
     ("reconnect", "When the fleet reconnects", "reconnect.html", "What changes when contact returns after a blackout."),
     ("navigation-drift", "Navigation drift", "navigation-drift.html", "What happens when readings have the wrong positions."),
@@ -189,7 +189,7 @@ def nav_href_from_site(site: str, href: str) -> str:
 SITE_VIEWS = (
     ("docs", "Docs", "docs/"),
     ("rustdoc", "API", "rustdoc/"),
-    ("results", "Results", ""),
+    ("results", "Viewers", ""),
 )
 RENDERER_VIEWS = (
     ("viewer", "Rerun", ""),
@@ -415,7 +415,11 @@ def hub_body() -> str:
     listing = contents_list(page_id="index", href_for=lambda href: href, landing=True)
     return f"""<h1 id="hub">Contents</h1>
 <p class="lede">{html.escape(lede)}</p>
-<p class="reading-hint">Use the sidebar to browse or the search button to find a topic. Press <kbd>←</kbd> and <kbd>→</kbd> to move between chapters.</p>
+<ul class="review-start">
+  <li><a href="../reconnect-viewer.html?t=2400">Watch a replay</a><span>Compare two ways the fleet loses contact.</span></li>
+  <li><a href="scenario.html">Understand the model</a><span>Meet the gliders, the plume, and the 32-byte link.</span></li>
+  <li><a href="architecture.html#code-map">Inspect the Rust</a><span>Follow a reading from the simulator to the frame codec and tests.</span></li>
+</ul>
 <nav class="contents-index" aria-label="Contents">
 {listing}
 </nav>
@@ -544,7 +548,7 @@ def build_book(out_dir: Path) -> None:
             '<script src="{{path_to_root}}../docs-keys.js" defer></script>\n')
         shutil.copy2(ROOT / "book/shoal-book.css", book)
         (source_dir / "SUMMARY.md").write_text(book_summary())
-        (source_dir / "contents.md").write_text(hub_body().replace('href="../ops.html"', 'href="results.html"'))
+        (source_dir / "contents.md").write_text(hub_body())
         (source_dir / "adr").mkdir()
         (source_dir / "adr/index.md").write_text(adr_index_body())
         for name, dest, _ in DOCS:
