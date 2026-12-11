@@ -221,7 +221,9 @@ function describe(t) {
   if(t<300) return "Before the split, the west gliders have the first plume. The east gliders can receive those readings.";
   if(t<1200) return "The blackout cuts every link between east and west. In the scattered-loss run, some deliveries still get through.";
   if(t<2400) return "The plume moves east. Watch the pale estimate rings: the west group can still point to the old source.";
-  if(t<2520) return "Press Play and watch an arc carry a new reading west. Compare when the west groups find the plume.";
+  if(t<2430) return "The link is back. The west gliders in the blackout run are still looking in the old place.";
+  if(t<2440) return "40:30: the first recorded send slot with new readings from the east reaching the west.";
+  if(t<2520) return "By 40:40 the blackout run begins to meet the recovery rule. Scattered loss was already there.";
   return "Both groups can share observations again. The scores count only estimates that exist and show the missing ones separately.";
 }
 

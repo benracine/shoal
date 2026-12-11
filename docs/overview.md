@@ -1,6 +1,6 @@
 # Overview
 
-Twelve simulated gliders track a drifting chemical plume. Every two minutes or so, each can send 32 bytes. In the [100-seed comparison](results.md), choosing readings for their estimated value per byte beat sending the newest readings, but only narrowly.
+What happens when a plume moves and half the fleet can’t hear the other half? Start with [the six-glider replay](walkthrough.md). Then see how different ways of packing a 32-byte message fare in the [twelve-glider sweep](results.md).
 
 ## The constraint
 
