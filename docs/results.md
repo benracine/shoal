@@ -1,6 +1,6 @@
 # Results
 
-Value per byte gave the lowest median plume error at all four loss settings in the main sweep. Freshest-first was close. Round-robin was well behind both.
+When contact returns, the west gliders are waiting for a reading they don’t have. But a sender has only 32 bytes. Which readings should it include? Over the longer sweep, packing by estimated value per byte beat sending the newest readings by a small margin. Both outperformed a fixed rotation.
 
 ## Which runs answer which question?
 
@@ -17,16 +17,16 @@ The sweep used the same [scenario](scenario.md) and the same 100 seeds for each 
 
 | Configured frame loss | Value per byte | Freshest-first | Round-robin |
 | --- | ---: | ---: | ---: |
-| 0% | 1,138 m | 1,178 m | 2,217 m |
-| 10% | 1,137 m | 1,174 m | 2,133 m |
-| 30% | 1,145 m | 1,173 m | 2,202 m |
-| 50% | 1,154 m | 1,192 m | 2,141 m |
+| 0% | 1,189 m | 1,219 m | 2,208 m |
+| 10% | 1,188 m | 1,217 m | 2,166 m |
+| 30% | 1,191 m | 1,221 m | 2,129 m |
+| 50% | 1,193 m | 1,226 m | 2,039 m |
 
-The gap between the two best rules was only 28–40 m in the table. Those are differences between the two columns, not differences calculated seed by seed.
+[Download the per-run CSV for all 1,200 cases](https://raw.githubusercontent.com/benracine/shoal/main/docs/data/sweep.csv). The [100-seed rerun](https://github.com/benracine/shoal/actions/runs/48709178591) did not reproduce the earlier chart’s exact values. This table and the current chart are built from the linked rows. The ordering stayed the same.
 
 ## How much did the result vary by seed?
 
-As a spot check, compare seeds 1–12 at 30% configured loss. For each seed, subtract the value-per-byte error from the freshest-first error. A positive difference favors value per byte. It won all 12 comparisons: the median improvement was **24 m**, and the middle half of the differences was **11–41 m**. This describes a small slice of the sweep, not how often either rule wins across all 100 seeds.
+At each loss rate, compare the two best rules using runs with the same seed. Value per byte beat freshest-first in 84 to 86 of the 100 comparisons, depending on the loss rate. At 30% loss it won 86 times. The median improvement was **18 m**, and the middle half of differences ran from about **6 to 40 m**. The paired advantage was consistent but small.
 
 ## Did the extra weight make the difference?
 
