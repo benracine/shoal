@@ -18,7 +18,7 @@
 <section class="controls" aria-label="Playback">
 <div class="controls-row"><button id="play" type="button" aria-pressed="false">Play</button><time class="clock" id="clock"><span id="clock-now">00:00</span><span class="replay-duration"> / 60:00</span></time><label class="native-jump"><span>Jump to</span> <select aria-label="Jump to event" id="jump"><option value="">An event…</option><option value="0">Start · 00:00</option><option value="300">Blackout starts · 05:00</option><option value="1200">Plume moves · 20:00</option><option value="2400">Reconnect · 40:00</option></select></label></div>
 <input id="scrub" type="range" min="0" max="3600" value="0" step="1" aria-label="Simulation time in seconds">
-<div id="react-controls"></div>
+<div id="replay-controls-v2"></div>
 <p id="error" hidden>The replay data could not be loaded. The <a href="./docs/reconnect.html">experiment notes</a> explain the setup and results.</p>
 </section>
 <div class="native-camera"><label for="camera">Camera</label> <select id="camera"><option value="guided">Guided</option><option value="top">Top</option><option value="orbit">Orbit</option></select></div>
@@ -26,7 +26,8 @@
 <button id="show-partition" type="button" aria-pressed="true">Fleet blackout</button>
 <button id="show-independent" type="button" aria-pressed="false">Scattered loss</button>
 </div>
-<div id="react-recording-tabs"></div>
+<div id="replay-recording-controls-v2"></div>
+<div id="replay-compass"></div>
 <div class="panels">
 <section class="panel" id="partition" aria-label="Fleet blackout replay" data-mobile-visible>
 <header><h2>Fleet blackout</h2><p class="status" id="partition-status">Loading replay</p></header>
@@ -39,7 +40,7 @@
 <p class="scores"><span>West error: <b data-error>—</b></span><span>No estimate: <b data-missing>—</b></span><span>West group recovery: <b data-recovery>—</b></span></p>
 </section>
 </div>
-<div class="scene-guide"><p><b>West gliders</b> · <b>East gliders</b> · <b>True plume center</b> · Rings: estimates · Arcs: delivered messages</p><p>Depth shown at 4×. The plume marker sits on a flat plane; the gliders follow prescribed tracks.</p></div>
+<div class="scene-guide"><p><b>West gliders</b> · <b>East gliders</b> · <b>True plume center</b> · Rings: estimates · Arcs: delivered messages</p><p>Horizontal grid: 1 km per square. Depth shown at 4×. The plume marker sits on a flat plane; the gliders follow prescribed tracks.</p></div>
 <table class="mobile-scores replay-score-table table-wrap">
 <caption>West group at the shared time</caption>
 <thead><tr><th scope="col">Measure</th><th scope="col">Fleet blackout</th><th scope="col">Scattered loss</th></tr></thead>
@@ -50,6 +51,7 @@
 </tbody>
 </table>
 <p class="caption" id="caption"></p>
+<div id="replay-inspector"></div>
 </div>
 <aside class="evidence" aria-labelledby="reconnect-evidence">
 <h2 id="reconnect-evidence">What the 40:00 comparison shows</h2>

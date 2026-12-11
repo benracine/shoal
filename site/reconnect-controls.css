@@ -198,8 +198,8 @@
 .replay-camera-toggle button:not(:first-child):not(:last-child) { border-radius: 0; }
 .replay-camera-toggle button[aria-pressed=true],
 .replay-mobile-tabs button[data-active] { color: #0b2631; background: #a3eade; border-color: #a3eade; }
-#react-recording-tabs:not(:empty) { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .75rem; }
-#react-recording-tabs:empty { display: none; }
+#replay-recording-controls-v2:not(:empty) { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .75rem; }
+#replay-recording-controls-v2:empty { display: none; }
 .replay-camera-toggle::before { content: "Camera"; align-self: center; margin-right: .4rem; font-size: .8rem; color: #a8c2cf; }
 .replay-mobile-tabs { display: none; }
 .bevy-replay .replay-mobile-tabs { display: block; }
@@ -249,3 +249,43 @@
   .replay-stage .scores { display: none; }
   .mobile-scores { display: table; }
 }
+
+/* Evidence and precision controls stay local to the replay. */
+.replay-jump { flex: none; min-width: 7.8rem; }
+.replay-jump small { white-space: nowrap; display: block; color: #c5eee6; font-size: .72rem; line-height: 1.1; }
+.replay-tools { border-top: 1px solid #33546a; color: #bdd0db; font-size: .82rem; }
+.replay-tools summary { min-height: 1.9rem; align-content: center; cursor: pointer; }
+.sample-time { float: right; font-variant-numeric: tabular-nums; }
+.replay-tools p { margin: .3rem 0; }
+.replay-tools p:empty { display: none; }
+.replay-tool-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; margin: .3rem 0; }
+.replay-tools input { width: 100%; }
+.replay-recording-toggle { display: inline-flex; gap: .25rem; }
+.replay-mobile-tabs button[aria-pressed=true] { color: #0b2631; background: #a3eade; border-color: #a3eade; }
+#replay-compass { position: relative; z-index: 1; height: 0; }
+#replay-compass:empty { display: none; }
+.north-marker { position: absolute; right: .6rem; top: .55rem; padding: .1rem .3rem; color: #b9f3eb; background: #102535e6; border-radius: .25rem; font-weight: 700; font-size: .8rem; }
+.replay-inspector { padding: .55rem .7rem; border: 1px solid #33546a; border-radius: .5rem; background: #102535; font-size: .87rem; }
+.replay-inspector summary { cursor: pointer; font-weight: 700; }
+.replay-inspector p, .replay-inspector dl, .replay-inspector label { margin: .45rem 0 0; }
+.replay-inspector dl { display: flex; gap: .4rem 1rem; flex-wrap: wrap; }
+.replay-inspector dt { font-weight: 700; }
+.replay-inspector dd { color: #b9d0dc; margin: 0; }
+.replay-inspector p button { color: #b9f3eb; text-decoration: underline; }
+[data-replay-presenting] :is(.docs-chrome, .renderer-tabs, .renderer-notes, .chapter-nav, .evidence, #replay-inspector) { display: none !important; }
+body[data-replay-presenting] { display: block !important; }
+[data-replay-presenting] main.renderer-page { width: 100%; max-width: none; margin: 0; }
+[data-replay-presenting] :is(.panel canvas, .bevy-stage) { height: clamp(18rem, 60svh, 48rem); }
+@media (max-width: 700px) {
+  .replay-tools summary { min-height: 2rem; }
+  .replay-jump { min-width: 7.2rem; }
+  .sample-time time { font-weight: 700; }
+}
+.react-replay-controls:focus-visible { outline: 2px solid #ffcf8a; outline-offset: 2px; }
+
+@media (max-width: 350px) { .replay-duration { display: none; } }
+
+/* The shared gutter limits the scene; long labels must not widen the page. */
+.replay-stage { min-inline-size: 0; }
+.replay-stage > * { min-inline-size: 0; max-inline-size: 100%; }
+.react-replay-actions { flex-wrap: wrap; }
