@@ -215,7 +215,10 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert 'href="results.html"' in hub_text
     assert 'id="mdbook-search-toggle"' in hub_text
     assert 'id="mdbook-sidebar-toggle"' in hub_text
-    assert (dist / "docs.css").is_file() and (dist / "docs-keys.js").is_file()
+    assert (dist / "docs-keys.js").is_file()
+    shell = (dist / "navigation.css").read_text()
+    assert ".docs-chrome" in shell and "--shoal-gutter" in shell
+    assert "@apply" not in shell, "Pages must serve compiled Tailwind, not source directives"
     research = docs / "research.html"
     assert research.is_file(), "research page missing"
     research_text = research.read_text()

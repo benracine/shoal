@@ -69,6 +69,8 @@ ci-list:
 
 # Render markdown docs (+ ADR hub) without needing a recording or npm
 docs:
+    npm --prefix site ci --prefer-offline
+    npm --prefix site run build:shell
     python3 scripts/render_docs.py site/dist/docs
 
 # Build Pages from the reference and paired reconnect recordings

@@ -1,6 +1,6 @@
-/* Shared site colors are prepended from style.css by the Pages builder. */
+/* Map the shared Shoal palette to mdBook’s native theme variables. */
 :root .navy, html.navy {
-    --bg: var(--shoal-book-bg);
+    --bg: var(--shoal-bg);
     --fg: var(--text);
     --sidebar-bg: var(--panel);
     --sidebar-fg: var(--text);
@@ -22,36 +22,31 @@
     color-scheme: dark;
 }
 
-html { font-family: var(--sans); --shoal-header-height: 54.6px; }
-body { font-family: var(--sans); }
-/* mdBook uses a 10px rem. Keep the site bar at the same physical scale. */
-header.docs-chrome {
-    position: fixed;
-    inset: 0 0 auto;
-    z-index: 150;
-    padding: 4.8px clamp(8.8px, 2vw, 20px);
-    gap: 0 12.8px;
-    font-size: 14px;
+html, body { font-family: var(--sans); }
+/* mdBook owns the sidebar/search interaction; Shoal owns size and alignment. */
+:root {
+    --sidebar-target-width: var(--shoal-rail-width);
+    --content-max-width: var(--shoal-reading-width);
+    --page-padding: 0px;
 }
-.docs-chrome .brand .name { font-size: 16.8px; }
-.docs-chrome .view-tabs a { padding-inline: 10.4px; }
+header.docs-chrome { position: fixed; inset: 0 0 auto; z-index: 150; }
 #mdbook-body-container { padding-block-start: var(--shoal-header-height); }
 #mdbook-sidebar { top: var(--shoal-header-height); }
+@media (min-width: 620px) {
+    #mdbook-sidebar-toggle-anchor:checked ~ .page-wrapper { margin-inline-start: var(--sidebar-width); }
+}
 #mdbook-menu-bar.sticky,
 #mdbook-menu-bar-hover-placeholder,
 #mdbook-menu-bar-hover-placeholder:hover + #mdbook-menu-bar,
 #mdbook-menu-bar:hover,
 html.sidebar-visible #mdbook-menu-bar { top: var(--shoal-header-height) !important; }
-.content main { max-width: 74rem; font-size: 1.6rem; }
+.content { padding-inline: var(--shoal-gutter); }
+.content main { font-size: 1.6rem; }
 .content main :is(h1, h2, h3, h4) { scroll-margin-top: calc(var(--shoal-header-height) + var(--menu-bar-height) + 1rem); }
 .content main h1 { font-size: 2.65rem; line-height: 1.25; }
 .content main h2 { font-size: 2.1rem; }
 .content main .contents-heading { font-size: 1.75rem; margin: 2.1rem 0 .65rem; }
 .content main table { display: block; max-width: 100%; overflow-x: auto; }
-@media (max-width: 640px) {
-    html { --shoal-header-height: 98.6px; }
-    .docs-chrome .view-tabs a { padding-inline: 2.4px; }
-}
 .content .contents-index .contents-heading { border-top: 1px solid var(--line); padding-top: 1.4rem; }
 .content .contents-links { padding-inline-start: 2.5rem; }
 .content .contents-links li { margin-block: .9rem; }

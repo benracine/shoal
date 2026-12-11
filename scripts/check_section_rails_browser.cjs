@@ -26,13 +26,13 @@ async function checkBounds(browser) {
       const rail = await navigation.boundingBox();
       const main = await page.locator("main").boundingBox();
       assert.ok(rail && main, route);
+      // Exact reading and viewer widths are covered by check_unified_shell_browser.
+      assert.ok(main.width >= Math.min(width, 390) - 1, `content does not collapse: ${route} ${width}`);
       if (width >= 1150) {
         assert.ok(rail.x + rail.width <= main.x + 1, `rail beside content: ${route} ${width}`);
         assert.equal(await navigation.evaluate((node) => getComputedStyle(node).position), "sticky");
-        assert.ok(main.width > 800, `desktop content width: ${route}`);
       } else {
         assert.ok(rail.y + rail.height <= main.y + 1, `switcher above main: ${route} ${width}`);
-        assert.ok(main.width >= Math.min(width, 890) - 5, `narrow content width: ${route} ${width}`);
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       if (active) {
