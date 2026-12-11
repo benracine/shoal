@@ -19,3 +19,7 @@ The hosted Docs page appears under Follow-up experiments and in Chapters, outsid
 ## Sensitivity check
 
 Build a separate transect through the original midpoint at 40 minutes. Hold centers fixed between the two added-shear cases and compare circular puffs with mass-normalized elliptical puffs stretched by the added linear shear. Keep the release schedule, diffusion, and old/new source identities. Record retained and reset amounts every 25 m; this check does not overwrite the baseline plot, recording, or probe CSV.
+
+## Samples along glider tracks
+
+Use two prescribed glider tracks crossing the source corridor in opposite directions at a fixed 0.3 m/s ground speed. Sample the same existing puffs every 60 seconds at the same locations in both histories. Before the switch, reports must agree; afterward, any retained-minus-reset difference must be the contribution from the old source. These analytic control paths are not the fleet’s published tracks. The samples are ideal areal density values, not a sensor, vehicle, or scoring model. Export a separate `track-samples.csv` with `cargo run --release --locked -p shoal-sim --bin passive_plume -- --tracks-only`; do not overwrite the fixed-probe CSV or either replay.
