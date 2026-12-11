@@ -198,8 +198,8 @@
 .replay-camera-toggle button:not(:first-child):not(:last-child) { border-radius: 0; }
 .replay-camera-toggle button[aria-pressed=true],
 .replay-mobile-tabs button[data-active] { color: #0b2631; background: #a3eade; border-color: #a3eade; }
-#react-recording-tabs:not(:empty) { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .75rem; }
-#react-recording-tabs:empty { display: none; }
+#replay-recording-controls-v2:not(:empty) { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .75rem; }
+#replay-recording-controls-v2:empty { display: none; }
 .replay-camera-toggle::before { content: "Camera"; align-self: center; margin-right: .4rem; font-size: .8rem; color: #a8c2cf; }
 .replay-mobile-tabs { display: none; }
 .bevy-replay .replay-mobile-tabs { display: block; }
@@ -249,3 +249,8 @@
   .replay-stage .scores { display: none; }
   .mobile-scores { display: table; }
 }
+
+/* Use the same gutter for controls and the scene, even at narrow widths. */
+.replay-stage { min-inline-size: 0; }
+.replay-stage > * { min-inline-size: 0; max-inline-size: 100%; }
+.react-replay-actions { flex-wrap: wrap; }
