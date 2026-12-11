@@ -446,15 +446,15 @@ def test_built_navigation(dist: Path) -> None:
 
     rustdoc = dist / "rustdoc"
     api_index = (rustdoc / "index.html").read_text()
-    assert re.findall(r'<article><a href="[^"]+">(shoal-[^<]+)</a>', api_index) == [
-        "shoal-environment", "shoal-protocol", "shoal-sim", "shoal-vehicle"
-    ]
+    frame = '<iframe class="rustdoc-frame" name="shoal-rustdoc" src="./shoal_environment/" title="Shoal Rust API reference"></iframe>'
+    assert frame in api_index, "Rust API must open the generated environment reference inline"
     crates = ["shoal_environment", "shoal_protocol", "shoal_sim", "shoal_vehicle"]
     expected_crates = [(crate.replace("_", "-"), f"rustdoc/{crate}/") for crate in crates]
     rail = re.search(r'<nav class="section-switcher crate-rail"[^>]*>(.*?)</nav>', api_index)
     assert rail and rail.start() < api_index.index("<main"), "Rust API must have a crate rail"
+    assert rail[1].count('target="shoal-rustdoc"') == len(crates), "crate links must open inside the Rust API tab"
     assert [(label, resolve_local_link(dist, "rustdoc/index.html", href))
-            for href, _, label in NAV_LINK.findall(rail[1])] == expected_crates
+            for href, _, label in NAV_LINK.findall(rail[1].replace(' target="shoal-rustdoc"', ""))] == expected_crates
     for crate in crates:
         assert (rustdoc / crate / "index.html").is_file(), f"missing generated docs for {crate}"
     source_pages = list((rustdoc / "src").rglob("*.html"))
@@ -466,9 +466,10 @@ def test_built_navigation(dist: Path) -> None:
         route = page.relative_to(dist).as_posix()
         trail = re.search(r'<p class="shoal-api-links">(.*?)</p>', text)
         assert trail, f"{route}: missing Rust API return link"
+        assert trail[1].count('target="_top"') == 2, f"{route}: site links must leave the frame"
         assert [
             (label, resolve_local_link(dist, route, href))
-            for href, _, label in NAV_LINK.findall(trail[1])
+            for href, _, label in NAV_LINK.findall(trail[1].replace(' target="_top"', ""))
         ] == [("Rust API", "rustdoc/"), ("Shoal Docs", "docs/")], route
         if 'class="sidebar-elems"' in text:
             switcher = re.search(r'<details class="shoal-crates">(.*?)</details>', text)

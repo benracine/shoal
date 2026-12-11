@@ -77,3 +77,13 @@ html.sidebar-visible #mdbook-menu-bar { top: var(--shoal-header-height) !importa
     #mdbook-sidebar-toggle-anchor:checked ~ #mdbook-sidebar { box-shadow: 8px 0 20px #0006; }
     #mdbook-sidebar-resize-handle { display: none; }
 }
+
+/* Anchor the native Copy confirmation to the button, not the code column. */
+.content pre > .buttons .clip-button { position: relative; }
+.content .clip-button .tooltiptext {
+    inset-inline: auto 0;
+    inset-block: auto calc(100% + 4px);
+    margin: 0;
+    transform: none;
+    white-space: nowrap;
+}

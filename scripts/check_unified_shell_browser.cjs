@@ -32,6 +32,22 @@ async function read(page, surface, width) {
   assert.equal(await active.count(), 1);
   assert.equal(await active.textContent(), surface.top);
   assert.match(await active.getAttribute("aria-current"), /^(page|location)$/);
+  if (width <= 640) {
+    const mobile = await page.locator("header.docs-chrome").evaluate(node => {
+      const links = [...node.querySelectorAll("a")];
+      const github = node.querySelector(".project-link");
+      return {
+        rows: new Set(links.map(link => Math.round(link.getBoundingClientRect().y))).size,
+        icon: getComputedStyle(github, "::before").maskImage,
+        fontSize: getComputedStyle(github).fontSize,
+        githubWidth: github.getBoundingClientRect().width,
+      };
+    });
+    assert.equal(mobile.rows, 1, "mobile header items stay on one row");
+    assert.notEqual(mobile.icon, "none", "mobile GitHub link shows an icon");
+    assert.equal(mobile.fontSize, "0px", "mobile GitHub label is visually replaced by its icon");
+    assert.ok(mobile.githubWidth >= 44, "GitHub icon keeps a full-size touch target");
+  }
   if (surface.renderer) {
     const rail = page.getByRole("navigation", {name:"Replay renderers"});
     assert.deepEqual(await rail.getByRole("link").allTextContents(), ["Rerun", "JavaScript", "Bevy"]);

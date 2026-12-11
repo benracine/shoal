@@ -255,12 +255,13 @@ def insert_site_header(template: str, *, site: str, page_id: str, bevy: bool = F
 API_CRATES = ("shoal_environment", "shoal_protocol", "shoal_sim", "shoal_vehicle")
 
 
-def crate_links(*, prefix: str, current: str = "") -> str:
+def crate_links(*, prefix: str, current: str = "", target: str = "") -> str:
     """Links to alphabetized crate roots; native Rustdoc owns the item links."""
     links = []
+    frame = f' target="{target}"' if target else ""
     for crate in API_CRATES:
         marker = ' aria-current="location"' if crate == current else ""
-        links.append(f'<a href="{prefix}{crate}/"{marker}>{crate.replace("_", "-")}</a>')
+        links.append(f'<a href="{prefix}{crate}/"{marker}{frame}>{crate.replace("_", "-")}</a>')
     return "".join(links)
 
 
@@ -276,8 +277,8 @@ def add_rustdoc_navigation(root: Path) -> None:
         depth = len(page_path.relative_to(root).parts) - 1
         back = "../" * depth or "./"
         trail = (
-            '<p class="shoal-api-links"><a href="' + back + '">Rust API</a>'
-            ' · <a href="' + back + '../docs/">Shoal Docs</a></p>'
+            '<p class="shoal-api-links"><a href="' + back + '" target="_top">Rust API</a>'
+            ' · <a href="' + back + '../docs/" target="_top">Shoal Docs</a></p>'
         )
         updated = content.sub(lambda match: match[0] + trail, source, count=1)
         if sidebar in updated and updated != source:
@@ -297,7 +298,7 @@ def add_rustdoc_navigation(root: Path) -> None:
             "<!-- CRATE_RAIL -->",
             '<nav class="section-switcher crate-rail" aria-label="Rust crates">'
             '<span class="section-switcher-title" aria-hidden="true">Crates</span>'
-            f'{crate_links(prefix="./")}</nav>',
+            f'{crate_links(prefix="./", target="shoal-rustdoc")}</nav>',
         )
     )
 

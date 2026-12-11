@@ -8,11 +8,16 @@
 <link rel="stylesheet" href="../navigation.css">
 <style>
 main { width: 100%; box-sizing: border-box; max-width: 56rem; margin: 0 auto; padding: clamp(1.25rem, 6vw, 3rem); }
-h1 { font-size: clamp(2.6rem, 8vw, 4.3rem); line-height: 1.02; letter-spacing: -.04em; }
-p { max-width: 54ch; }
-article { border-top: 1px solid var(--line); padding: .6rem 0 .9rem; }
-article p { margin: .3rem 0; color: var(--muted); }
-main a { color: var(--accent); }
+h1 { font-size: clamp(1.5rem, 5vw, 2rem); margin-block: 0 .75rem; }
+.rustdoc-frame {
+    display: block;
+    width: 100%;
+    height: max(28rem, calc(100dvh - var(--shoal-header-height) - 9rem));
+    border: 1px solid var(--line);
+    border-radius: .5rem;
+    box-sizing: border-box;
+    background: var(--panel);
+}
 </style>
 </head>
 <body class="rail-page">
@@ -20,11 +25,7 @@ main a { color: var(--accent); }
 <!-- CRATE_RAIL -->
 <main class="page-turn-copy" data-page-turn>
 <h1>Rust API</h1>
-<p>Open a crate to search its API or read the source.</p>
-<article><a href="./shoal_environment/">shoal-environment</a><p>Models the current and drifting plume, and plans routes that account for the current.</p></article>
-<article><a href="./shoal_protocol/">shoal-protocol</a><p>Chooses which readings fit in each 32-byte message and merges received readings into each glider’s plume estimate.</p></article>
-<article><a href="./shoal_sim/">shoal-sim</a><p>Runs repeatable fleet scenarios, simulates acoustic message delivery, and writes Rerun recordings.</p></article>
-<article><a href="./shoal_vehicle/">shoal-vehicle</a><p>Models how gliders move with the current, sample the water, and choose where to steer.</p></article>
+<iframe class="rustdoc-frame" name="shoal-rustdoc" src="./shoal_environment/" title="Shoal Rust API reference"></iframe>
 <!-- SHARED_SITE_PAGER -->
 </main>
 <script src="../docs-keys.js" defer></script>

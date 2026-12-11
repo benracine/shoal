@@ -89,6 +89,11 @@ async function checkReaderContents(browser) {
       await copy.focus();
       await page.keyboard.press("Enter");
     }
+    const feedback = copy.getByText("Copied!", {exact: true});
+    await feedback.waitFor();
+    const tip = await feedback.boundingBox();
+    assert.ok(tip.x >= 0 && tip.x + tip.width <= width, "copy feedback stays on-screen");
+    assert.ok(Math.abs(tip.x + tip.width - hit.x - hit.width) <= 2, "copy feedback hugs the button");
     assert.equal((await page.evaluate(() => navigator.clipboard.readText())).trim(),
       "cargo run --locked -p shoal-sim --bin reconnect");
     await page.close();
@@ -97,6 +102,14 @@ async function checkReaderContents(browser) {
 
 async function checkRustdoc(browser) {
   const page = await browser.newPage({viewport: {width: 1280, height: 900}});
+  const api = new URL("rustdoc/", base).href;
+  await page.goto(api);
+  const reference = page.frameLocator('iframe[name="shoal-rustdoc"]');
+  await reference.getByRole("heading", {level: 1, name: /Crate shoal_\s*environment/}).waitFor();
+  assert.equal(await reference.locator("html").getAttribute("data-theme"), "ayu");
+  await page.getByRole("navigation", {name: "Rust crates"}).getByRole("link", {name: "shoal-protocol"}).click();
+  await reference.getByRole("heading", {level: 1, name: /Crate shoal_\s*protocol/}).waitFor();
+  assert.equal(page.url(), api, "switching crates stays under the shared header");
   await page.goto(new URL("rustdoc/shoal_sim/struct.Run.html", base).href);
   const sidebar = page.locator("nav.sidebar");
   await sidebar.getByText("Crates", {exact: true}).click();
