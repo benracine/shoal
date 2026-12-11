@@ -12,6 +12,6 @@ The [scenario](scenario.md) explains the three packing rules and how the runs we
 
 ## Reference run
 
-The [hosted replay](https://benracine.github.io/shoal/) shows one twelve-hour run. Watch the estimates after the plume moves to a new source. Some gliders are still working from readings of the old plume. This recording shows one run; the chart summarizes the full sweep.
+The [hosted replay](https://benracine.github.io/shoal/?replay=reference) shows one twelve-hour run. Watch the estimates after the plume moves to a new source. Some gliders are still working from readings of the old plume. This recording shows one run; the chart summarizes the full sweep.
 
 To make a recording locally, use `just sim` and then `just view`. See [Contributing](../CONTRIBUTING.md) for setup.

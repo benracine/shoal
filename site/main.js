@@ -34,7 +34,7 @@ async function main() {
     const rendererTabs = document.querySelector(".renderer-tabs");
     if (rendererTabs) rendererTabs.hidden = true;
     document.getElementById("replay-title").textContent = "12-glider reference replay";
-    document.getElementById("replay-intro").textContent = "The original reference scenario, recorded separately from the two reconnect runs.";
+    document.getElementById("replay-intro").textContent = "This is the original twelve-hour run. Its clock starts at launch and does not line up with the six-glider reconnect replay.";
     document.getElementById("paired-return").hidden = false;
     document.getElementById("front-evidence").hidden = true;
     document.getElementById("replay-description").textContent = "Reference recording";
@@ -52,7 +52,7 @@ async function main() {
   const viewer = await startViewer(WebViewer);
   await viewer.open(rrd);
   if (reference) {
-    setStatus("Reference replay ready. Use the timeline to move through the run.");
+    setStatus("Reference replay ready. Use this recording’s own timeline to move through the run.");
     return;
   }
 

@@ -50,6 +50,9 @@ async function pairedPage(browser, settings) {
   const reference = await page.evaluate(() => window.pairedRerunTestViewer.getState());
   assert.ok(reference.views.some(({name}) => name === "Ocean"), "baseline blueprint remains available");
   assert.equal(await page.locator("#replay-jumps").isVisible(), false);
+  assert.equal(await page.locator(".renderer-tabs").isVisible(), false);
+  assert.match(await page.locator("#replay-intro").textContent(), /does not line up/);
+  assert.equal(await page.getByRole("link", {name: "Open the separate reconnect replay at 00:00"}).getAttribute("href"), "./?t=0");
   await page.close();
 }
 
