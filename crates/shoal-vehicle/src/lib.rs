@@ -17,20 +17,20 @@
 
 use shoal_environment::{Environment, Vec2};
 
-/// A vehicle’s assigned steering role. See [Mode] for the states each role can report.
+/// A vehicle’s assigned steering role. See [`Mode`] for the states each role can report.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Role {
-    /// Holds its survey heading except at a boundary. Always reports [Mode::Surveying].
+    /// Holds its survey heading except at a boundary. Always reports [`Mode::Surveying`].
     Surveyor,
     /// Uses observations and an estimate to choose the next dive heading.
     Tracker,
 }
 
-/// Sensing state after the latest step, distinct from the [Role] assigned
+/// Sensing state after the latest step, distinct from the [`Role`] assigned
 /// when a vehicle is created.
 ///
-/// Surveyors always report [Mode::Surveying]. Trackers report
-/// [Mode::Searching], [Mode::Converging], or [Mode::Tracking]. A change in a
+/// Surveyors always report [`Mode::Surveying`]. Trackers report
+/// [`Mode::Searching`], [`Mode::Converging`], or [`Mode::Tracking`]. A change in a
 /// tracker's mode does not turn it mid-dive. The tracker chooses a new heading
 /// at the dive boundary; any vehicle can turn back at the domain edge.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,7 +63,7 @@ pub struct Vehicle {
     /// Unitless reference-plume reading at the last step, from 0 to 1.
     /// One is the model peak; this does not represent a mass concentration.
     pub reading: f32,
-    /// Sensing state for the latest step; see [Mode] for the role-to-state rules.
+    /// Sensing state for the latest step; see [`Mode`] for the role-to-state rules.
     pub mode: Mode,
     /// Seconds flown on the current dive.
     pub dive_s: f32,
