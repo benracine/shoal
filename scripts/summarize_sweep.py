@@ -9,11 +9,13 @@ from pathlib import Path
 from statistics import median, quantiles
 
 
-def read_scores(path: Path) -> dict[float, dict[str, dict[int, float]]]:
+def read_scores(path: Path, selected_loss: float | None = None) -> dict[float, dict[str, dict[int, float]]]:
     scores = defaultdict(lambda: defaultdict(dict))
     with path.open(newline="") as file:
         for row in csv.DictReader(file):
             loss = float(row["loss"])
+            if selected_loss is not None and loss != selected_loss:
+                continue
             seed = int(row["seed"])
             error = float(row["median_error_m"])
             series = scores[loss][row["strategy"]]
@@ -21,7 +23,8 @@ def read_scores(path: Path) -> dict[float, dict[str, dict[int, float]]]:
                 raise ValueError(f"{path}: invalid or duplicate score at loss {loss}, seed {seed}")
             series[seed] = error
     if not scores:
-        raise ValueError(f"{path}: no sweep scores")
+        condition = f" at {selected_loss:.0%} configured loss" if selected_loss is not None else ""
+        raise ValueError(f"{path}: no sweep scores{condition}")
     return scores
 
 
@@ -37,9 +40,9 @@ def paired_scores(left: dict[int, float], right: dict[int, float]) -> str:
     return f"{median(differences):+.0f} m | {q1:+.0f} to {q3:+.0f} m | {wins} / {ties} / {losses}"
 
 
-def report(path: Path, no_boost_path: Path | None) -> None:
-    scores = read_scores(path)
-    no_boost = read_scores(no_boost_path) if no_boost_path else None
+def report(path: Path, no_boost_path: Path | None, selected_loss: float | None) -> None:
+    scores = read_scores(path, selected_loss)
+    no_boost = read_scores(no_boost_path, selected_loss) if no_boost_path else None
     if no_boost is not None and scores.keys() != no_boost.keys():
         raise ValueError("boosted and unboosted runs used different loss settings")
     if no_boost is not None:
@@ -58,6 +61,7 @@ def report(path: Path, no_boost_path: Path | None) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("sweep", type=Path)
+    parser.add_argument("--loss", type=float, help="report one loss setting as a fraction (for example, 0.30)")
     parser.add_argument("--no-boost", type=Path, help="second sweep with only the detection multiplier set to 1.0")
     args = parser.parse_args()
-    report(args.sweep, args.no_boost)
+    report(args.sweep, args.no_boost, args.loss)

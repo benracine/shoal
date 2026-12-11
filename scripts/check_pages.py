@@ -402,8 +402,11 @@ def test_built_navigation(dist: Path) -> None:
         assert f'rel="prev" href="{previous}"' in (book / following).read_text()
     chapter = (book / "results.html").read_text()
     assert 'href="../ops.html"' in chapter
-    table = re.search(r"<tbody>(.*?)</tbody>", chapter, re.S)
-    assert table, "the book must report the main sweep, not just link to it"
+    score_tables = [table for table in re.findall(r"<table>(.*?)</table>", chapter, re.S)
+                    if "<th>Configured frame loss</th>" in table]
+    assert len(score_tables) == 1, "the book must report the main sweep exactly once"
+    table = re.search(r"<tbody>(.*?)</tbody>", score_tables[0], re.S)
+    assert table, "the sweep table must contain measured scores"
     chart_series = re.findall(r"values: \[([0-9, ]+)\]", (dist / "ops.js").read_text())
     assert len(chart_series) == 3, "expected the three published packing rules"
     expected = list(zip(*(map(int, series.split(",")) for series in chart_series), strict=True))
