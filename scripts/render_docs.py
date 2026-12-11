@@ -504,7 +504,7 @@ def prep_chapter(markdown: str, name: str, site_root: Path) -> str:
         evidence = ('<figure><img src="../navigation-drift.svg" alt="Final plume estimates and the true center.">'
                     '</figure>\n\n<a href="../navigation-drift.rrd" download>Download the Rerun recording</a>'
                     ' · <a href="../navigation-drift-samples.csv" download>Download the samples</a>')
-        markdown = markdown.replace("## 2. Does it matter", evidence + "\n\n## 2. Does it matter", 1)
+        markdown = markdown.replace("<!-- NAVIGATION_DRIFT_ASSETS -->", evidence, 1)
     if name == "passive-plume.html" and (site_root / "passive-plume.rrd").is_file():
         media = ('<a href="../passive-plume.rrd" download>Download the Rerun recording</a>'
                  ' · <a href="../passive-plume-probes.csv" download>Download the probe CSV</a>')
