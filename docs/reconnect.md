@@ -28,7 +28,7 @@ The peer summary used six of the 32 bytes and carried one fewer reading. It had 
 
 ## What to look for
 
-`output/reconnect/comparison.csv` has one row per seed, loss pattern, depth model, and packing rule. Look at delivery counts first, then time to recover. Recovery starts when at least two of the three west gliders estimate the plume center within 1.5 km for three consecutive samples. Two gliders make a majority; three samples screen out a brief correct estimate. The 1.5 km radius is a scoring convention for this synthetic experiment, not a mission requirement or a field-calibrated tolerance. An empty recovery time means the group did not meet that threshold by the end. Missing estimates do not count as recovery.
+`output/reconnect/comparison.csv` has one row per seed, loss pattern, depth model, and packing rule. Look at delivery counts first, then time to recover. Recovery starts when at least two of the three west gliders estimate the plume center within 1.5 km for three consecutive samples. Two gliders make a majority; three samples screen out a brief correct estimate. The clock score uses the first sample of that streak. Since samples are 10 seconds apart, the third sample confirms it 20 seconds later. The 1.5 km radius is a scoring convention for this synthetic experiment, not a mission requirement or a field-calibrated tolerance. An empty recovery time means the group did not meet that threshold by the end. Missing estimates do not count as recovery.
 
 ### Does the cutoff change the example?
 
