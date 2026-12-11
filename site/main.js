@@ -34,7 +34,7 @@ async function main() {
     const rendererTabs = document.querySelector(".renderer-tabs");
     if (rendererTabs) rendererTabs.hidden = true;
     document.getElementById("replay-title").textContent = "12-glider reference replay";
-    document.getElementById("replay-intro").textContent = "This is the twelve-hour reference run from What to Send. Its clock starts at launch and does not line up with Blackout vs. Scattered Loss.";
+    document.getElementById("replay-intro").textContent = "This is the twelve-hour reference run from Acoustic Frame Packing. Its clock starts at launch and does not line up with the partition comparison.";
     document.getElementById("paired-return").hidden = false;
     document.getElementById("front-evidence").hidden = true;
     document.getElementById("replay-description").textContent = "Reference recording";
