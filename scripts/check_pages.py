@@ -9,6 +9,7 @@ the source tree always; pass a built dist directory to also check the artifact.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -121,6 +122,16 @@ def test_built_site_hosts_recording_and_pin(dist: Path) -> None:
     assert index.is_file(), f"missing {index}"
     text = index.read_text()
     check_replay_fallback(text)
+    assert 'href="./reconnect-receipt.json">Replay receipt</a>' in text
+    receipt = json.loads((dist / "reconnect-receipt.json").read_text())
+    assert receipt["receipt_version"] == 1 and receipt["run"]["seed"] == 1
+    assert set(receipt["files"]) == {"reconnect-paired.rrd", "reconnect-replay.json"}
+    assert receipt["files"]["reconnect-replay.json"]["schema"] == "shoal-reconnect-v1"
+    for name, attributes in receipt["files"].items():
+        artifact = dist / name
+        assert attributes["bytes"] == artifact.stat().st_size, name
+        with artifact.open("rb") as stream:
+            assert attributes["sha256"] == hashlib.file_digest(stream, "sha256").hexdigest(), name
     assert (dist / "reconnect-40m.webp").read_bytes() == (ROOT / "site/reconnect-40m.webp").read_bytes()
     clip = dist / "shoal-rerun.gif"
     assert clip.is_file() and clip.stat().st_size > 0, f"missing published clip {clip}"
