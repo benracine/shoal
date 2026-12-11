@@ -84,7 +84,7 @@ jobs:
         run: cargo run --release --locked -p shoal-sim --bin passive_plume
       - name: Build public Rust API docs
         env:
-          RUSTDOCFLAGS: -D warnings
+          RUSTDOCFLAGS: -D warnings --default-theme=ayu
         run: cargo doc --workspace --lib --no-deps --locked
       - name: Cache the Bevy preview build
         uses: Swatinem/rust-cache@v2
