@@ -1,5 +1,5 @@
-import { lossPatterns, replayScores, scoreTable } from "./replay-scores.js";
-import { bindRendererClock, openingSecond } from "./viewer-links.js";
+import { lossPatterns, replayScores, scoreTable, frameDetail, firstNewWestSlot } from "./replay-scores.js";
+import { bindRendererClock, openingReplay, replayUrl, playbackRates } from "./viewer-links.js";
 
 // Rust owns the scene; the shared browser player presents both recordings.
 const $ = id => document.getElementById(id);
@@ -12,14 +12,18 @@ const paintTable = scoreTable();
 const subscribers = new Set();
 let cached, recordings;
 const END = Number(time.max);
-let bevy, second = openingSecond(END), playing = false, yaw = 0.4, pitch = 0.57, last, lastScore;
+const initial = openingReplay(END);
+let {second, rate, yaw, pitch} = initial;
+let bevy, playing = false, last, lastScore;
+const fallback = $("bevy-fallback");
+fallback.href = replayUrl("./reconnect-viewer.html", initial).href;
 let drag;
-bindRendererClock(() => second);
+bindRendererClock(() => second, undefined, {readState: () => cached ?? initial});
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
 const pad = n => String(n).padStart(2, "0");
 
 function notify() {
-  const next = { second: Math.floor(second), playing, mobile: mode.value, camera: camera.value };
+  const next = { second: Math.floor(second), playing, mobile: mode.value, camera: camera.value, rate, yaw, pitch };
   if (cached && Object.keys(next).every(key => next[key] === cached[key])) return;
   cached = next;
   subscribers.forEach(listener => listener());
@@ -42,7 +46,7 @@ function togglePlaying() {
 
 function setPlaying(active) {
   playing = active;
-  play.textContent = active ? "Pause" : "Play";
+  play.textContent = active ? "Pause" : second === END ? "Replay" : "Play";
   play.setAttribute("aria-pressed", String(active));
   notify();
 }
@@ -66,7 +70,7 @@ function seek(value) {
 
 function refresh(now) {
   if (playing && last !== undefined) {
-    second = Math.min(END, second + Math.min(now - last, 100) * .045);
+    second = Math.min(END, second + (now - last) / 1000 * rate);
     if (second === END) setPlaying(false);
     sync();
   }
@@ -82,6 +86,9 @@ function refresh(now) {
 function activate() {
   controls.forEach(c => { c.disabled = false; });
   status.hidden = true;
+  mode.value = initial.mobile;
+  camera.value = initial.camera;
+  setPlaying(false);
   play.onclick = togglePlaying;
   time.oninput = () => seek(Number(time.value));
   mode.onchange = sync;
@@ -111,6 +118,9 @@ function activate() {
     snapshot: () => cached,
     subscribe: listener => { subscribers.add(listener); return () => subscribers.delete(listener); },
     seek, play: togglePlaying, camera: changeCamera, select,
+    speed: (value) => { if (playbackRates.includes(value)) { rate = value; notify(); } },
+    inspect: (number) => frameDetail(recordings, mode.value, second, number),
+    firstNewWest: firstNewWestSlot(recordings.partition),
   };
   window.dispatchEvent(new Event("shoal-replay-ready"));
   requestAnimationFrame(refresh);
@@ -151,9 +161,5 @@ try {
 } catch (error) {
   console.error(error);
   status.dataset.error = "";
-  status.textContent = "Bevy couldn’t start in this browser. ";
-  const fallback = document.createElement("a");
-  fallback.href = "./reconnect-viewer.html?t=" + Math.floor(second);
-  fallback.textContent = "Open the JavaScript replay at this time";
-  status.append(fallback);
+  $("bevy-loading-label").textContent = "Bevy couldn’t start in this browser.";
 }
