@@ -38,6 +38,59 @@ env:
   CARGO_INCREMENTAL: "0"
 
 jobs:
+  coverage:
+    name: Rust line coverage
+    runs-on: ubuntu-24.04
+    env:
+      # Workspace line coverage; excludes doctests and the separate Bevy workspace.
+      MIN_RUST_LINE_COVERAGE: "78"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install the pinned Rust toolchain and LLVM tools
+        run: rustup toolchain install --component llvm-tools-preview
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: pages-coverage
+      - name: Install cargo-llvm-cov
+        run: |
+          archive=cargo-llvm-cov-x86_64-unknown-linux-musl.tar.gz
+          curl -fsSLo "$RUNNER_TEMP/$archive" "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v0.9.4/$archive"
+          echo "bbb821cd0a04d712d80a667724b86139373fdf534e51cdbf158ece6d90613267  $RUNNER_TEMP/$archive" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/coverage-tools"
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP/coverage-tools" cargo-llvm-cov
+          echo "$RUNNER_TEMP/coverage-tools" >> "$GITHUB_PATH"
+      - name: Test the workspace and generate coverage reports
+        run: |
+          mkdir -p output/coverage
+          cargo llvm-cov --workspace --all-features --locked --no-report
+          cargo llvm-cov report --html --output-dir output/coverage
+          cargo llvm-cov report --lcov --output-path output/coverage/lcov.info
+          cargo llvm-cov report --json --summary-only --output-path output/coverage/summary.json
+          python3 scripts/check_trace.py | tee output/coverage/traceability.txt
+          {
+            echo "Commit: $GITHUB_SHA"
+            rustc --version
+            cargo llvm-cov --version
+          } > output/coverage/provenance.txt
+          {
+            echo "### Rust workspace coverage"
+            echo
+            echo "Release minimum: $MIN_RUST_LINE_COVERAGE% line coverage."
+            echo
+            echo '~~~text'
+            cargo llvm-cov report --color never
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-coverage-${{ github.sha }}
+          path: output/coverage/
+          if-no-files-found: error
+      - name: Enforce the release minimum
+        run: cargo llvm-cov report --fail-under-lines "$MIN_RUST_LINE_COVERAGE"
+
   build:
     name: Build site
     runs-on: ubuntu-24.04
@@ -150,7 +203,7 @@ jobs:
 
   deploy:
     name: Deploy Pages
-    needs: build
+    needs: [build, coverage]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     permissions:
       pages: write
