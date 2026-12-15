@@ -105,7 +105,9 @@ async function start() {
     };
     mode.onchange = () => { jumps(); seek(current); };
     jumps();
-    setTime(0);
+    const moment = new URLSearchParams(location.search).get("moment");
+    const relay = moment === "relay" && run().events.find(event => event.kind === "applied" && event.glider === 3);
+    setTime(relay ? relay.ms : 0);
     requestAnimationFrame(animate);
   } catch (error) {
     status.textContent = "This browser couldn’t load the Bevy replay. The recording is available below.";
@@ -117,3 +119,6 @@ async function start() {
   }
 }
 start();
+fetch("./ridge-evidence.json", {method: "HEAD"}).then(response => {
+  if (response.ok) el("evidence").hidden = false;
+}).catch(() => {});
