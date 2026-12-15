@@ -172,6 +172,7 @@ jobs:
           SHOAL_NAVIGATION_DRIFT_DIR: ${{ github.workspace }}/output/navigation-drift
           SHOAL_PASSIVE_PLUME_DIR: ${{ github.workspace }}/output/passive-plume
           SHOAL_BEVY_WEB_DIR: ${{ github.workspace }}/output/bevy
+          SHOAL_RIDGE_TESTS_VERIFIED: "1"
         run: scripts/build_site.sh output/shoal.rrd
       - name: Smoke-test the published comparison
         run: |
