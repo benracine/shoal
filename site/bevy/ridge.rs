@@ -148,7 +148,7 @@ impl Run {
 mod web {
     use super::{Event, Recording};
     use bevy::ecs as bevy_ecs;
-    use bevy::{prelude::*, window::Window};
+    use bevy::{core_pipeline::tonemapping::Tonemapping, prelude::*, window::Window};
     use std::cell::{Cell, RefCell};
     use wasm_bindgen::prelude::*;
 
@@ -209,6 +209,7 @@ mod web {
 
     fn setup(
         mut commands: Commands,
+        replay: Res<Replay>,
         mut meshes: ResMut<Assets<Mesh>>,
         mut mats: ResMut<Assets<StandardMaterial>>,
     ) {
@@ -226,6 +227,8 @@ mod web {
         ));
         commands.spawn((
             Camera3d::default(),
+            // The small WebGL build does not ship tonemapping lookup textures.
+            Tonemapping::None,
             RidgeCamera,
             Transform::from_xyz(0.0, 2.2, 12.5).looking_at(Vec3::new(0.0, -1.2, 0.0), Vec3::Y),
         ));
@@ -243,6 +246,13 @@ mod web {
                 Transform::default(),
             ));
         }
+        let [west, crest, east] = replay.0.ridge.map(point);
+        commands.spawn((
+            Slope(2),
+            Mesh3d(meshes.add(Triangle3d::new(west, east, crest))),
+            MeshMaterial3d(bottom),
+            Transform::from_xyz(0.0, 0.0, 1.67),
+        ));
         for (id, color) in [
             Color::srgb(0.94, 0.95, 1.0),
             Color::srgb(0.32, 0.82, 1.0),
@@ -312,6 +322,9 @@ mod web {
             } else {
                 Visibility::Visible
             };
+            if slope.0 == 2 {
+                continue;
+            }
             let a = point(recording.ridge[slope.0]);
             let b = point(recording.ridge[slope.0 + 1]);
             let d = b - a;

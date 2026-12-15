@@ -18,3 +18,14 @@
 .ridge [data-state=confirmed] { color: #9be5bc; }
 #ridge-story { min-height: 3em; }
 @media (max-width: 52rem) { .ridge-body { grid-template-columns: minmax(0, 1fr); } }
+.ridge-transport button, .ridge-transport select {
+  background: var(--panel, #15222b);
+  color: var(--text, #e4e9ef);
+  border: 1px solid #3b5968;
+  border-radius: .4rem;
+}
+#ridge-play { background: #8dd6d5; color: #091b25; font-weight: 650; }
+.ridge-transport button:focus-visible, .ridge-transport select:focus-visible {
+  outline: 2px solid #a2eeee;
+  outline-offset: 2px;
+}
