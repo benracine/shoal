@@ -162,6 +162,10 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target/bevy
         run: bash scripts/build_bevy.sh output/bevy
+      - name: Generate and verify the ridge recording
+        run: |
+          cargo test --locked -p shoal-sim --example ridge
+          cargo run --locked -p shoal-sim --example ridge -- output/bevy/ridge-study.json
       - name: Build the static site
         env:
           SHOAL_RUSTDOC_DIR: ${{ github.workspace }}/target/doc
@@ -182,6 +186,7 @@ jobs:
           export SHOAL_PLAYWRIGHT="$RUNNER_TEMP/shoal-browser/node_modules/playwright"
           curl --retry 10 --retry-connrefused --fail --silent --show-error "$SHOAL_PUBLIC_PREVIEW" > /dev/null
           node scripts/check_replay_landing_browser.cjs
+          node scripts/check_ridge_browser.cjs
       - name: Save verified recordings from main
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.recordings.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
