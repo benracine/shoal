@@ -171,6 +171,8 @@ fn guided(run: &Recording, second: f32) -> (Point, Point) {
     (lerp(from_a, from_b, blend), lerp(to_a, to_b, blend))
 }
 
+#[cfg(any(target_arch = "wasm32", test))]
+mod ridge;
 #[cfg(target_arch = "wasm32")]
 mod web;
 

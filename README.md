@@ -1,18 +1,18 @@
 # Shoal
 
-**Similar packet loss. Very different outcomes.** In Shoal’s reconnect experiment, six underwater gliders share readings in 32-byte acoustic frames. At the same point in two recorded runs, the west gliders’ median plume location error was **3.92 km** after a sustained blackout and **0.11 km** under scattered loss. These are simulation results, not field measurements.
+**Across the ridge.** Three gliders are sampling a drifting tracer when shore asks them to sample twice as often. Only one can hear the surface gateway. The others get the command from their neighbors, and their reports take a different amount of time to make it back.
 
-**[Open the replay at 40:00](https://benracine.github.io/shoal/reconnect-viewer.html?t=2400)** · [Read the 12-seed comparison](https://benracine.github.io/shoal/docs/reconnect.html#first-result) · [Read the frame codec](crates/shoal-protocol/src/codec.rs#L1-L131) · [See the 32-byte test](crates/shoal-protocol/src/codec.rs#L177-L190)
+[Watch the Bevy replay](https://benracine.github.io/shoal/ridge.html) · [Read the experiment design](spec/SPEC-ridge-study.md) · [Inspect the Rust recorder](crates/shoal-sim/examples/ridge.rs)
 
-Ben Racine built Shoal as a deterministic Rust simulation of a fleet trying to locate a drifting chemical plume. The modem's [80-bit-per-second rate](https://acomms.whoi.edu/micro-modem/) grounds the bandwidth constraint; the ocean, gliders, and packet delivery are modeled.
+In the ridge run, glider C applies the command at **4:53.524**. Shore first sees C's confirmation at **6:13.475**, in a report forwarded by glider A. In the matched flat-bottom run, C applies at **1:33.523**. The tracks and transmission slots are the same; seabed obstruction is the difference. This is a synthetic comparison, not a field result.
 
-## The experiments
+## Earlier experiments
 
 | Experiment | What it asks |
 | --- | --- |
-| [Reference fleet and packing sweep](https://benracine.github.io/shoal/docs/results.html) | With twelve gliders, which observations should go into each frame? |
-| [Reconnect](https://benracine.github.io/shoal/docs/reconnect.html) | With six gliders, does losing messages all at once change when the west group catches up? |
-| [Navigation drift](https://benracine.github.io/shoal/docs/navigation-drift.html#what-happened) | With three gliders, can their estimates agree when the readings carry the wrong coordinates? |
+| [Reference fleet and packing sweep](https://benracine.github.io/shoal/docs/results.html) | Which readings should twelve gliders pack into each 32-byte frame? |
+| [Reconnect](https://benracine.github.io/shoal/docs/reconnect.html) | Does a sustained outage make the fleet fall further behind than scattered losses? |
+| [Navigation drift](https://benracine.github.io/shoal/docs/navigation-drift.html#what-happened) | Can gliders agree when their observations carry the wrong coordinates? |
 | [Plume history](https://benracine.github.io/shoal/docs/passive-plume.html) | What stays in the water after the source moves? |
 
 ## Run a quick check
@@ -20,7 +20,8 @@ Ben Racine built Shoal as a deterministic Rust simulation of a fleet trying to l
 From a clean checkout with Rust installed:
 
 ```sh
-cargo test --locked -p shoal-protocol a_full_frame_fits_the_modem
+cargo test --locked -p shoal-sim --example ridge
+cargo run --locked -p shoal-sim --example ridge -- ridge-study.json
 ```
 
-Expect one passing test that fills a frame and verifies it fits in 32 bytes. The first run downloads and compiles dependencies. For a quick tour of recorded runs or a local scenario batch, see [Shoal in five minutes](https://benracine.github.io/shoal/docs/walkthrough.html). For build and verification commands, see [Contributing](CONTRIBUTING.md).
+The first command checks command adoption, delayed reports and the shared frame budget. The second writes both runs to the JSON recording that Bevy reads. The first run downloads and compiles dependencies. For a quick tour of recorded runs or a local scenario batch, see [Shoal in five minutes](https://benracine.github.io/shoal/docs/walkthrough.html). For build and verification commands, see [Contributing](CONTRIBUTING.md).

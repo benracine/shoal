@@ -6,6 +6,8 @@ const status = document.getElementById("status");
 const jumps = document.getElementById("replay-jumps");
 const query = new URL(location.href).searchParams;
 const reference = query.get("replay") === "reference";
+const archive = document.getElementById("earlier-experiments");
+if (archive && location.hash === "#earlier-experiments") archive.open = true;
 let lastBookmark = openingSecond();
 let openViewer;
 
@@ -137,6 +139,7 @@ function startWhenOpen() {
 
 replay?.addEventListener("toggle", startWhenOpen);
 if (replay && (reference || query.has("t") || location.hash === "#interactive-replay")) {
+  if (archive) archive.open = true;
   replay.open = true;
   replay.scrollIntoView();
   startWhenOpen();

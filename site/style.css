@@ -214,3 +214,9 @@ body.rail-page > main {
 .replay-fallback { margin-block: .45rem; }
 
 .replay-guide .build-stamp { margin-block: .75rem 0; color: var(--muted); font-size: .8rem; }
+
+.ridge-front-scene { margin: 1.2rem 0 0; max-width: 46rem; }
+.ridge-front-scene svg { width: 100%; display: block; border-radius: .6rem; border: 1px solid #36535e; }
+.ridge-front-scene figcaption { margin-top: .65rem; }
+#earlier-experiments { margin-block: 1.5rem; scroll-margin-top: 5rem; }
+#earlier-experiments > summary { cursor: pointer; font-weight: 650; }

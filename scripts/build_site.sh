@@ -88,6 +88,23 @@ if [ -n "${SHOAL_BEVY_WEB_DIR:-}" ]; then
     mkdir -p site/dist/bevy-runtime
     cp "$SHOAL_BEVY_WEB_DIR"/shoal_bevy_preview{.js,_bg.wasm} site/dist/bevy-runtime/
     cp site/bevy/bevy-preview.{js,css} site/dist/
+    if [ -s "$SHOAL_BEVY_WEB_DIR/ridge-study.json" ]; then
+        cp site/bevy/ridge.{html,js,css} "$SHOAL_BEVY_WEB_DIR/ridge-study.json" site/dist/
+        PYTHONPATH=scripts python3 - <<'PYTHON'
+from pathlib import Path
+from render_docs import insert_site_header
+
+dist = Path("site/dist")
+home = dist / "index.html"
+intro = Path("site/bevy/ridge-front.html").read_text()
+head = home.read_text().replace("<!-- RIDGE_HOMEPAGE -->", intro)
+home.write_text(head.replace('<details id="earlier-experiments" open>', '<details id="earlier-experiments">'))
+page = dist / "ridge.html"
+page.write_text(insert_site_header(page.read_text(), site="./", page_id="bevy", bevy=True))
+PYTHON
+        python3 scripts/write_ridge_evidence.py site/dist/ridge-study.json site/dist/ridge-evidence.json
+
+    fi
     PYTHONPATH=scripts python3 - <<'PYTHON'
 from pathlib import Path
 from render_docs import insert_site_header

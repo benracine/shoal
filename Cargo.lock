@@ -4263,6 +4263,8 @@ dependencies = [
  "libm",
  "parquet",
  "rerun",
+ "serde",
+ "serde_json",
  "shoal-environment",
  "shoal-protocol",
  "shoal-vehicle",
