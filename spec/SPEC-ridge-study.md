@@ -1,31 +1,33 @@
 # Ridge study
 
-A shore operator changes one survey glider's sample cadence while it passes behind a submerged ridge. At the same time, the gliders keep sharing observations with whichever peers they can hear. The question is what the shore operator and the fleet can know while the acoustic paths disagree.
+A fleet of underwater gliders surveys a drifting tracer plume. The gliders sample on their own. During the survey, a shore operator asks the whole fleet to sample twice as often. Only one glider can hear shore at first. A submerged ridge blocks some direct paths but leaves others open. The study follows when each glider changes its sampling rate and when shore finds out.
 
-## One run, three views of the same events
+## Command and telemetry
 
-- **Command.** The shore station sends one addressed command to set a sample cadence. A send is not evidence that the command was applied. The operator learns the applied cadence from a matching report from the addressed glider.
-- **Telemetry.** The display shows the reported cadence and the age of the last sample or status report, using its source time rather than its receive time. An older status cannot replace a newer one. If confirmation has not arrived, show that the result is unknown, even if another link is healthy.
-- **Peer observations.** The gliders continue local sampling and peer exchange on the links that still work. Show one observation reaching a neighbor while the operator has no current report from the target. If the recording shows a later forwarded observation, identify its original source, not just the forwarding glider.
+- Shore originates the command. Peers relay it under the original identifier and cannot change its contents. A glider keeps its old cadence until it receives the command, then applies it once. Duplicate copies do not restart its sampling schedule.
+- Gliders continue their local survey when disconnected. Peers can carry science observations and applied-status reports back to a glider that can reach shore. A forwarded report identifies the glider that produced it and the forwarding glider separately.
+- Shore keeps a separate record for each glider. Sending a command, delivering it, applying it, and confirming it at shore are distinct events. A glider is confirmed only after shore receives that glider's matching applied-status report.
+- Show report age from its source timestamp, not its arrival time. Duplicates and out-of-order reports cannot make stale data look fresh or roll back the displayed state. Missing status is unknown, not a failure to apply.
 
 ## Experiment controls
 
-Run the same prescribed paths, seed, slot plan, command, and observation inputs with the ridge effect on and off. The terrain changes acoustic path availability in this comparison; it does not silently change the current, plume transport, or glider steering. Account for commands and status reports in the slot and byte budget. Do not assume commands can follow peer routes unless modeled and reported explicitly.
+Use identical paths, seed, slot plan, command, and underlying plume inputs in the ridge and flat-bottom runs. The ridge changes acoustic path availability, not steering, currents, or plume transport. Different sampling rates can change the observations collected. Commands, relayed reports, and observations share one slot and 32-byte frame budget in each run.
 
-The first model is a synthetic ridge and a direct-path clearance approximation. A path intersecting the ridge is obstructed in the model. Real sound can refract, reflect, or diffract around an obstacle; this is not a prediction of absolute range or a fit to sea-trial data. Use the same model output to drive the Bevy terrain, slots, and link overlays. Report real recorded receptions separately from path availability: no send is not a dropped packet.
+The ridge is synthetic and the channel checks direct-path clearance. A direct path intersecting the terrain is obstructed. Real sound can refract, reflect, or diffract; this model does not predict a specific modem's range. Draw the terrain from the recorded geometry, and distinguish path availability from recorded transmissions and receptions. An unused slot is not a lost packet.
 
 ## Acceptance checks
 
 | Check | Expected result |
 | --- | --- |
-| Before shadowing | The target's status and normal peer traffic can arrive. |
-| While shadowed | At the same point in the timeline, the shore-to-target direct path is obstructed and at least one peer link still delivers. The target's report ages without being silently refreshed by someone else's status. |
-| On command send | The operator view does not show applied until it receives a matching report. Repeating the command ID does not apply it twice. |
-| After contact returns | Show the first relevant successful reception and the first displayed state change separately. A delayed older report cannot replace a newer one. |
-| Ridge disabled | Same paths, seed, slot plan, and command. The additional direct-path obstruction disappears; all other drop reasons still apply. |
-| Bevy parity | At each marked beat, the 3D panel shows the same source times, statuses, and packet outcomes as the Rust recording. |
-| Public entry | The site and GitHub lead with this study only after the playback and evidence pass. Prior studies go under Earlier experiments with existing URLs and recordings preserved. |
+| Direct receipt | Exactly one glider receives the command directly at the start; others continue at the original cadence. |
+| Staggered adoption | At least one glider applies on peer receipt. Another remains at the original cadence during the obstruction and applies later. A duplicate cannot reset cadence. |
+| Science during loss | A glider keeps sampling locally during the interruption, and at least one working peer link carries an observation while a direct path is blocked. |
+| Delayed confirmation | At a marked beat a glider is already sampling faster but its shore status is still unconfirmed. Shore later confirms it from that glider's report relayed through a peer. |
+| Report freshness | A duplicate or older report cannot overwrite newer telemetry or refresh its displayed source age. Forwarder changes do not change origin. |
+| Matched control | With the ridge disabled, no path is rejected for terrain. Paths, initial conditions, slot plan and command are unchanged. |
+| Bevy parity | Terrain, marked events, per-glider cadences and shore confirmations match the Rust recording. At any paused time, no event from the future appears. |
+| Public entry | Lead with this study only after playback works; preserve the earlier studies, recordings and URLs. |
 
 ## Presentation
 
-Open on a side-on view with the ridge crest in frame. Label the shore station, the commanded glider, and one peer. At the shadowing beat, hold the camera long enough to see one obstructed path and one successful reception. Keep three small views beside the scene: command state, latest reported telemetry, and the observation's path. The viewer replays one recorded Rust run; the flat-bottom control belongs under the results, not as a second introductory storyline.
+Start side-on so the ridge and the gliders on either side are visible. Follow one change on one clock: shore requests faster sampling, one glider passes the command along, and confirmation takes a different route back. Show the fleet's actual state next to what shore has heard. Keep the flat-bottom comparison with the results rather than making it a second opening story.
