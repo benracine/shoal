@@ -23,7 +23,27 @@ async function check() {
       await page.waitForFunction(ms => document.querySelector("#ridge-bodies")?.dataset.renderedMs === String(ms), confirmed.ms);
       const reportAge = Math.floor((confirmed.ms - confirmed.report.status.source_ms) / 1_000);
       assert.match(await rows.nth(2).innerText(), new RegExp(`Confirmed[\\s\\S]*via A.*report ${reportAge} s old`, "i"));
-      const stage = await page.locator("#ridge-canvas").boundingBox();
+      const canvas = page.locator("#ridge-canvas");
+      const pixelCheck = await page.evaluate(async data => {
+        const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+        const small = document.createElement("canvas");
+        small.width = 96;
+        small.height = 64;
+        const ctx = small.getContext("2d");
+        ctx.drawImage(image, 0, 0, 96, 64);
+        const pixels = ctx.getImageData(0, 0, 96, 64).data;
+        let brightMagenta = 0;
+        let terrain = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
+          const [r, g, b] = [pixels[i], pixels[i+1], pixels[i+2]];
+          if (r > 210 && g < 30 && b > 210) brightMagenta++;
+          if (r < 105 && g > 35 && g < 170 && b > 45 && g - r > 10) terrain++;
+        }
+        return {brightMagenta, terrain};
+      }, (await canvas.screenshot()).toString("base64"));
+      assert.ok(pixelCheck.brightMagenta < 10, "Bevy materials must not render as fallback magenta");
+      assert.ok(pixelCheck.terrain > 40, "seabed must be drawn, not a blank canvas");
+      const stage = await canvas.boundingBox();
       assert.ok(stage && stage.height > 140 && stage.width <= width, "canvas fits the viewport");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       const destination = process.env.SHOAL_RIDGE_SCREENSHOT_DIR;
