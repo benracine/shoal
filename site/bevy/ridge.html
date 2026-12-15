@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Across the ridge · Shoal</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./navigation.css">
+<link rel="stylesheet" href="./ridge.css">
+</head>
+<body>
+<main class="ridge" data-page-turn>
+  <nav aria-label="Shoal"><a href="./">Shoal</a> / <a href="./docs/">Docs</a></nav>
+  <header>
+    <p class="eyebrow">Recorded ocean survey</p>
+    <h1>Across the ridge</h1>
+    <p>Three gliders are sampling a drifting tracer. Shore asks them to sample twice as often. Only glider A can hear the surface gateway. Watch the command go out and the reports make their way back.</p>
+  </header>
+  <p id="ridge-status" role="status">Loading the recording…</p>
+  <div class="ridge-body">
+    <section aria-label="Replay">
+      <div class="ridge-scene" id="ridge-scene">
+        <canvas id="ridge-canvas" aria-label="Three-dimensional view of the recorded survey"></canvas>
+      </div>
+      <div class="ridge-transport">
+        <button id="ridge-play" disabled>Play</button>
+        <label><span class="sr-only">Simulation time</span><input id="ridge-time" type="range" min="0" step="0.1" value="0" disabled></label>
+        <output id="ridge-clock" for="ridge-time">0:00</output>
+      </div>
+      <div class="ridge-transport ridge-chapters">
+        <button id="ridge-order" disabled>Send the order</button>
+        <button id="ridge-gap" disabled>Applied, not confirmed</button>
+        <button id="ridge-ack" disabled>Confirmation arrives</button>
+        <label>Seabed <select id="ridge-run" disabled><option value="ridge">Ridge</option><option value="flat">Flat control</option></select></label>
+      </div>
+      <p id="ridge-story"></p>
+      <p class="ridge-legend">White: surface gateway · Blue: glider A · Gold: B · Coral: C · Green line: received · Red line: blocked by terrain</p>
+    </section>
+    <aside aria-label="Recorded state">
+      <h2>Fleet and shore</h2>
+      <p>Shore can’t see the gliders’ local state. It only has their reports.</p>
+      <table>
+        <thead><tr><th scope="col">Glider</th><th scope="col">Samples every</th><th scope="col">Shore knows</th></tr></thead>
+        <tbody id="ridge-bodies"><tr><td colspan="3">No recording loaded</td></tr></tbody>
+      </table>
+    </aside>
+  </div>
+  <details>
+    <summary>What the model does and doesn’t show</summary>
+    <p>This is a synthetic cross-section, not a real ocean survey. The tracks are prescribed. A straight acoustic path that touches the seabed is blocked; the model does not simulate reflections, refraction, or diffraction. Both runs share the same tracks, water and schedule. The green patch marks modeled tracer position, not a measured depth profile. Shore’s topside connection to the gateway is assumed available.</p>
+    <p>Each scheduled transmitter shares one 32-byte frame with traffic moving both ways. A link can be available without anyone sending. Lines represent recorded sends blocked by the ridge or completed receptions, not every available link.</p>
+  </details>
+  <p><a href="./docs/reconnect.html">Earlier experiments</a></p>
+</main>
+<script type="module" src="./ridge.js"></script>
+</body>
+</html>
