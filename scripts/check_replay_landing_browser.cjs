@@ -18,15 +18,24 @@ async function coldLanding(browser, width, height) {
     offline: false, latency: 180, downloadThroughput: 50_000, uploadThroughput: 25_000,
   });
   const fetched = [];
-  const engine = /vendor\/web-viewer|bevy-runtime|\.(?:wasm|rrd)(?:\?|$)/;
+  const engine = /ridge-study\.json|vendor\/web-viewer|bevy-runtime|\.(?:wasm|rrd)(?:\?|$)/;
   page.on("request", request => fetched.push(request.url()));
   await page.goto(base);
+  const ridge = page.getByRole("link", {name: "Watch the ridge replay", exact: true});
+  if (await ridge.count()) {
+    assert.equal(await ridge.getAttribute("href"), "./ridge.html?moment=relay");
+    const bounds = await ridge.boundingBox();
+    assert.ok(bounds && bounds.y + bounds.height <= height, `Ridge CTA below the fold at ${width}`);
+    assert.equal(await page.locator("#earlier-experiments").getAttribute("open"), null);
+    assert.ok(!fetched.some(url => engine.test(url)), "ridge must not load the engine or telemetry until chosen");
+    await page.locator("#earlier-experiments > summary").click();
+  }
   const still = page.locator(".replay-still img");
   await still.evaluate(img => img.decode());
   const hero = page.getByRole("link", {name: "Watch the comparison", exact: true});
   assert.equal(await hero.getAttribute("href"), "./reconnect-viewer.html?t=2400");
   const bounds = await hero.boundingBox();
-  assert.ok(bounds && bounds.y + bounds.height <= height, `CTA below the fold at ${width}`);
+  assert.ok(bounds && ((await ridge.count()) > 0 || bounds.y + bounds.height <= height), `CTA below the fold at ${width}`);
   assert.ok(await page.getByText("3.92 km", {exact: true}).isVisible());
   assert.ok(await page.getByText("0.11 km", {exact: true}).isVisible());
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);

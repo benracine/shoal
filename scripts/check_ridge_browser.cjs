@@ -1,9 +1,10 @@
 // Browser parity for the real packaged Bevy/WASM player and Rust recording.
 const assert = require("node:assert/strict");
+const path = require("node:path");
 const { chromium } = require(process.env.SHOAL_PLAYWRIGHT || "playwright");
 
 async function check() {
-  const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  const browser = await chromium.launch({ executablePath: process.env.SHOAL_CHROMIUM, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   try {
     for (const width of [390, 1200]) {
       const page = await browser.newPage({ viewport: { width, height: 860 } });
@@ -25,6 +26,14 @@ async function check() {
       const stage = await page.locator("#ridge-canvas").boundingBox();
       assert.ok(stage && stage.height > 140 && stage.width <= width, "canvas fits the viewport");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      const destination = process.env.SHOAL_RIDGE_SCREENSHOT_DIR;
+      if (destination) {
+        await page.getByRole("button", {name: "Applied, not confirmed"}).click();
+        await page.waitForFunction(ms => document.querySelector("#ridge-bodies")?.dataset.renderedMs === String(ms), applied.ms);
+        await page.screenshot({path: path.join(destination, `ridge-${width}.png`), fullPage: true});
+      }
+      await page.goto(new URL("ridge.html?moment=relay", stem).href);
+      await page.waitForFunction(ms => document.querySelector("#ridge-bodies")?.dataset.renderedMs === String(ms), applied.ms);
       await page.close();
     }
   } finally {
