@@ -1,0 +1,79 @@
+[DOCUMENT]
+TITLE: R7 · Whale-watch comparison
+
+[GRAMMAR]
+IMPORT_FROM_FILE: requirements.sgra
+
+[REQUIREMENT]
+UID: R7
+LEVEL: L1
+STATUS: Implemented
+TITLE: Compare delivery policies on the same synthetic watch
+STATEMENT: The recorder shall compare direct reporting with peer forwarding without changing the scripted observations, contacts, deadline, or transmission budget within a pair.
+RATIONALE: A difference should reflect the reporting policy rather than a different opportunity to deliver evidence.
+PRIORITY: P1
+SOURCE: Before the ship arrives experiment specification (W1–W5)
+
+[REQUIREMENT]
+UID: R7.1
+LEVEL: L2
+STATUS: Implemented
+TITLE: Match contact opportunities and acoustic airtime
+STATEMENT: Each paired run shall use the same sender and available recipients at every scheduled slot and the same total acoustic airtime. The direct-only arm shall not deliver glider-to-glider packets underwater.
+RATIONALE: Skipping a usable link by policy differs from a link being physically unavailable.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R7
+- TYPE: Parent
+  VALUE: D-SIM
+  ROLE: Design
+
+[REQUIREMENT]
+UID: R7.2
+LEVEL: L2
+STATUS: Implemented
+TITLE: Apply once and report separately
+STATEMENT: In the whale-watch replay a vehicle shall apply the shore order at most once even when it receives multiple copies. The recorder shall keep the order receipt separate from the first complete evidence at shore.
+RATIONALE: A receipt says the vehicle installed an order; it is not an observation.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R7
+- TYPE: Parent
+  VALUE: D-SIM
+  ROLE: Design
+
+[REQUIREMENT]
+UID: R7.3
+LEVEL: L2
+STATUS: Implemented
+TITLE: Preserve surface fallback and judge deadline strictly
+STATEMENT: Disconnection shall not prevent the planned surface upload. An on-time verdict shall require completed evidence strictly before the deadline.
+RATIONALE: Missing the underwater route is not the same as losing the listening history.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R7
+- TYPE: Parent
+  VALUE: D-SIM
+  ROLE: Design
+
+[REQUIREMENT]
+UID: R7.4
+LEVEL: L2
+STATUS: Implemented
+TITLE: Reassemble original calls before counting them
+STATEMENT: Shore shall count a call only after both of its original fragments arrive, retain its source and observation time when fragments arrive out of order, and require three different complete calls from the same observer in a 15-minute observation window.
+RATIONALE: Retransmission, receipt order and reporting by a second observer must not turn partial or old evidence into a qualifying group.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R7
+- TYPE: Parent
+  VALUE: D-SIM
+  ROLE: Design
