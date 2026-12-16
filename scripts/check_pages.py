@@ -393,7 +393,7 @@ def check_shared_header(dist: Path, page: Path, section: str, chapter: str = "")
     assert views, f"{route}: missing site destinations"
     links = NAV_LINK.findall(views[1])
     assert [(label, resolve_local_link(dist, route, href)) for href, _, label in links] == list(TOP_LEVEL), route
-    current = "location" if section == "Docs" and chapter else "page"
+    current = "location" if (section == "Docs" and chapter) or route == "whale-watch.html" else "page"
     assert [(label, value) for _, value, label in links if value] == [(section, current)], route
     assert 'class="project-link" href="https://github.com/benracine/shoal">GitHub</a>' in header, route
     picker = re.search(r'<nav class="contents-panel"[^>]*>(.*?)</nav>', header, re.S)
@@ -407,7 +407,10 @@ def check_shared_header(dist: Path, page: Path, section: str, chapter: str = "")
     else:
         assert rail and rail[1] == picker[1], route
     links = NAV_LINK.findall(picker[1])
-    assert [(label, resolve_local_link(dist, route, href)) for href, _, label in links] == list(DOC_PAGES), route
+    pages = DOC_PAGES
+    if (dist / "whale-watch.html").is_file():
+        pages = (("Before the ship arrives", "docs/whale-watch.html"), *pages)
+    assert [(label, resolve_local_link(dist, route, href)) for href, _, label in links] == list(pages), route
     assert [(label, value) for _, value, label in links if value] == [(chapter, "page")], route
 
 
@@ -442,8 +445,14 @@ def test_built_navigation(dist: Path) -> None:
         for row in re.findall(r"<tr>(.*?)</tr>", table[1], re.S)
     ]
     assert displayed == expected, "the Results chapter and published chart disagree"
-    assert 'rel="next prefetch" href="overview.html"' in (book / "index.html").read_text()
-    assert 'rel="prev" href="index.html"' in (book / "overview.html").read_text()
+    first = "whale-watch.html" if (dist / "whale-watch.html").is_file() else "overview.html"
+    assert f'rel="next prefetch" href="{first}"' in (book / "index.html").read_text()
+    assert 'rel="prev" href="index.html"' in (book / first).read_text()
+    if first == "whale-watch.html":
+        for previous, following in (("whale-watch.html", "walkthrough.html"), ("walkthrough.html", "overview.html")):
+            assert f'rel="next prefetch" href="{following}"' in (book / previous).read_text()
+            assert f'rel="prev" href="{previous}"' in (book / following).read_text()
+        check_shared_header(dist, dist / "whale-watch.html", "Viewers")
     for page in [book / "index.html", *(book / item for item in chapter_links)]:
         check_shared_header(dist, page, "Docs")
     for route, anchors in (
@@ -457,7 +466,7 @@ def test_built_navigation(dist: Path) -> None:
     bevy = (dist / "bevy-replay.html").is_file()
     destinations = (
         ("rustdoc/index.html", CHAPTERS[-1][1], ""),
-        ("index.html", "rustdoc/", "reconnect-viewer.html"),
+        ("index.html", "rustdoc/", "whale-watch.html" if first == "whale-watch.html" else "reconnect-viewer.html"),
         ("reconnect-viewer.html", "", "bevy-replay.html" if bevy else None),
     )
     if bevy:
@@ -545,7 +554,12 @@ def test_optional_bevy_preview(dist: Path) -> None:
     for route, active in routes:
         markup = (dist / route).read_text()
         tabs = re.search(r'<nav class="renderer-tabs section-switcher"[^>]*>(.*?)</nav>', markup, re.S)
-        assert tabs and tabs.start() < markup.index("<main"), route
+        assert tabs, route
+        if route == "index.html" and (dist / "whale-watch.html").is_file():
+            archive = markup.index('<details id="earlier-experiments">')
+            assert archive < tabs.start() < markup.index("</details>", archive), route
+        else:
+            assert tabs.start() < markup.index("<main"), route
         assert markup.count("renderer-tabs section-switcher") == 1, route
         assert [(href, label) for href, _, label in NAV_LINK.findall(tabs[1])] == expected
         assert [(label, value) for _, value, label in NAV_LINK.findall(tabs[1]) if value] == [(active, "page")]

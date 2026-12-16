@@ -1,0 +1,87 @@
+"use strict";
+const assert = require("node:assert/strict");
+const {chromium} = require(process.env.SHOAL_PLAYWRIGHT || "playwright");
+const base = process.env.SHOAL_PUBLIC_PREVIEW || "http://127.0.0.1:8765/";
+const url = route => new URL(route, base).href;
+
+async function check(browser, width, height) {
+  const page = await browser.newPage({
+    viewport: {width, height}, deviceScaleFactor: 1, isMobile: width < 500, hasTouch: width < 500,
+  });
+  const wasm = [];
+  page.on("request", request => {
+    if (request.url().endsWith(".wasm")) wasm.push(request.url());
+  });
+  try {
+    await page.goto(base, {waitUntil: "domcontentloaded"});
+    const cta = page.getByRole("link", { name: "Watch the two runs", exact: true });
+    const bounds = await cta.boundingBox();
+    assert.ok(bounds && bounds.y + bounds.height <= height, `CTA below the fold at ${width}`);
+    assert.equal(await page.getByRole("navigation", {name: "Replay renderers"}).count(), 0,
+      "legacy renderers are not in the flagship's first view");
+    assert.ok(await page.getByRole("heading", {name: "Before the ship arrives"}).isVisible());
+    await cta.click();
+    const play = page.getByRole("button", {name: "Play comparison"});
+    await page.waitForFunction(() => !document.querySelector("#play").disabled);
+    const playBounds = await play.boundingBox();
+    assert.ok(playBounds && playBounds.y + playBounds.height <= height, "Play below the fold");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+    assert.deepEqual(wasm, [], "replay must not fetch either engine before opt-in");
+    await page.getByRole("button", { name: "Shore sends order" }).press("Enter");
+    assert.match(await page.locator("#status").textContent(), /send possible whale calls ahead/);
+    await page.getByRole("button", { name: "Ship arrives" }).press("Enter");
+    assert.match(await page.locator("#status").textContent(), /Only the relay run/);
+    assert.deepEqual(await page.locator(".verdict").allTextContents(),
+      ["Missed the deadline", "Ready at 37:50"]);
+    await page.getByText("Compare the other link conditions").click();
+    await page.getByLabel("Underwater links").selectOption("clear");
+    assert.deepEqual(await page.locator(".verdict").allTextContents(),
+      ["Ready at 37:20", "Ready at 37:20"]);
+    await page.getByLabel("Underwater links").selectOption("partition");
+    assert.deepEqual(await page.locator(".verdict").allTextContents(),
+      ["Missed the deadline", "Missed the deadline"]);
+    await page.getByRole("button", { name: "Surface upload" }).press("Enter");
+    assert.deepEqual(await page.locator(".verdict").allTextContents(),
+      ["Arrived late at 58:00", "Arrived late at 58:00"]);
+    const doc = await page.request.get(url("docs/whale-watch.html"));
+    assert.ok(doc.ok());
+    const chapter = await doc.text();
+    assert.ok(chapter.includes("What arrives at shore"));
+    assert.ok(chapter.includes('href="../whale-watch.html">Watch the paired replay'));
+    assert.ok(await page.getByRole("link", {name: "Read the study", exact: true}).isVisible());
+    assert.ok((await page.request.get(url("ridge.html"))).ok(), "previous ridge example still reachable");
+    const hub = await page.request.get(url("docs/"));
+    assert.ok(hub.ok());
+    const hubMarkup = await hub.text();
+    assert.ok(hubMarkup.includes('href="../whale-watch.html">Watch the two runs'));
+    assert.ok(hubMarkup.includes('href="whale-watch.html#what-arrives-at-shore">Read the results'));
+    if (width === 390) {
+      await page.route("**/bevy-runtime/shoal_bevy_preview.js", route => route.abort());
+      await page.route("**/vendor/web-viewer/index.js", route => route.abort());
+      await page.getByText("View the 3D network in Bevy", {exact: true}).click();
+      await page.getByRole("button", {name: "Load Bevy view"}).click();
+      await page.getByText("3D is unavailable here. The replay above still works.", {exact: true}).waitFor();
+      await page.getByText("Inspect the data in Rerun", {exact: true}).click();
+      await page.getByRole("button", {name: "Open Rerun"}).click();
+      await page.getByText("Rerun couldn’t open here. You can still download the recording.", {exact: true}).waitFor();
+      await page.getByLabel("Underwater links").selectOption("ridge_window");
+      await page.getByRole("button", {name: "Ship arrives"}).click();
+      assert.deepEqual(await page.locator(".verdict").allTextContents(),
+        ["Missed the deadline", "Ready at 37:50"], "basic replay survives either embed failing");
+    }
+  } finally {
+    await page.close();
+  }
+}
+
+(async () => {
+  const browser = await chromium.launch({executablePath: process.env.SHOAL_CHROMIUM,
+    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]});
+  try {
+    for (const [width, height] of [[320, 640], [390, 844], [1440, 900]]) {
+      await check(browser, width, height);
+    }
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

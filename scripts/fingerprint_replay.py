@@ -11,11 +11,17 @@ REPLAY = (
     "reconnect-viewer.js", "replay-scores.js", "reconnect-replay.json", "reconnect-40m.webp",
 )
 BEVY = ("bevy-preview.js", "bevy-preview.css")
-PAGES = ("index.html", "reconnect-viewer.html", "bevy-replay.html")
+WHALE = (
+    "whale-preview.css", "whale-preview.mjs", "whale-network.mjs", "whale-timeline.mjs",
+    "whale-rerun.mjs", "whale-recording.json", "whale-watch.rrd",
+)
+PAGES = ("index.html", "reconnect-viewer.html", "bevy-replay.html", "whale-watch.html")
 
 
 def apply(dist: Path) -> None:
     files = (*COMMON, *REPLAY, *(BEVY if (dist / "bevy-replay.html").is_file() else ()))
+    if (dist / "whale-watch.html").is_file():
+        files += WHALE
     payloads = {name: (dist / name).read_bytes() for name in files}
     signature = hashlib.sha256()
     for name, payload in payloads.items():
@@ -30,7 +36,7 @@ def apply(dist: Path) -> None:
         return source
 
     for name, payload in payloads.items():
-        (dist / names[name]).write_bytes(linked(payload) if name.endswith(".js") else payload)
+        (dist / names[name]).write_bytes(linked(payload) if name.endswith((".js", ".mjs")) else payload)
 
     for name in PAGES:
         path = dist / name

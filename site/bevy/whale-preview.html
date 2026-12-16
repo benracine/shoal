@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Before the ship arrives · Shoal</title>
+<link rel="stylesheet" href="./whale-preview.css">
+</head>
+<body>
+<!-- SHARED_SITE_HEADER -->
+<main class="whale-watch">
+  <header>
+    <p class="kicker">SIMULATION</p>
+    <h1>Before the ship arrives</h1>
+    <p>A glider picks up a possible right whale call behind an undersea ridge. It can’t reach shore directly. The two runs show what changes when its neighbors can pass the message on.</p>
+  </header>
+  <section class="transport" aria-label="Replay controls">
+    <button id="play" disabled>Play comparison</button>
+    <input id="time" type="range" min="0" value="0" disabled aria-label="Mission time">
+    <output id="clock" for="time">00:00</output>
+  </section>
+  <div class="chapters" aria-label="Key moments">
+    <button id="order" disabled>Shore sends order</button>
+    <button id="deadline" disabled>Ship arrives</button>
+    <button id="surface" disabled>Surface upload</button>
+  </div>
+  <p class="status" id="status" role="status">Loading recording…</p>
+  <section class="comparison" aria-label="What shore knows">
+    <article data-arm="star"><p class="kicker">NO FORWARDING</p><h2>Direct only</h2><p class="verdict"></p><figure class="network"></figure><dl><div><dt>Calls at shore</dt><dd class="calls">0 / 3</dd></div><div><dt>Order confirmed at shore</dt><dd class="ack">Not sent</dd></div></dl></article>
+    <article data-arm="relay"><p class="kicker">WITH FORWARDING</p><h2>Peer relay</h2><p class="verdict"></p><figure class="network"></figure><dl><div><dt>Calls at shore</dt><dd class="calls">0 / 3</dd></div><div><dt>Order confirmed at shore</dt><dd class="ack">Not sent</dd></div></dl></article>
+  </section>
+  <details class="render-option">
+    <summary>Compare the other link conditions</summary>
+    <label for="link-case">Underwater links</label>
+    <select id="link-case" disabled>
+      <option value="ridge_window">Ridge shadow</option>
+      <option value="clear">Clear direct contact</option>
+      <option value="partition">Complete partition</option>
+    </select>
+    <p id="link-description">A ridge blocks the direct path from the listening glider. Nearby gliders have brief contact.</p>
+  </details>
+  <h2 class="viewer-heading">Explore the same replay</h2>
+  <details class="render-option">
+    <summary>View the 3D network in Bevy</summary>
+    <p>Direct only is on the left; peer relay is on the right. Positions are schematic.</p>
+    <button id="load-3d" type="button">Load Bevy view</button>
+    <div id="scene-3d" hidden>
+      <div class="scene-labels" aria-hidden="true"><span>Direct only</span><span>Peer relay</span></div>
+      <canvas id="whale-canvas" aria-label="3D network schematic"></canvas>
+    </div>
+    <p id="status-3d" role="status"></p>
+  </details>
+  <details class="render-option">
+    <summary>Inspect the data in Rerun</summary>
+    <p>Orbit both ridge runs in 3D and check what reached shore on the same recording.</p>
+    <button id="open-whale-rerun" type="button">Open Rerun</button>
+    <p id="whale-rerun-status" role="status"></p>
+    <div id="whale-rerun" hidden></div>
+  </details>
+  <details class="render-option">
+    <summary>What the replay shows</summary>
+    <p class="note">Both runs use the same calls and contact schedule. Shore needs three complete calls. An order receipt doesn’t count.</p>
+    <p class="note">Solid lines show deliveries. Dashed lines show an available link the policy didn’t use. The diagrams show message traffic, not actual glider positions or sound paths. This simulation doesn’t detect or locate real whales.</p>
+  </details>
+  <nav class="replay-start" aria-label="Study and data">
+    <a href="./docs/whale-watch.html">Read the study</a>
+    <a href="./whale-watch.rrd" download>Download the Rerun recording</a>
+    <a href="./whale-evidence.json">Check the run results</a>
+  </nav>
+</main>
+<script type="module" src="./whale-preview.mjs"></script>
+<script type="module" src="./whale-rerun.mjs"></script>
+</body>
+</html>

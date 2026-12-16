@@ -1,27 +1,28 @@
 # Shoal
 
-**Across the ridge.** Three gliders are sampling a drifting tracer when shore asks them to sample twice as often. Only one can hear the surface gateway. The others get the command from their neighbors, and their reports take a different amount of time to make it back.
+**Before the ship arrives.** One of three gliders hears a right whale call, but its underwater messages can't reach shore directly. Shore asks for the call records first. Can the other gliders forward enough evidence before a ship enters the watch area?
 
-[Watch the Bevy replay](https://benracine.github.io/shoal/ridge.html) · [Read the experiment design](spec/SPEC-ridge-study.md) · [Inspect the Rust recorder](crates/shoal-sim/examples/ridge.rs)
+[Read the study](docs/whale-watch.md) · [Inspect the experiment design](spec/SPEC-whale-watch.md) · [Read the Rust recorder](crates/shoal-sim/examples/whale_watch.rs)
 
-In the ridge run, glider C applies the command at **4:53.524**. Shore first sees C's confirmation at **6:13.475**, in a report forwarded by glider A. In the matched flat-bottom run, C applies at **1:33.523**. The tracks and transmission slots are the same; seabed obstruction is the difference. This is a synthetic comparison, not a field result.
+In the modeled ridge case, relays get enough evidence to shore at **37:50**. Direct reporting has to wait until the glider surfaces at **58:00**. The ship enters at **42:00**. The two policies tie when the direct link is clear and when neither can find an underwater route. These are simulated delivery times, not field measurements or a system for issuing ship advisories.
 
 ## Earlier experiments
 
 | Experiment | What it asks |
 | --- | --- |
+| [Across the ridge](https://benracine.github.io/shoal/ridge.html) | How long does it take shore to learn a glider has acted on an order? |
 | [Reference fleet and packing sweep](https://benracine.github.io/shoal/docs/results.html) | Which readings should twelve gliders pack into each 32-byte frame? |
 | [Reconnect](https://benracine.github.io/shoal/docs/reconnect.html) | Does a sustained outage make the fleet fall further behind than scattered losses? |
 | [Navigation drift](https://benracine.github.io/shoal/docs/navigation-drift.html#what-happened) | Can gliders agree when their observations carry the wrong coordinates? |
 | [Plume history](https://benracine.github.io/shoal/docs/passive-plume.html) | What stays in the water after the source moves? |
 
-## Run a quick check
-
-From a clean checkout with Rust installed:
+## Reproduce the whale watch
 
 ```sh
-cargo test --locked -p shoal-sim --example ridge
-cargo run --locked -p shoal-sim --example ridge -- ridge-study.json
+mkdir -p output/whale
+cargo test --locked -p shoal-sim --example whale_watch
+cargo run --locked -p shoal-sim --example whale_watch -- output/whale/whale-recording.json output/whale/whale-watch.rrd
+python3 scripts/check_whale_recording.py output/whale/whale-recording.json
 ```
 
-The first command checks command adoption, delayed reports and the shared frame budget. The second writes both runs to the JSON recording that Bevy reads. The first run downloads and compiles dependencies. For a quick tour of recorded runs or a local scenario batch, see [Shoal in five minutes](https://benracine.github.io/shoal/docs/walkthrough.html). For build and verification commands, see [Contributing](CONTRIBUTING.md).
+The browser replay reads the JSON. Rerun opens the RRD from the same invocation. See [the replay build notes](site/bevy/README.md) and [Contributing](CONTRIBUTING.md) for verification and site commands.

@@ -166,6 +166,12 @@ jobs:
         run: |
           cargo test --locked -p shoal-sim --example ridge
           cargo run --locked -p shoal-sim --example ridge -- output/bevy/ridge-study.json
+      - name: Reproduce and audit the whale-watch comparison
+        run: |
+          mkdir -p output/whale
+          cargo test --locked -p shoal-sim --example whale_watch
+          cargo run --locked -p shoal-sim --example whale_watch -- output/whale/whale-recording.json output/whale/whale-watch.rrd
+          python3 scripts/check_whale_recording.py output/whale/whale-recording.json
       - name: Build the static site
         env:
           SHOAL_RUSTDOC_DIR: ${{ github.workspace }}/target/doc
@@ -173,6 +179,8 @@ jobs:
           SHOAL_PASSIVE_PLUME_DIR: ${{ github.workspace }}/output/passive-plume
           SHOAL_BEVY_WEB_DIR: ${{ github.workspace }}/output/bevy
           SHOAL_RIDGE_TESTS_VERIFIED: "1"
+          # PRs build the candidate; deployed main keeps the ridge until explicit cutover.
+          SHOAL_WHALE_WATCH_DIR: ${{ (github.event_name == 'pull_request' || vars.SHOAL_WHALE_WATCH_ENABLE == 'true') && format('{0}/output/whale', github.workspace) || '' }}
         run: scripts/build_site.sh output/shoal.rrd
       - name: Smoke-test the published comparison
         run: |
@@ -188,6 +196,9 @@ jobs:
           curl --retry 10 --retry-connrefused --fail --silent --show-error "$SHOAL_PUBLIC_PREVIEW" > /dev/null
           node scripts/check_replay_landing_browser.cjs
           node scripts/check_ridge_browser.cjs
+          if [ -f site/dist/whale-watch.html ]; then
+            node scripts/check_whale_browser.cjs
+          fi
       - name: Save verified recordings from main
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.recordings.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4

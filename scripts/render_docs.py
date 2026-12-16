@@ -33,6 +33,9 @@ DOCS = [
     ("docs/roadmap.md", "roadmap.html", "Roadmap"),
     ("CONTRIBUTING.md", "contributing.html", "Contributing"),
 ]
+WHALE_WATCH = bool(os.environ.get("SHOAL_WHALE_WATCH_DIR"))
+if WHALE_WATCH:
+    DOCS.insert(0, ("docs/whale-watch.md", "whale-watch.html", "Before the ship arrives"))
 HUB_SRC = "docs/README.md"
 
 # Repo-relative markdown paths → Pages paths under docs/.
@@ -150,6 +153,11 @@ REFERENCE = (
     ("roadmap", "Roadmap", "roadmap.html", ""),
     ("contributing", "Contributing", "contributing.html", ""),
 )
+if WHALE_WATCH:
+    START_HERE = (
+        ("whale-watch", "Before the ship arrives", "whale-watch.html", "One listening glider, a broken direct link and a ship on the way."),
+        *START_HERE,
+    )
 CONTENTS = (("Start here", START_HERE), ("Chapters", CHAPTERS), ("Reference", REFERENCE))
 
 
@@ -351,6 +359,8 @@ def chapter_pager(*, page_id: str, href_for, root: str) -> str:
 
 def site_pager(site: str, page_id: str, *, bevy: bool) -> str:
     """Join the non-chapter destinations to the reading order."""
+    if WHALE_WATCH and page_id == "viewer":
+        return turn_links(site + "rustdoc/", "API", site + "whale-watch.html", "Before the ship arrives")
     renderers = RENDERER_VIEWS if bevy or page_id == "bevy" else RENDERER_VIEWS[:-1]
     api = ("rustdoc", "API", "rustdoc/")
     order = (api, *renderers)
@@ -413,6 +423,18 @@ def hub_body() -> str:
     md = re.sub(r"^# .+\n+", "", md, count=1)
     lede = re.split(r"\n\s*\n", md.strip(), maxsplit=1)[0]
     listing = contents_list(page_id="index", href_for=lambda href: href, landing=True)
+    if WHALE_WATCH:
+        return f"""<h1 id="hub">Contents</h1>
+<p class="lede">Can three underwater gliders get evidence of a right whale to shore before a ship arrives? Start with the two runs, then see how Shoal checks the result.</p>
+<ul class="review-start">
+  <li><a href="../whale-watch.html">Watch the two runs</a><span>See what reaches shore by the deadline.</span></li>
+  <li><a href="whale-watch.html#what-arrives-at-shore">Read the results</a><span>Compare the ridge case with both controls.</span></li>
+  <li><a href="../requirements/">Trace the requirements</a><span>Find the tests behind the result.</span></li>
+</ul>
+<nav class="contents-index" aria-label="Contents">
+{listing}
+</nav>
+"""
     return f"""<h1 id="hub">Contents</h1>
 <p class="lede">{html.escape(lede)}</p>
 <ul class="review-start">
@@ -500,6 +522,12 @@ def book_source(markdown: str, source: str) -> str:
 
 
 def prep_chapter(markdown: str, name: str, site_root: Path) -> str:
+    if name == "whale-watch.html":
+        markdown = markdown.replace(
+            "## The two runs",
+            "[Watch the paired replay](../whale-watch.html)\n\n## The two runs",
+            1,
+        )
     if name == "walkthrough.html" and (site_root / "navigation-drift.svg").is_file():
         evidence = ('<figure><img src="../navigation-drift.svg" alt="Final plume estimates and the true center.">'
                     '</figure>\n\n<a href="../navigation-drift.rrd" download>Download the Rerun recording</a>'
@@ -565,12 +593,17 @@ def build_book(out_dir: Path) -> None:
 
 def connect_reading_path(out_dir: Path) -> None:
     """Keep mdBook's own two arrow controls and keyboard handler on the site route."""
-    for route, relation, destination in (
-        ("index.html", "next prefetch", "overview.html"),
-        ("contents.html", "next prefetch", "overview.html"),
-        ("overview.html", "prev", "index.html"),
+    first = "whale-watch.html" if WHALE_WATCH else "overview.html"
+    links = [
+        ("index.html", "next prefetch", first),
+        ("contents.html", "next prefetch", first),
         ("passive-plume.html", "next prefetch", "../rustdoc/"),
-    ):
+    ]
+    if WHALE_WATCH:
+        links.append(("whale-watch.html", "prev", "index.html"))
+    else:
+        links.append(("overview.html", "prev", "index.html"))
+    for route, relation, destination in links:
         path = out_dir / route
         markup, count = re.subn(
             rf'(<a rel="{relation}" href=")[^"]+(" class="(?:mobile-)?nav-chapters )',
