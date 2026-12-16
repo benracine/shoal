@@ -35,7 +35,11 @@ DOCS = [
 ]
 WHALE_WATCH = bool(os.environ.get("SHOAL_WHALE_WATCH_DIR"))
 if WHALE_WATCH:
-    DOCS.insert(0, ("docs/whale-watch.md", "whale-watch.html", "Before the ship arrives"))
+    DOCS[:0] = [
+        ("docs/whale-watch.md", "whale-watch.html", "Before the ship arrives"),
+        ("docs/whale-watch-architecture.md", "whale-watch-architecture.html", "How the messages move"),
+        ("docs/whale-watch-verification.md", "whale-watch-verification.html", "How we checked it"),
+    ]
 HUB_SRC = "docs/README.md"
 
 # Repo-relative markdown paths → Pages paths under docs/.
@@ -98,6 +102,8 @@ def publish_href(href: str, src: str) -> str:
         return f"./{anchor}"
     if key == "docs/adr" or key.startswith("docs/adr/"):
         return f"adr/{anchor}" if key == "docs/adr" else f"{GITHUB_BLOB}/{key}{anchor}"
+    if key == "requirements/r7-whale-watch.sdoc" and WHALE_WATCH:
+        return f"../requirements/{ROOT.name}/{key}.html{anchor}"
     if key == "requirements" or key.startswith("requirements/"):
         # Hosted StrictDoc lives at /requirements/; source tree stays on GitHub.
         if key == "requirements" or key.endswith("/"):
@@ -153,12 +159,15 @@ REFERENCE = (
     ("roadmap", "Roadmap", "roadmap.html", ""),
     ("contributing", "Contributing", "contributing.html", ""),
 )
+WHALE_CHAPTERS = (
+    ("whale-watch", "Before the ship arrives", "whale-watch.html", "The mission, the two runs, and what reached shore before the deadline."),
+    ("whale-watch-architecture", "How the messages move", "whale-watch-architecture.html", "Follow the shore order out and the calls back."),
+    ("whale-watch-verification", "How we checked it", "whale-watch-verification.html", "Read the requirements, run the tests, and check the recording."),
+)
 if WHALE_WATCH:
-    START_HERE = (
-        ("whale-watch", "Before the ship arrives", "whale-watch.html", "One listening glider, a broken direct link and a ship on the way."),
-        *START_HERE,
-    )
-CONTENTS = (("Start here", START_HERE), ("Chapters", CHAPTERS), ("Reference", REFERENCE))
+    CONTENTS = (("Whale watch", WHALE_CHAPTERS), ("Earlier experiments", (*START_HERE, *CHAPTERS)), ("Reference", REFERENCE))
+else:
+    CONTENTS = (("Start here", START_HERE), ("Chapters", CHAPTERS), ("Reference", REFERENCE))
 
 
 def contents_list(*, page_id: str, href_for, landing: bool = False) -> str:
@@ -171,6 +180,9 @@ def contents_list(*, page_id: str, href_for, landing: bool = False) -> str:
         slug = title.lower().replace(" ", "-")
         anchor = f' id="{slug}"' if landing else ""
         heading = "h2" if landing else "p"
+        if landing and WHALE_WATCH and slug in {"whale-watch", "earlier-experiments"}:
+            old_anchor = "start-here" if slug == "whale-watch" else "chapters"
+            parts.append(f'<span id="{old_anchor}"></span>')
         parts.append(f'<{heading} class="contents-heading"{anchor}>{title}</{heading}>')
         parts.append(f'<{tag} class="contents-links">')
         for key, label, href, description in entries:
@@ -368,7 +380,7 @@ def site_pager(site: str, page_id: str, *, bevy: bool) -> str:
     if position is None:
         return ""
     if position == 0:
-        _, previous_label, href, _ = CHAPTERS[-1]
+        _, previous_label, href, _ = (WHALE_CHAPTERS if WHALE_WATCH else CHAPTERS)[-1]
         previous_href = nav_href_from_site(site, href)
     else:
         _, previous_label, href = order[position - 1]
@@ -429,7 +441,7 @@ def hub_body() -> str:
 <ul class="review-start">
   <li><a href="../whale-watch.html">Watch the two runs</a><span>See what reaches shore by the deadline.</span></li>
   <li><a href="whale-watch.html#what-arrives-at-shore">Read the results</a><span>Compare the ridge case with both controls.</span></li>
-  <li><a href="../requirements/">Trace the requirements</a><span>Find the tests behind the result.</span></li>
+  <li><a href="whale-watch-verification.html">Trace the requirements</a><span>Find the tests behind the result.</span></li>
 </ul>
 <nav class="contents-index" aria-label="Contents">
 {listing}
@@ -528,6 +540,12 @@ def prep_chapter(markdown: str, name: str, site_root: Path) -> str:
             "[Watch the paired replay](../whale-watch.html)\n\n## The two runs",
             1,
         )
+    if name == "whale-watch-verification.html":
+        markdown = markdown.replace(
+            "<!-- WHALE_VERIFICATION_ARTIFACTS -->",
+            '[Audit results](../whale-evidence.json) · [Rerun recording](../whale-watch.rrd)',
+            1,
+        )
     if name == "walkthrough.html" and (site_root / "navigation-drift.svg").is_file():
         evidence = ('<figure><img src="../navigation-drift.svg" alt="Final plume estimates and the true center.">'
                     '</figure>\n\n<a href="../navigation-drift.rrd" download>Download the Rerun recording</a>'
@@ -544,12 +562,12 @@ def book_summary() -> str:
     """Feed the existing group/order to mdBook's native navigation."""
     summary = ["# Summary", "", "[Contents](contents.md)"]
     for group, entries in CONTENTS:
-        summary.extend(("", f"# {group}", "") if group == "Chapters" else ("", "---", "") if group == "Reference" else ("",))
+        summary.extend(("", f"# {group}", "") if group in {"Chapters", "Whale watch", "Earlier experiments"} else ("", "---", "") if group == "Reference" else ("",))
         for key, label, path, _ in entries:
             if key == "requirements":
                 continue  # StrictDoc remains linked from the book landing and its prose.
             path = {"results": "results.html", "adr": "adr/index.html"}.get(key, path)
-            bullet = "- " if group == "Chapters" else ""
+            bullet = "- " if group in {"Chapters", "Whale watch", "Earlier experiments"} else ""
             summary.append(f"{bullet}[{label}]({Path(path).with_suffix('.md')})")
     return "\n".join(summary) + "\n"
 
@@ -600,7 +618,11 @@ def connect_reading_path(out_dir: Path) -> None:
         ("passive-plume.html", "next prefetch", "../rustdoc/"),
     ]
     if WHALE_WATCH:
-        links.append(("whale-watch.html", "prev", "index.html"))
+        links.extend((
+            ("whale-watch.html", "prev", "index.html"),
+            ("whale-watch-verification.html", "next prefetch", "../rustdoc/"),
+            ("walkthrough.html", "prev", "index.html#earlier-experiments"),
+        ))
     else:
         links.append(("overview.html", "prev", "index.html"))
     for route, relation, destination in links:
