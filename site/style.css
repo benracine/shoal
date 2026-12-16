@@ -220,3 +220,10 @@ body.rail-page > main {
 .ridge-front-scene figcaption { margin-top: .65rem; }
 #earlier-experiments { margin-block: 1.5rem; scroll-margin-top: 5rem; }
 #earlier-experiments > summary { cursor: pointer; font-weight: 650; }
+
+.whale-front-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem 1rem;
+}
