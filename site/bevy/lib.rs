@@ -175,6 +175,8 @@ fn guided(run: &Recording, second: f32) -> (Point, Point) {
 mod ridge;
 #[cfg(target_arch = "wasm32")]
 mod web;
+#[cfg(target_arch = "wasm32")]
+mod whale;
 
 #[cfg(test)]
 mod tests {

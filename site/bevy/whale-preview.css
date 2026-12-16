@@ -1,0 +1,54 @@
+.whale-watch{margin-inline:auto;width:min(100%,64rem);padding:clamp(.85rem,3vw,2rem) max(.75rem,env(safe-area-inset-right)) 2rem max(.75rem,env(safe-area-inset-left));line-height:1.55}
+.whale-watch a{color:var(--accent)}
+.whale-watch header{max-width:42rem;margin-bottom:1rem}
+.kicker{color:#9de3de;font-weight:700;letter-spacing:.15em;font-size:.72rem;margin:0 0 .6rem}
+.whale-watch h1{font-size:clamp(2rem,6vw,4rem);font-weight:680;line-height:1;letter-spacing:-.06em;margin:0 0 .75rem}
+.whale-watch header p:last-child{font-size:clamp(1rem,2.5vw,1.35rem);color:var(--text)}
+.transport{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.8rem}
+.whale-watch :is(button,input){font:inherit}
+.whale-watch button{min-height:44px;border:1px solid #88deda;border-radius:8px;padding:.5rem .85rem;background:var(--accent);color:#0b2631;font-weight:700}
+.whale-watch button:disabled{opacity:.55}.whale-watch input{width:100%;min-height:44px;accent-color:#99e7de}
+.whale-watch :is(output,dd){font-variant-numeric:tabular-nums}.whale-watch output{min-width:3rem;text-align:right}
+.whale-watch :focus-visible{outline:3px solid #ffcf85;outline-offset:4px}
+.status{color:#d6e5f8;min-height:1.6rem}
+.comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.whale-watch article{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(.65rem,3vw,1.25rem)}
+.whale-watch article[data-arm=relay]{border-color:#66a9a5}
+.whale-watch h2{font-size:clamp(1.1rem,3vw,1.4rem);line-height:1.2;margin:.3rem 0}
+.verdict{font-weight:650;color:#ffd39b;min-height:3em}
+.verdict[data-state=ready]{color:#b2f0e7}
+.whale-watch dl{display:grid;gap:.25rem;margin-bottom:0}
+.whale-watch dl div{display:flex;gap:.75rem;flex-wrap:wrap;justify-content:space-between}
+.whale-watch dt{color:#bfcee1}.whale-watch dd{margin:0}.note{color:#bfcee1;font-size:.9rem;max-width:51rem}
+@media(max-width:33rem){.comparison{gap:.55rem}.transport{gap:.55rem;grid-template-columns:auto minmax(0,1fr) auto}article .kicker{letter-spacing:.06em}}
+
+.chapters{display:flex;flex-wrap:wrap;gap:.45rem;margin-block:.5rem}
+.whale-watch .chapters button{background:#122939;color:#d3e1f3;border-color:#35546a;font-size:.85rem}
+@media(max-width:23rem){.transport{grid-template-columns:minmax(0,1fr) auto}.transport button{grid-column:1/-1}.chapters{gap:.3rem}.whale-watch .chapters button{padding-inline:.5rem}}
+.network{margin:.8rem 0;min-width:0;overflow:hidden;border:1px solid #345366;border-radius:9px;background:linear-gradient(#112e42,#0a1826)}
+.network svg{display:block;width:100%;height:auto}
+.network .seabed{fill:#254252}
+.network .network-node{fill:#d1ebf3;stroke:#102638;stroke-width:2}
+.network text{fill:#c4dce7;font:bold 11px system-ui;text-anchor:middle}
+.network-links path{stroke:#afbcd7;stroke-width:2.5;fill:none}
+.network-links path[data-payload=call_fragment]{stroke:#a4f3d7;stroke-width:3}
+.network-links path[data-payload=order]{stroke:#ffd39b}
+.network-links .receiver{fill:none;stroke:#c7e9f4;stroke-width:1.5}
+.network figcaption{padding:.5rem;font-size:.78rem;min-height:2.6em;color:#c7d9e9}
+.render-option{margin:1.25rem 0;border-block-start:1px solid #35546a;padding-block-start:1rem}
+.render-option summary{cursor:pointer;font-weight:700;display:list-item;min-height:44px;padding-block:.65rem;line-height:1.4}
+.whale-watch .viewer-heading{margin-top:1.75rem}
+#scene-3d{position:relative;margin-top:1rem;width:100%;height:clamp(160px,40vw,420px);border-radius:12px;overflow:hidden}
+#whale-canvas{display:block;width:100%;height:100%}
+.whale-watch select{max-width:100%;min-height:44px;background:#162c3b;color:#e5eff8;border:1px solid #527387;border-radius:8px;font:inherit;padding:.4rem .65rem}
+
+.scene-labels{position:absolute;inset:.75rem 0 auto;display:grid;grid-template-columns:1fr 1fr;pointer-events:none;text-align:center;font-size:.81rem;font-weight:650;color:var(--text)}
+#whale-rerun{width:100%;height:clamp(390px,62vh,720px);margin-top:1rem}
+
+.network-links path[data-delivered=false]{stroke:#8297ae;stroke-width:1.5;stroke-dasharray:3 4}
+
+/* Both columns share row heights even when a packet caption wraps. */
+@supports (grid-template-rows:subgrid) {
+  .comparison{row-gap:0}
+  .whale-watch article{display:grid;grid-row:span 5;grid-template-rows:subgrid}
+}
