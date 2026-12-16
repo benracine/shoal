@@ -22,9 +22,12 @@ async function coldLanding(browser, width, height) {
   page.on("request", request => fetched.push(request.url()));
   await page.goto(base);
   const ridge = page.getByRole("link", {name: "Watch the ridge replay", exact: true});
-  if (await ridge.count()) {
-    assert.equal(await ridge.getAttribute("href"), "./ridge.html?moment=relay");
-    const bounds = await ridge.boundingBox();
+  const whale = page.getByRole("link", {name: "Watch the two runs", exact: true});
+  const featured = (await whale.count()) ? whale : ridge;
+  if (await featured.count()) {
+    const href = (await whale.count()) ? "./whale-watch.html" : "./ridge.html?moment=relay";
+    assert.equal(await featured.getAttribute("href"), href);
+    const bounds = await featured.boundingBox();
     assert.ok(bounds && bounds.y + bounds.height <= height, `Ridge CTA below the fold at ${width}`);
     assert.equal(await page.locator("#earlier-experiments").getAttribute("open"), null);
     assert.ok(!fetched.some(url => engine.test(url)), "ridge must not load the engine or telemetry until chosen");
@@ -35,7 +38,7 @@ async function coldLanding(browser, width, height) {
   const hero = page.getByRole("link", {name: "Watch the comparison", exact: true});
   assert.equal(await hero.getAttribute("href"), "./reconnect-viewer.html?t=2400");
   const bounds = await hero.boundingBox();
-  assert.ok(bounds && ((await ridge.count()) > 0 || bounds.y + bounds.height <= height), `CTA below the fold at ${width}`);
+  assert.ok(bounds && ((await featured.count()) > 0 || bounds.y + bounds.height <= height), `CTA below the fold at ${width}`);
   assert.ok(await page.getByText("3.92 km", {exact: true}).isVisible());
   assert.ok(await page.getByText("0.11 km", {exact: true}).isVisible());
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);

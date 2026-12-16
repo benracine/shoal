@@ -92,12 +92,28 @@ if [ -n "${SHOAL_BEVY_WEB_DIR:-}" ]; then
         cp site/bevy/ridge.{html,js,css} "$SHOAL_BEVY_WEB_DIR/ridge-study.json" site/dist/
         PYTHONPATH=scripts python3 - <<'PYTHON'
 from pathlib import Path
-from render_docs import insert_site_header
+from render_docs import WHALE_WATCH, insert_site_header
 
 dist = Path("site/dist")
 home = dist / "index.html"
-intro = Path("site/bevy/ridge-front.html").read_text()
+front = "whale-front.html" if WHALE_WATCH else "ridge-front.html"
+intro = (Path("site/bevy") / front).read_text()
 head = home.read_text().replace("<!-- RIDGE_HOMEPAGE -->", intro)
+if WHALE_WATCH:
+    # Keep older viewers reachable without labeling the flagship as a Rerun page.
+    marker = "<!-- RENDERER_TABS -->"
+    head = head.replace(marker, "").replace(
+        "<summary>Earlier experiments</summary>",
+        '<summary>Earlier experiments</summary>\n'
+        '<p><a href="./ridge.html?moment=relay">Across the ridge</a></p>\n' + marker,
+    )
+    head = head.replace(
+        "<title>Shoal | Underwater glider simulation</title>",
+        "<title>Before the ship arrives · Shoal</title>",
+    ).replace(
+        "Ben Racine’s deterministic Rust simulation of underwater gliders sharing plume observations in 32-byte acoustic messages.",
+        "A Rust simulation comparing two ways underwater gliders can report suspected right whale calls before a ship arrives.",
+    )
 home.write_text(head.replace('<details id="earlier-experiments" open>', '<details id="earlier-experiments">'))
 page = dist / "ridge.html"
 page.write_text(insert_site_header(page.read_text(), site="./", page_id="bevy", bevy=True))
@@ -113,6 +129,11 @@ dist = Path("site/dist")
 preview = Path("site/bevy/index.html").read_text()
 (dist / "bevy-replay.html").write_text(insert_site_header(preview, site="./", page_id="bevy"))
 PYTHON
+fi
+
+if [ -n "${SHOAL_WHALE_WATCH_DIR:-}" ]; then
+    test -s site/dist/ridge.html # Preserve the previously published replay.
+    bash scripts/stage_whale_watch.sh site/dist "$SHOAL_WHALE_WATCH_DIR"
 fi
 
 PYTHONPATH=scripts python3 - <<'PYTHON'
