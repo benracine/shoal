@@ -25,3 +25,5 @@ An order receipt says the listening glider applied the instruction. It doesn't c
 This is a comparison of delivery policies on three scripted contact traces. It does not compute how sound bends around terrain or model vehicle motion. The watch retains its small set of calls through the scheduled upload; it does not estimate real-world queue expiry or detector performance. The calls and contact opportunities are synthetic, and the network drawings are schematics rather than measured tracks. The simulator neither locates a whale nor predicts a collision. The evidence threshold is inspired by [a published glider monitoring study](https://doi.org/10.1111/conl.13102); it is not an operational rule or a test of a real detector.
 
 The [study specification](../spec/SPEC-whale-watch.md) defines the full acceptance checks, including which effects the current prototype still leaves out.
+
+To see how the order and the evidence travel, read [How the messages move](whale-watch-architecture.md). To check the result against the requirements, read [How we checked it](whale-watch-verification.md).
