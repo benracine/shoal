@@ -29,6 +29,22 @@ async function check(browser, width, height) {
     assert.deepEqual(wasm, [], "replay must not fetch either engine before opt-in");
     await page.getByRole("button", { name: "Shore sends order" }).press("Enter");
     assert.match(await page.locator("#status").textContent(), /send possible whale calls ahead/);
+    const relay = page.locator('[data-arm="relay"]');
+    const seek = second => page.getByRole("slider", {name: "Mission time"}).evaluate((input, value) => {
+      input.value = String(value);
+      input.dispatchEvent(new Event("input", {bubbles: true}));
+    }, second);
+    await seek(2269); // A future fragment must not be counted even one second early.
+    assert.equal(await relay.locator(".calls").textContent(), "2 / 3");
+    assert.equal(await relay.locator(".partial").textContent(), "1 incomplete call");
+    assert.ok(await relay.locator(".partial").isVisible());
+    assert.equal(await relay.locator(".verdict").textContent(), "Waiting for evidence");
+    await seek(2270);
+    assert.equal(await relay.locator(".calls").textContent(), "3 / 3");
+    assert.ok(!await relay.locator(".partial").isVisible());
+    assert.equal(await relay.locator(".verdict").textContent(), "Ready at 37:50");
+    await seek(2269); // Scrubbing backwards must hide evidence that was not yet available.
+    assert.equal(await relay.locator(".verdict").textContent(), "Waiting for evidence");
     await page.getByRole("button", { name: "Ship arrives" }).press("Enter");
     assert.match(await page.locator("#status").textContent(), /Only the relay run/);
     assert.deepEqual(await page.locator(".verdict").allTextContents(),

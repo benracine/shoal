@@ -5,7 +5,7 @@ const time = document.getElementById("time"), play = document.getElementById("pl
 const clock = document.getElementById("clock"), status = document.getElementById("status");
 const panel = Object.fromEntries([...document.querySelectorAll("[data-arm]")].map(node => [
   node.dataset.arm, {
-    ...Object.fromEntries(["calls", "ack", "verdict"].map(key => [key, node.querySelector("." + key)])),
+    ...Object.fromEntries(["calls", "partial", "ack", "verdict"].map(key => [key, node.querySelector("." + key)])),
     network: makeNetwork(node.querySelector(".network"))
   }
 ]));
@@ -79,6 +79,8 @@ function paint(scene, second) {
     ui.network(state.link);
     sendPulse(key, state.link, second);
     ui.calls.textContent = `${state.complete} / 3`;
+    ui.partial.hidden = state.partial === 0;
+    ui.partial.textContent = state.partial === 1 ? "1 incomplete call" : `${state.partial} incomplete calls`;
     ui.ack.textContent = state.accepted ? "Received" : state.issued ? "Not yet received" : "Not sent";
     ui.verdict.textContent = state.ready === null
       ? second >= scene.deadline ? "Missed the deadline" : "Waiting for evidence"
@@ -100,6 +102,9 @@ function storyAt(scene, second, star, relay) {
     return `The ship enters the watch area. ${outcome}`;
   }
   if (relay.ready !== null && star.ready === null) return "The third complete call reaches shore through the relays. Direct only is still waiting.";
+  if (relay.partial && !star.partial && relay.ready === null) {
+    return "Shore has part of a call in the relay run. It can’t count it until the rest arrives.";
+  }
   if (second >= scene.calls[0]) return "Glider C has heard a possible call. Shore needs three complete calls before it can review the evidence.";
   if (relay.applied && !star.applied) return "A neighbor passes the order to Glider C. In the direct-only run, C hasn’t heard it.";
   if (second >= scene.order) return "Shore asks the gliders to send possible whale calls ahead of routine data.";

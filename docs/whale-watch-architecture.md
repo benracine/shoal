@@ -4,7 +4,7 @@ Shore issues one order: send possible whale calls ahead of routine survey data. 
 
 ## The order goes out
 
-The shore gateway transmits according to a fixed schedule. In the direct-only run a glider receives the order only when it can hear the gateway. With peer relay, a glider that gets the order can keep a copy and forward it in a later slot. The listener applies the order once. Its acknowledgment can travel back separately, so shore can learn that the order was applied without receiving any whale evidence.
+The shore gateway transmits according to a fixed schedule. In the direct-only run a glider receives the order only when it can hear the gateway. With peer relay, a glider that gets the order can keep a copy and forward it in a later slot. If the listener receives the order, it applies it once. Its acknowledgment can travel back separately, so shore can learn that the order was applied without receiving any whale evidence.
 
 ## Evidence comes back
 
