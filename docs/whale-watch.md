@@ -18,7 +18,7 @@ The calls, link opportunities, ship deadline and underwater airtime budget are t
 
 These are elapsed times from the start of the watch. In the ridge case, relay delivery gives shore 4 minutes and 10 seconds before the modeled ship arrival. Direct delivery comes 16 minutes after it. The other two cases tie: there's no need to relay when a direct path works, and a relay cannot invent a path when the listener cannot reach another node.
 
-An order receipt says the listening glider applied the instruction. It doesn't contain a call. Shore needs both pieces of each of three distinct calls from the same glider within a 15-minute observation window. The last call in the scripted series occurs at 36:00. In the ridge case the review-ready delay from that call is 1:50 with relay and 22:00 direct only.
+An order receipt says the listening glider applied the instruction. It doesn't contain a call. Shore needs both pieces of each of three distinct calls from the same glider within a 15-minute observation window. At 37:49 the relay run has two complete calls and part of a third. The last fragment reaches shore one second later. The last original call was recorded at 36:00. In the ridge case the review-ready delay from that call is 1:50 with relay and 22:00 direct only.
 
 ## What this shows, and what it doesn't
 
