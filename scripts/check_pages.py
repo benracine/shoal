@@ -409,7 +409,12 @@ def check_shared_header(dist: Path, page: Path, section: str, chapter: str = "")
     links = NAV_LINK.findall(picker[1])
     pages = DOC_PAGES
     if (dist / "whale-watch.html").is_file():
-        pages = (("Before the ship arrives", "docs/whale-watch.html"), *pages)
+        pages = (
+            ("Before the ship arrives", "docs/whale-watch.html"),
+            ("How the messages move", "docs/whale-watch-architecture.html"),
+            ("How we checked it", "docs/whale-watch-verification.html"),
+            *pages,
+        )
     assert [(label, resolve_local_link(dist, route, href)) for href, _, label in links] == list(pages), route
     assert [(label, value) for _, value, label in links if value] == [(chapter, "page")], route
 
@@ -449,9 +454,17 @@ def test_built_navigation(dist: Path) -> None:
     assert f'rel="next prefetch" href="{first}"' in (book / "index.html").read_text()
     assert 'rel="prev" href="index.html"' in (book / first).read_text()
     if first == "whale-watch.html":
-        for previous, following in (("whale-watch.html", "walkthrough.html"), ("walkthrough.html", "overview.html")):
+        for previous, following in (("whale-watch.html", "whale-watch-architecture.html"), ("whale-watch-architecture.html", "whale-watch-verification.html")):
             assert f'rel="next prefetch" href="{following}"' in (book / previous).read_text()
             assert f'rel="prev" href="{previous}"' in (book / following).read_text()
+        assert 'rel="next prefetch" href="../rustdoc/"' in (book / "whale-watch-verification.html").read_text()
+        assert 'rel="prev" href="index.html#earlier-experiments"' in (book / "walkthrough.html").read_text()
+        requirements, = (dist / "requirements").rglob("r7-whale-watch.sdoc.html")
+        trace = (book / "whale-watch-verification.html").read_text()
+        target = requirements.relative_to(dist).as_posix()
+        for index in range(1, 5):
+            assert f'href="../{target}#R7-{index}"' in trace
+            assert f'id="R7-{index}"' in requirements.read_text()
         check_shared_header(dist, dist / "whale-watch.html", "Viewers")
     for page in [book / "index.html", *(book / item for item in chapter_links)]:
         check_shared_header(dist, page, "Docs")
@@ -465,7 +478,7 @@ def test_built_navigation(dist: Path) -> None:
         assert all(f'id="{anchor}"' in text for anchor in anchors), route
     bevy = (dist / "bevy-replay.html").is_file()
     destinations = (
-        ("rustdoc/index.html", CHAPTERS[-1][1], ""),
+        ("rustdoc/index.html", "docs/whale-watch-verification.html" if first == "whale-watch.html" else CHAPTERS[-1][1], ""),
         ("index.html", "rustdoc/", "whale-watch.html" if first == "whale-watch.html" else "reconnect-viewer.html"),
         ("reconnect-viewer.html", "", "bevy-replay.html" if bevy else None),
     )
