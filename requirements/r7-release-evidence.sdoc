@@ -1,0 +1,47 @@
+[DOCUMENT]
+TITLE: R7 · Release evidence
+
+[GRAMMAR]
+IMPORT_FROM_FILE: requirements.sgra
+
+[REQUIREMENT]
+UID: R7
+LEVEL: L1
+STATUS: Proposed
+TITLE: Let readers verify what shipped
+STATEMENT: The published reconnect comparison shall let a reader identify the exact release and inspect its verification evidence.
+RATIONALE: A reviewer needs to distinguish what the current release actually checked from what the project plans to check.
+PRIORITY: P1
+SOURCE: Reader review of the published reconnect comparison
+
+[REQUIREMENT]
+UID: R7.1
+LEVEL: L2
+STATUS: Proposed
+TITLE: Open the evidence for the reconnect replay
+STATEMENT: When a reader opens the published reconnect comparison, the page shall offer a link labeled How this replay was checked. The linked page shall identify the release commit, the packaged browser replay data by SHA-256, and the requirement, test result, and build run for the recorded-arrival timing check.
+RATIONALE: A reader should be able to check what supports the replay without guessing which run, source revision, or test applies. The timing requirement is R3.6; this requirement governs showing the evidence, not the simulator behavior.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R7
+- TYPE: Parent
+  VALUE: D-SITE
+  ROLE: Design
+
+[REQUIREMENT]
+UID: R7.2
+LEVEL: L2
+STATUS: Proposed
+TITLE: Reject missing or mismatched release evidence
+STATEMENT: Before publishing the reconnect comparison, the release workflow shall reject a missing verification result, a failed or skipped recorded-arrival timing test, a receipt from a different release commit, or a receipt whose recording digest differs from the packaged replay data.
+RATIONALE: A stale receipt is worse than no receipt because it can make an unchecked result look verified. A skipped test cannot substantiate the release.
+PRIORITY: P1
+VERIFICATION: Test
+RELATIONS:
+- TYPE: Parent
+  VALUE: R7
+- TYPE: Parent
+  VALUE: D-SITE
+  ROLE: Design
