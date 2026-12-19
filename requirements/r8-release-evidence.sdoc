@@ -1,11 +1,13 @@
 [DOCUMENT]
-TITLE: R7 · Release evidence
+TITLE: R8 · Release evidence
+
 
 [GRAMMAR]
 IMPORT_FROM_FILE: requirements.sgra
 
+
 [REQUIREMENT]
-UID: R7
+UID: R8
 LEVEL: L1
 STATUS: Proposed
 TITLE: Let readers verify what shipped
@@ -14,8 +16,9 @@ RATIONALE: A reviewer needs to distinguish what the current release actually che
 PRIORITY: P1
 SOURCE: Reader review of the published reconnect comparison
 
+
 [REQUIREMENT]
-UID: R7.1
+UID: R8.1
 LEVEL: L2
 STATUS: Proposed
 TITLE: Open the evidence for the reconnect replay
@@ -25,13 +28,14 @@ PRIORITY: P1
 VERIFICATION: Test
 RELATIONS:
 - TYPE: Parent
-  VALUE: R7
+  VALUE: R8
 - TYPE: Parent
   VALUE: D-SITE
   ROLE: Design
 
+
 [REQUIREMENT]
-UID: R7.2
+UID: R8.2
 LEVEL: L2
 STATUS: Proposed
 TITLE: Reject missing or mismatched release evidence
@@ -41,7 +45,7 @@ PRIORITY: P1
 VERIFICATION: Test
 RELATIONS:
 - TYPE: Parent
-  VALUE: R7
+  VALUE: R8
 - TYPE: Parent
   VALUE: D-SITE
   ROLE: Design
