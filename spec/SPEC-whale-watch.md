@@ -50,6 +50,12 @@ The gliders listen passively. The simulation supplies synthetic calls and listen
 
 The command, sound recording and ship response are fictional. The first public comparison should show when evidence became ready for human review, not count whales saved or depict a predicted collision. The 15-minute evidence rule is inspired by a [published glider monitoring workflow](https://doi.org/10.1111/conl.13102); it is not NOAA certification or a rule for actual operations.
 
+## Local replay acceptance
+
+A checkout shall provide one command to run the locked whale-example tests, regenerate the flagship JSON and Rerun recording, and audit the JSON before publishing either local artifact. It shall leave the previous audited files alone when testing, generation, or the audit fails, and print the artifact locations after a successful run. The audit shall report the same matched cases and times as the public study.
+
+The optional native viewing command shall open the generated recording with the project's pinned Rerun version. A missing or mismatched viewer shall report how to proceed rather than attempting an install. No cloud runtime, full Pages build, or scenario configuration is required; dependency installation may need internet on first use. This workflow replays the fixed flagship experiment, not arbitrary operator-selected inputs.
+
 ## Rollout
 
 1. Agree on this specification and checks without changing the public front page.
