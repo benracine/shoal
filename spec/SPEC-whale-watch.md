@@ -38,6 +38,12 @@ Use three reproducible link cases: a blocked direct path with useful peer contac
 | W6 | The viewer reads both runs on one clock, shows actual links separately from transmission outcomes, and distinguishes command acknowledgment from partial and review-ready evidence. Caption all sound cues and keep playback intelligible when muted. |
 | W7 | README, homepage, docs, requirements, API links and viewer use the same names, measurements and limits. Existing study links and recordings still work. Switch the front page only after the recorded evidence and desktop/mobile playback pass the release gate. |
 
+### W3 split-relay verification fixture
+
+This is a focused test, not another published run. Give shore two complete calls from the listener. Then send the third call's ending through glider B twice, followed by its beginning through glider A. The retry must not count as a second fragment or make the watch ready. The matching beginning must trigger exactly one readiness event at its arrival, preserving its original observer, call ID, and observation time.
+
+Run the same fixture without the beginning and with a beginning that has the same call ID and observation time but names a different observer. Neither case may produce a readiness event. Exercise scheduling and delivery for both relay transmissions; do not change the public recording to make the fixture pass.
+
 ## Physical limits
 
 The gliders listen passively. The simulation supplies synthetic calls and listening outcomes; it does not synthesize a reliable detector or determine a whale's position. A ridge can obstruct the modeled direct modem path. Reflection, refraction, diffraction and platform noise can matter in real water. Do not use the modem's obstruction flag as a model for whale-call audibility. The replay represents an hours-long watch; short playback does not imply seconds-long surfacing cycles.
