@@ -26,14 +26,16 @@ page = page.replace(
     '<link rel="stylesheet" href="./navigation.css">\n'
     '<link rel="stylesheet" href="./whale-preview.css">',
 )
-target.write_text(insert_site_header(page, site="./", page_id="bevy", bevy=True))
+target.write_text(insert_site_header(page, site="./", page_id="whale-watch", bevy=True))
 if WHALE_WATCH:
     home = target.with_name("index.html")
     markup = home.read_text()
     start = markup.index('<section class="replay-guide page-turn-copy" aria-labelledby="whale-front-title">')
     stop = markup.index("</section>", start) + len("</section>")
-    replay = page.split('<main class="whale-watch">', 1)[1].split("</main>", 1)[0]
+    replay = page.split('<main class="whale-watch" data-page-turn>', 1)[1].split("</main>", 1)[0]
+    replay = replay.replace("<!-- SHARED_SITE_PAGER -->", "")
     scripts = page.split("</main>", 1)[1].split("</body>", 1)[0]
+    scripts = scripts.replace('<script src="./docs-keys.js" defer></script>', "")
     markup = markup[:start] + '<section class="whale-watch" aria-labelledby="whale-front-title">' + replay + "</section>" + markup[stop:]
     markup = markup.replace("</head>", '<link rel="stylesheet" href="./whale-preview.css">\n</head>')
     home.write_text(markup.replace("</body>", scripts + "</body>"))
