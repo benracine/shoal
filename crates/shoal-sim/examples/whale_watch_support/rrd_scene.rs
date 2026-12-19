@@ -1,9 +1,9 @@
-//! Native Rerun geometry for the ridge replay. Positions are schematic.
+//! Native Rerun geometry for the whale watch. Positions are schematic.
 use core::{error::Error, time::Duration};
 
 use rerun::{Arrows3D, Boxes3D, Clear, Points3D, RecordingStream, ViewCoordinates};
 
-use crate::{Event, Run};
+use crate::{ContactCase, Event, Run};
 
 const SHORE: [f32; 3] = [-2.15, 0.15, 0.06];
 const GLIDERS: [[f32; 3]; 3] = [[-1.0, -0.64, 0.20], [0.3, -0.55, -0.12], [1.95, -0.7, 0.12]];
@@ -25,17 +25,20 @@ const SIZES: [[f32; 3]; 4] = [
 ///
 /// # Errors
 /// Returns any Rerun logging error.
-fn geometry(rec: &RecordingStream, root: &str) -> Result<(), Box<dyn Error>> {
+fn geometry(rec: &RecordingStream, root: &str, case: ContactCase) -> Result<(), Box<dyn Error>> {
     rec.log_static(root, &ViewCoordinates::RIGHT_HAND_Y_UP())?;
-    rec.log_static(
-        format!("{root}/terrain"),
-        &Boxes3D::from_centers_and_sizes(CENTERS, SIZES).with_colors([
+    let terrain = if case == ContactCase::RidgeWindow {
+        Boxes3D::from_centers_and_sizes(CENTERS, SIZES).with_colors([
             [33, 62, 75],
             [47, 91, 104],
             [51, 108, 118],
             [47, 91, 104],
-        ]),
-    )?;
+        ])
+    } else {
+        Boxes3D::from_centers_and_sizes([[0.0, -1.45, 0.0]], [[5.15, 0.12, 2.7]])
+            .with_colors([[33, 62, 75]])
+    };
+    rec.log_static(format!("{root}/terrain"), &terrain)?;
     rec.log_static(
         format!("{root}/nodes"),
         &Points3D::new(GLIDERS)
@@ -58,7 +61,7 @@ pub(super) fn log(
     root: &str,
     clock: &'static str,
 ) -> Result<(), Box<dyn Error>> {
-    geometry(rec, root)?;
+    geometry(rec, root, run.case)?;
     let arrows = format!("{root}/delivered");
     for entry in &run.events {
         let Event::Sent {
@@ -195,6 +198,34 @@ pub(super) fn story(
             rec.set_time(clock, Duration::from_secs(u64::from(second)));
             rec.log("watch/story", &rerun::TextDocument::new(caption))?;
         }
+    }
+    Ok(())
+}
+
+/// Frame the selected control without reusing ridge captions or inferring paths.
+///
+/// # Errors
+/// Returns any Rerun logging error.
+pub(super) fn control_story(
+    rec: &RecordingStream,
+    recording: &crate::Recording,
+    case: ContactCase,
+    clock: &'static str,
+) -> Result<(), Box<dyn Error>> {
+    let (opening, deadline) = match case {
+        ContactCase::Clear => (
+            "Clear direct contact: the listening glider can reach shore underwater.",
+            "The ship enters the watch area. Both fleets got enough evidence in time.",
+        ),
+        ContactCase::Partition => (
+            "Complete partition: nobody can hear the listening glider underwater.",
+            "The ship enters the watch area. Neither fleet has enough evidence yet.",
+        ),
+        ContactCase::RidgeWindow => return Ok(()),
+    };
+    for (second, caption) in [(0, opening), (recording.deadline_s, deadline)] {
+        rec.set_time(clock, Duration::from_secs(u64::from(second)));
+        rec.log("watch/story", &rerun::TextDocument::new(caption))?;
     }
     Ok(())
 }

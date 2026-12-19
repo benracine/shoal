@@ -20,19 +20,39 @@ use crate::{ContactCase, DEADLINE_S, END_S, Event, LISTENER, Policy, Recording, 
 /// Shared clock for all traces.
 const CLOCK: &str = "watch_time";
 
-/// Render the three paired cases without requiring the viewer to choose entity paths.
-fn layout() -> Blueprint {
+/// Identify the selected case, keeping the entity paths used by the ridge artifact.
+fn case_details(case: ContactCase) -> (&'static str, &'static str, &'static str, &'static str) {
+    match case {
+        ContactCase::RidgeWindow => ("ridge", "Ridge shadow", "/ridge/calls", "/ridge/receipt"),
+        ContactCase::Clear => (
+            "clear",
+            "Clear direct contact",
+            "/clear/calls",
+            "/clear/receipt",
+        ),
+        ContactCase::Partition => (
+            "partition",
+            "Complete partition",
+            "/partition/calls",
+            "/partition/receipt",
+        ),
+    }
+}
+
+/// Open the selected native pair without requiring manual entity selection.
+fn layout(case: ContactCase) -> Blueprint {
+    let (_, label, calls, receipts) = case_details(case);
     let view = |title, origin: &'static str, maximum| {
         TimeSeriesView::new(title)
             .with_origin(origin)
             .with_defaults(&ScalarAxis::new().with_range(Range1D::new(0.0_f64, maximum)))
             .into()
     };
-    let ridge_scene = Horizontal::new([
-        Spatial3DView::new("Direct only · ridge schematic")
+    let scene = Horizontal::new([
+        Spatial3DView::new(format!("Direct only · {label}"))
             .with_origin("/scene/star")
             .into(),
-        Spatial3DView::new("Peer relay · ridge schematic")
+        Spatial3DView::new(format!("Peer relay · {label}"))
             .with_origin("/scene/relay")
             .into(),
     ]);
@@ -41,10 +61,10 @@ fn layout() -> Blueprint {
             TextDocumentView::new("Before the ship arrives")
                 .with_origin("/watch/story")
                 .into(),
-            ridge_scene.into(),
+            scene.into(),
             view(
-                "Ridge: complete calls at shore (of 3)",
-                "/ridge/calls",
+                "Selected case: complete calls at shore (of 3)",
+                calls,
                 3.1_f64,
             ),
             Horizontal::new([
@@ -53,8 +73,8 @@ fn layout() -> Blueprint {
             ])
             .into(),
             view(
-                "Ridge: shore has listener's order receipt (not whale evidence)",
-                "/ridge/receipt",
+                "Selected case: shore has listener's order receipt (not whale evidence)",
+                receipts,
                 1.05_f64,
             ),
         ])
@@ -73,12 +93,12 @@ fn layout() -> Blueprint {
 ///
 /// # Errors
 /// Returns an error if Rerun cannot log a sample.
-fn run_series(rec: &RecordingStream, run: &Run) -> Result<(), Box<dyn Error>> {
-    let case = match run.case {
-        ContactCase::RidgeWindow => "ridge",
-        ContactCase::Clear => "clear",
-        ContactCase::Partition => "partition",
-    };
+fn run_series(
+    rec: &RecordingStream,
+    run: &Run,
+    selected: ContactCase,
+) -> Result<(), Box<dyn Error>> {
+    let (case, _, _, _) = case_details(run.case);
     let (key, label, color) = match run.policy {
         Policy::Star => ("star", "Direct only", [255, 195, 131]),
         Policy::Relay => ("relay", "Peer relay", [124, 226, 203]),
@@ -124,7 +144,7 @@ fn run_series(rec: &RecordingStream, run: &Run) -> Result<(), Box<dyn Error>> {
         }
         rec.set_time(CLOCK, Duration::from_secs(u64::from(second)));
         rec.log(calls_path.as_str(), &Scalars::single(f64::from(complete)))?;
-        if run.case == ContactCase::RidgeWindow && last_count != Some(complete) {
+        if run.case == selected && last_count != Some(complete) {
             rrd_scene::shore(rec, &shore_path, complete)?;
             last_count = Some(complete);
         }
@@ -144,18 +164,24 @@ fn run_series(rec: &RecordingStream, run: &Run) -> Result<(), Box<dyn Error>> {
     clippy::redundant_pub_crate,
     reason = "the private example calls its Rerun writer from the crate root"
 )]
-pub(crate) fn write(recording: &Recording, path: &Path) -> Result<(), Box<dyn Error>> {
+pub(crate) fn write(
+    recording: &Recording,
+    path: &Path,
+    selected: ContactCase,
+) -> Result<(), Box<dyn Error>> {
+    let (_, label, _, _) = case_details(selected);
     let rec = RecordingStreamBuilder::new("shoal-whale-watch")
-        .with_blueprint(layout())
+        .with_blueprint(layout(selected))
         .save(path)?;
     rec.set_time(CLOCK, Duration::from_secs(u64::from(DEADLINE_S)));
     rec.log(
         "watch/deadline",
         &rerun::TextLog::new("The ship enters the watch area."),
     )?;
+    rec.log_static("watch/case", &rerun::TextDocument::new(label))?;
     for run in &recording.runs {
-        run_series(&rec, run)?;
-        if run.case == ContactCase::RidgeWindow {
+        run_series(&rec, run, selected)?;
+        if run.case == selected {
             let root = match run.policy {
                 Policy::Star => "scene/star",
                 Policy::Relay => "scene/relay",
@@ -163,7 +189,11 @@ pub(crate) fn write(recording: &Recording, path: &Path) -> Result<(), Box<dyn Er
             rrd_scene::log(&rec, run, root, CLOCK)?;
         }
     }
-    rrd_scene::story(&rec, recording, CLOCK)?;
+    if selected == ContactCase::RidgeWindow {
+        rrd_scene::story(&rec, recording, CLOCK)?;
+    } else {
+        rrd_scene::control_story(&rec, recording, selected, CLOCK)?;
+    }
     rec.flush_blocking()?;
     Ok(())
 }
