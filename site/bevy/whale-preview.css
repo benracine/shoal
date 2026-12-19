@@ -101,6 +101,14 @@
 .whale-watch #focus-3d[aria-pressed="true"]{background:#122939;color:#e5eff8}
 
 @media(max-width:25rem){
-  .whale-watch .watch-intro .kicker{margin-bottom:.25rem}
+  /* Keep the verdicts above the fold without shrinking the touch targets. */
+  .whale-watch .watch-intro .kicker{display:none}
+  .whale-watch .watch-intro{margin-bottom:.35rem}
+  .whale-watch .watch-intro h1{font-size:clamp(1.5rem,7.35vw,1.85rem);margin-bottom:.3rem}
+  .whale-watch .watch-intro > p{margin-block:.25rem}
+  .viewer-switch{margin-block:.25rem}
+  .whale-watch .chapters{margin-block:.3rem}
+  #whale-status{margin-block:.2rem}
+  .whale-watch article{padding-block:.5rem}
   .whale-watch .verdict{min-height:2.25em}
 }
