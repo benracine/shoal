@@ -20,6 +20,11 @@
     <input id="time" type="range" min="0" value="0" disabled aria-label="Mission time">
     <output id="clock" for="time">00:00</output>
   </section>
+  <div class="viewer-switch" role="tablist" aria-label="Replay view">
+    <button type="button" id="view-replay" role="tab" aria-controls="panel-replay" aria-selected="true">Replay</button>
+    <button type="button" id="view-bevy" role="tab" aria-controls="panel-bevy" aria-selected="false" tabindex="-1">Bevy</button>
+    <button type="button" id="view-rerun" role="tab" aria-controls="panel-rerun" aria-selected="false" tabindex="-1">Rerun</button>
+  </div>
   <div class="chapters" role="group" aria-label="Key moments">
     <button id="order" disabled>Shore sends order</button>
     <button id="applied" disabled>C applies it</button>
@@ -33,7 +38,22 @@
     <article data-arm="star"><h2>Direct only</h2><p class="verdict">Waiting for evidence</p><dl><div><dt>Calls at shore</dt><dd><span class="calls">0 / 3</span><small class="partial" hidden></small></dd></div><div><dt>Order applied on C</dt><dd class="applied">Not sent</dd></div><div><dt>Shore knows C applied it</dt><dd class="ack">Not sent</dd></div></dl><figure class="network"></figure></article>
     <article data-arm="relay"><h2>Peer relay</h2><p class="verdict">Waiting for evidence</p><dl><div><dt>Calls at shore</dt><dd><span class="calls">0 / 3</span><small class="partial" hidden></small></dd></div><div><dt>Order applied on C</dt><dd class="applied">Not sent</dd></div><div><dt>Shore knows C applied it</dt><dd class="ack">Not sent</dd></div></dl><figure class="network"></figure></article>
   </section>
-  <p class="note network-key">Solid lines: delivered. Dashed: available but not used. The diagrams show traffic, not glider positions or sound paths.</p>
+  <div id="panel-replay" role="tabpanel" aria-labelledby="view-replay" tabindex="0">
+    <p class="note network-key">Solid lines: delivered. Dashed: available but not used. The diagrams show traffic, not glider positions or sound paths.</p>
+  </div>
+  <div id="panel-bevy" role="tabpanel" aria-labelledby="view-bevy" tabindex="0" hidden>
+    <button id="focus-3d" type="button" aria-pressed="false" hidden>Peer-relay close-up</button>
+    <div id="scene-3d" hidden>
+      <div class="scene-labels" aria-hidden="true"><span>Direct only</span><span>Peer relay</span><span class="scene-focus">Peer relay close-up</span></div>
+      <canvas id="whale-canvas" aria-label="3D network schematic"></canvas>
+    </div>
+    <p id="status-3d" role="status"></p>
+    <p class="note">Glider positions are schematic. Close-up follows the latest relay delivery.</p>
+  </div>
+  <div id="panel-rerun" role="tabpanel" aria-labelledby="view-rerun" tabindex="0" hidden>
+    <p id="whale-rerun-status" role="status"></p>
+    <div id="whale-rerun" hidden></div>
+  </div>
   <nav class="watch-links" aria-label="Study and verification">
     <a href="./docs/whale-watch.html">Read the study</a>
     <a href="./docs/whale-watch-verification.html">How we checked it</a>
@@ -49,25 +69,6 @@
     </select>
     <p id="link-description">A ridge blocks the direct path from the listening glider. Nearby gliders have brief contact.</p>
   </details>
-  <h2 class="viewer-heading">Inspect the recordings</h2>
-  <details class="render-option">
-    <summary>View the 3D network in Bevy</summary>
-    <p>Direct only is on the left; peer relay is on the right. In close-up, the camera follows the relay run's latest recorded evidence delivery, or frames the listening glider between deliveries. Positions are schematic.</p>
-    <button id="load-3d" type="button">Load Bevy view</button>
-    <button id="focus-3d" type="button" aria-pressed="false" hidden>Peer-relay close-up</button>
-    <div id="scene-3d" hidden>
-      <div class="scene-labels" aria-hidden="true"><span>Direct only</span><span>Peer relay</span><span class="scene-focus">Peer relay close-up</span></div>
-      <canvas id="whale-canvas" aria-label="3D network schematic"></canvas>
-    </div>
-    <p id="status-3d" role="status"></p>
-  </details>
-  <details class="render-option">
-    <summary>Inspect the ridge run in Rerun</summary>
-    <p>Orbit the direct and relay ridge runs in 3D. This recording does not switch with the quick replay’s link condition.</p>
-    <button id="open-whale-rerun" type="button">Open Rerun</button>
-    <p id="whale-rerun-status" role="status"></p>
-    <div id="whale-rerun" hidden></div>
-  </details>
   <details class="render-option">
     <summary>What the replay shows</summary>
     <p class="note">Both runs get the same calls, contact opportunities and airtime. In the ridge case, relay uses 46 more repeat transmissions. Shore needs three complete calls; an order receipt doesn’t count.</p>
@@ -79,6 +80,5 @@
   </nav>
 </main>
 <script type="module" src="./whale-preview.mjs"></script>
-<script type="module" src="./whale-rerun.mjs"></script>
 </body>
 </html>

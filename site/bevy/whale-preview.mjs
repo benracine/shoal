@@ -1,4 +1,5 @@
 import {makeNetwork} from "./whale-network.mjs";
+import {showRerun} from "./whale-rerun.mjs";
 import {atTime, loadWatch} from "./whale-timeline.mjs";
 
 const time = document.getElementById("time"), play = document.getElementById("play");
@@ -43,11 +44,10 @@ function sendPulse(arm, link, second) {
 }
 
 function enhance(scene) {
-  const button = document.getElementById("load-3d");
-  button.addEventListener("click", async () => {
+  let loading;
+  return () => loading ??= (async () => {
     const message = document.getElementById("status-3d");
     const canvas = document.getElementById("scene-3d");
-    button.disabled = true;
     message.textContent = "Loading the 3D network…";
     try {
       const runtime = await import("./bevy-runtime/shoal_bevy_preview.js");
@@ -84,9 +84,51 @@ function enhance(scene) {
       message.textContent = "3D network loaded. It follows the same replay clock.";
     } catch {
       canvas.hidden = true;
-      message.textContent = "3D is unavailable here. The replay above still works.";
+      message.textContent = "3D is unavailable here. Switch to Replay to keep watching.";
     }
+  })();
+}
+
+function bindViews(loadBevy) {
+  const row = document.querySelector(".viewer-switch");
+  const root = row.closest(".whale-watch");
+  const tabs = [...row.querySelectorAll("[role=tab]")];
+  let current = 0, touch;
+  const show = (index, moveFocus = false) => {
+    current = Math.max(0, Math.min(tabs.length - 1, index));
+    for (const [i, tab] of tabs.entries()) {
+      const active = i === current;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
+    }
+    root.dataset.view = tabs[current].id.slice(5);
+    if (moveFocus) tabs[current].focus();
+    if (current === 1) void loadBevy();
+    if (current === 2) { stop(); void showRerun(linkCase, Number(time.value)); }
+  };
+  tabs.forEach((tab, i) => tab.addEventListener("click", () => show(i)));
+  row.addEventListener("keydown", event => {
+    const next = {ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: tabs.length - 1}[event.key];
+    if (next === undefined || event.altKey || event.ctrlKey || event.shiftKey || event.metaKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    show(next, true);
   });
+  row.addEventListener("touchstart", event => {
+    touch = event.touches.length === 1 ? event.touches[0] : undefined;
+  }, {passive: true});
+  row.addEventListener("touchcancel", () => { touch = undefined; });
+  row.addEventListener("touchend", event => {
+    if (!touch) return;
+    const {clientX, clientY} = event.changedTouches[0];
+    const x = clientX - touch.clientX, y = clientY - touch.clientY;
+    touch = undefined;
+    if (Math.abs(x) < 42 || Math.abs(x) < 1.5 * Math.abs(y)) return;
+    event.preventDefault();
+    show(current + (x < 0 ? 1 : -1));
+  }, {passive: false});
+  return () => { if (current === 2) void showRerun(linkCase, Number(time.value)); };
 }
 
 function paint(scene, second) {
@@ -174,7 +216,7 @@ try {
   beats = moments(scene);
   updateChapters(beats);
   paint(scene, 0);
-  enhance(scene);
+  const refreshViewer = bindViews(enhance(scene));
   casePicker.disabled = false;
   casePicker.addEventListener("change", () => {
     if (!scene.pairs.has(casePicker.value)) return;
@@ -185,8 +227,9 @@ try {
     document.getElementById("link-description").textContent = caseNotes[linkCase];
     renderedSecond = -1;
     paint(scene, Number(time.value));
+    refreshViewer();
   });
-  const seek = second => { stop(); paint(scene, second); };
+  const seek = second => { stop(); paint(scene, second); refreshViewer(); };
   time.addEventListener("input", () => seek(Number(time.value)));
   for (const [id, button] of Object.entries(chapters)) {
     button.addEventListener("click", () => {
@@ -199,6 +242,7 @@ try {
     // From the opening, start when shore sends the order.
     const origin = current === 0 || current >= scene.endS ? scene.order : current;
     paint(scene, origin);
+    refreshViewer();
     const next = [beats.ready, beats.deadline]
       .filter(second => second !== null && second > origin)
       .sort((a, b) => a - b)[0] ?? scene.endS;
@@ -208,7 +252,7 @@ try {
       const second = Math.min(next, Math.floor(origin + (now - start) * .1));
       paint(scene, second);
       if (second < next) frame = requestAnimationFrame(tick);
-      else stop();
+      else { stop(); refreshViewer(); }
     }
     frame = requestAnimationFrame(tick);
   });
