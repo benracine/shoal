@@ -461,6 +461,13 @@ def test_built_navigation(dist: Path) -> None:
         assert 'rel="prev" href="index.html#earlier-experiments"' in (book / "walkthrough.html").read_text()
         requirements, = (dist / "requirements").rglob("r7-whale-watch.sdoc.html")
         trace = (book / "whale-watch-verification.html").read_text()
+        assert "<table" not in trace, "each verification entry must fit without table scrolling"
+        test_sources = re.findall(
+            r'href="https://github[.]com/benracine/shoal/blob/[^/]+/crates/shoal-sim/examples/'
+            r'whale_watch[^"]+#L[0-9]+-L[0-9]+"',
+            trace,
+        )
+        assert len(test_sources) == 7, "the verification chapter must link all seven named test sources"
         target = requirements.relative_to(dist).as_posix()
         for index in range(1, 5):
             assert f'href="../{target}#R7-{index}"' in trace
@@ -500,6 +507,12 @@ def test_built_navigation(dist: Path) -> None:
 
     rustdoc = dist / "rustdoc"
     api_index = (rustdoc / "index.html").read_text()
+    if first == "whale-watch.html":
+        assert 'id="whale-source"' in api_index
+        assert 'href="../docs/whale-watch-verification.html"' in api_index
+        assert all(name in api_index for name in ("whale_watch.rs#", "evidence.rs#", "rrd.rs#"))
+    else:
+        assert 'id="whale-source"' not in api_index
     frame = '<iframe class="rustdoc-frame" name="shoal-rustdoc" src="./shoal_environment/" title="Shoal API reference"></iframe>'
     assert frame in api_index, "API must open the generated environment reference inline"
     crates = ["shoal_environment", "shoal_protocol", "shoal_sim", "shoal_vehicle"]

@@ -46,7 +46,9 @@ HUB_SRC = "docs/README.md"
 PUBLISHED = {src: dest for src, dest, _ in DOCS}
 GITHUB = "https://github.com/benracine/shoal"
 GITHUB_TREE = f"{GITHUB}/tree/main"
-GITHUB_BLOB = f"{GITHUB}/blob/main"
+BUILD_REVISION = os.environ.get("GITHUB_SHA", "")
+GITHUB_REF = BUILD_REVISION if re.fullmatch(r"[0-9a-f]{40}", BUILD_REVISION) else "main"
+GITHUB_BLOB = f"{GITHUB}/blob/{GITHUB_REF}"
 
 ADRS = [
     (
@@ -286,6 +288,25 @@ def crate_links(*, prefix: str, current: str = "", target: str = "") -> str:
     return "".join(links)
 
 
+def whale_api_guide() -> str:
+    """Link to the executable example instead of implying it is a library API."""
+    if not WHALE_WATCH:
+        return ""
+    source = f"{GITHUB_BLOB}/crates/shoal-sim/examples"
+    return f"""
+<section class="api-source" aria-labelledby="whale-source">
+<h2 id="whale-source">Source for the whale watch</h2>
+<p>The flagship replay comes from a Rust example. Start here to follow an order out and call evidence back.</p>
+<ul>
+<li><a href="{source}/whale_watch.rs#L315-L367">Apply an order and confirm it at shore</a></li>
+<li><a href="{source}/whale_watch_support/evidence.rs#L100-L134">Reassemble call fragments and decide when shore has enough evidence</a></li>
+<li><a href="{source}/whale_watch_support/rrd.rs#L147-L170">Write the paired runs to Rerun</a></li>
+</ul>
+<p><a href="../docs/whale-watch-verification.html">Read the requirements and tests</a></p>
+</section>
+""".strip()
+
+
 def add_rustdoc_navigation(root: Path) -> None:
     """Give generated pages a way back without changing Rustdoc's search or layout."""
     content = re.compile(r'<section id="main-content"[^>]*>')
@@ -315,7 +336,9 @@ def add_rustdoc_navigation(root: Path) -> None:
             page_path.write_text(updated)
     landing = ROOT / "site" / "rustdoc-index.html"
     (root / "index.html").write_text(
-        insert_site_header(landing.read_text(), site="../", page_id="rustdoc").replace(
+        insert_site_header(landing.read_text(), site="../", page_id="rustdoc")
+        .replace("<!-- WHALE_API_GUIDE -->", whale_api_guide())
+        .replace(
             "<!-- CRATE_RAIL -->",
             '<nav class="section-switcher crate-rail" aria-label="Rust crates">'
             '<span class="section-switcher-title" aria-hidden="true">Crates</span>'
@@ -541,11 +564,13 @@ def prep_chapter(markdown: str, name: str, site_root: Path) -> str:
             1,
         )
     if name == "whale-watch-verification.html":
-        markdown = markdown.replace(
-            "<!-- WHALE_VERIFICATION_ARTIFACTS -->",
-            '[Audit results](../whale-evidence.json) · [Rerun recording](../whale-watch.rrd)',
-            1,
-        )
+        evidence = "[Audit results](../whale-evidence.json) · [Rerun recording](../whale-watch.rrd)"
+        if WHALE_WATCH and os.environ.get("SHOAL_WHALE_DEADLINE_RECEIPT") == "1":
+            evidence += (
+                "\n\n[Passing deadline test from this build](../whale-deadline-receipt.json)"
+                " · Covers the deadline boundary, not the separate surfacing fallback."
+            )
+        markdown = markdown.replace("<!-- WHALE_VERIFICATION_ARTIFACTS -->", evidence, 1)
     if name == "walkthrough.html" and (site_root / "navigation-drift.svg").is_file():
         evidence = ('<figure><img src="../navigation-drift.svg" alt="Final plume estimates and the true center.">'
                     '</figure>\n\n<a href="../navigation-drift.rrd" download>Download the Rerun recording</a>'

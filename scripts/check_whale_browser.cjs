@@ -14,13 +14,10 @@ async function check(browser, width, height) {
   });
   try {
     await page.goto(base, {waitUntil: "domcontentloaded"});
-    const cta = page.getByRole("link", { name: "Watch the two runs", exact: true });
-    const bounds = await cta.boundingBox();
-    assert.ok(bounds && bounds.y + bounds.height <= height, `CTA below the fold at ${width}`);
-    assert.equal(await page.getByRole("navigation", {name: "Replay renderers"}).count(), 0,
+    assert.ok(!await page.getByRole("navigation", {name: "Replay renderers"}).isVisible(),
       "legacy renderers are not in the flagship's first view");
     assert.ok(await page.getByRole("heading", {name: "Before the ship arrives"}).isVisible());
-    await cta.click();
+    assert.match(await page.locator(".watch-result").textContent(), /Relay 37:50.*Direct 58:00.*Deadline 42:00/);
     const play = page.getByRole("button", {name: "Play comparison"});
     await page.waitForFunction(() => !document.querySelector("#play").disabled);
     const playBounds = await play.boundingBox();
@@ -28,37 +25,59 @@ async function check(browser, width, height) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     assert.deepEqual(wasm, [], "replay must not fetch either engine before opt-in");
     await page.getByRole("button", { name: "Shore sends order" }).press("Enter");
-    assert.match(await page.locator("#status").textContent(), /send possible whale calls ahead/);
+    assert.match(await page.locator("#whale-status").textContent(), /send possible whale calls ahead/);
     const relay = page.locator('[data-arm="relay"]');
     const seek = second => page.getByRole("slider", {name: "Mission time"}).evaluate((input, value) => {
       input.value = String(value);
       input.dispatchEvent(new Event("input", {bubbles: true}));
     }, second);
+    await page.getByRole("button", {name: "C applies it", exact: true}).click();
+    assert.equal(await page.locator("#clock").textContent(), "20:30");
+    assert.equal(await relay.locator(".applied").textContent(), "Applied");
+    assert.equal(await relay.locator(".ack").textContent(), "No confirmation");
+    const topAtApplication = (await page.locator(".comparison").boundingBox()).y;
+    await page.getByRole("button", {name: "Shore finds out", exact: true}).click();
+    assert.equal(await page.locator("#clock").textContent(), "36:20");
+    assert.equal(await relay.locator(".ack").textContent(), "Confirmed");
+    assert.equal(await relay.locator(".verdict").textContent(), "Waiting for evidence");
+    assert.equal((await page.locator(".comparison").boundingBox()).y, topAtApplication);
+    await seek(2179);
+    assert.equal(await relay.locator(".ack").textContent(), "No confirmation");
     await seek(2269); // A future fragment must not be counted even one second early.
     assert.equal(await relay.locator(".calls").textContent(), "2 / 3");
     assert.equal(await relay.locator(".partial").textContent(), "1 incomplete call");
     assert.ok(await relay.locator(".partial").isVisible());
     assert.equal(await relay.locator(".verdict").textContent(), "Waiting for evidence");
-    await seek(2270);
+    await play.click();
+    await page.waitForFunction(() => document.querySelector("#clock").value === "37:50"
+      && document.querySelector("#play").textContent === "Play comparison");
     assert.equal(await relay.locator(".calls").textContent(), "3 / 3");
     assert.ok(!await relay.locator(".partial").isVisible());
     assert.equal(await relay.locator(".verdict").textContent(), "Ready at 37:50");
     await seek(2269); // Scrubbing backwards must hide evidence that was not yet available.
     assert.equal(await relay.locator(".verdict").textContent(), "Waiting for evidence");
     await page.getByRole("button", { name: "Ship arrives" }).press("Enter");
-    assert.match(await page.locator("#status").textContent(), /Only the relay run/);
+    assert.match(await page.locator("#whale-status").textContent(), /Only the relay run/);
     assert.deepEqual(await page.locator(".verdict").allTextContents(),
       ["Missed the deadline", "Ready at 37:50"]);
+    for (const verdict of await page.locator(".verdict").all()) {
+      const bounds = await verdict.boundingBox();
+      assert.ok(bounds.y + bounds.height <= height, `Verdict below fold at ${width}`);
+    }
     await page.getByText("Compare the other link conditions").click();
     await page.getByLabel("Underwater links").selectOption("clear");
     assert.deepEqual(await page.locator(".verdict").allTextContents(),
       ["Ready at 37:20", "Ready at 37:20"]);
     await page.getByLabel("Underwater links").selectOption("partition");
+    assert.ok(await page.getByRole("button", {name: "C applies it", exact: true}).isDisabled());
+    assert.ok(await page.getByRole("button", {name: "Shore finds out", exact: true}).isDisabled());
     assert.deepEqual(await page.locator(".verdict").allTextContents(),
       ["Missed the deadline", "Missed the deadline"]);
     await page.getByRole("button", { name: "Surface upload" }).press("Enter");
     assert.deepEqual(await page.locator(".verdict").allTextContents(),
       ["Arrived late at 58:00", "Arrived late at 58:00"]);
+    assert.equal(await page.getByRole("link", {name: "How we checked it", exact: true}).getAttribute("href"),
+      "./docs/whale-watch-verification.html");
     const doc = await page.request.get(url("docs/whale-watch.html"));
     assert.ok(doc.ok());
     const chapter = await doc.text();
@@ -77,7 +96,7 @@ async function check(browser, width, height) {
       await page.getByText("View the 3D network in Bevy", {exact: true}).click();
       await page.getByRole("button", {name: "Load Bevy view"}).click();
       await page.getByText("3D is unavailable here. The replay above still works.", {exact: true}).waitFor();
-      await page.getByText("Inspect the data in Rerun", {exact: true}).click();
+      await page.getByText("Inspect the ridge run in Rerun", {exact: true}).click();
       await page.getByRole("button", {name: "Open Rerun"}).click();
       await page.getByText("Rerun couldn’t open here. You can still download the recording.", {exact: true}).waitFor();
       await page.getByLabel("Underwater links").selectOption("ridge_window");
@@ -85,6 +104,9 @@ async function check(browser, width, height) {
       assert.deepEqual(await page.locator(".verdict").allTextContents(),
         ["Missed the deadline", "Ready at 37:50"], "basic replay survives either embed failing");
     }
+    await page.goto(url("whale-watch.html"), {waitUntil: "domcontentloaded"});
+    await page.waitForFunction(() => !document.querySelector("#play").disabled);
+    assert.equal(await page.getByRole("button", {name: "Play comparison"}).count(), 1);
   } finally {
     await page.close();
   }
