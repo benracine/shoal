@@ -1,0 +1,5 @@
+# Native Rerun views for all whale-watch cases
+
+Use the same six Rust runs and same watch-time clock already exported to the browser. Keep `whale-watch.rrd` at its existing URL and opening on the ridge. Add `whale-watch-clear.rrd` and `whale-watch-partition.rrd`, each opening on its corresponding paired 3D view and identifying the case in its own caption. Every arrow comes from the case's recorded deliveries; no path, missed frame, or different case may produce an arrow. Control scenes use the same schematic node positions and a plain floor; they do not model a different physical ocean.
+
+The clear pair both reaches review-ready at 37:20; the partition pair both waits until 58:00; the ridge pair retains 58:00 and 37:50 for direct and relay. Auditing a file as the wrong case must fail on case-specific metadata, not merely on the presence of a similarly named plot. Staging must require all three files and fingerprint them with the replay. Existing invocations that request only JSON or JSON plus the ridge file keep working. The simulation, JSON format, and public recording contents do not change.
