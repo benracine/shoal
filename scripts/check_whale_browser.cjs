@@ -95,12 +95,33 @@ async function check(browser, width, height) {
     const hubMarkup = await hub.text();
     assert.ok(hubMarkup.includes('href="../whale-watch.html">Watch the two runs'));
     assert.ok(hubMarkup.includes('href="whale-watch.html#what-arrives-at-shore">Read the results'));
+    if (width === 1440) {
+      const loaded = [];
+      page.on("response", response => {
+        if (/\.rrd$/.test(response.url()) && response.ok()) loaded.push(response.url());
+      });
+      const picker = page.getByLabel("Underwater links");
+      await tabs.getByRole("tab", {name: "Rerun"}).click();
+      for (const [value, title, asset] of [
+        ["partition", "Complete partition", /whale-watch-partition(?:-[0-9a-f]+)?\.rrd$/],
+        ["clear", "Clear direct contact", /whale-watch-clear(?:-[0-9a-f]+)?\.rrd$/],
+        ["ridge_window", "Ridge shadow", /whale-watch(?:-[0-9a-f]+)?\.rrd$/],
+      ]) {
+        await picker.selectOption(value);
+        await page.getByRole("button", {name: "Ship arrives"}).click();
+        await page.getByText(`Rerun: ${title}, paused at the replay time. Orbit or scrub inside it.`, {exact: true})
+          .waitFor({timeout: 25000});
+        assert.equal(await page.locator("#clock").textContent(), "42:00");
+        assert.ok(loaded.some(location => asset.test(location)), `Missing loaded Rerun asset for ${title}`);
+        assert.ok(await page.locator("#whale-rerun canvas").first().isVisible());
+      }
+    }
     if (width === 390) {
       await page.route("**/bevy-runtime/shoal_bevy_preview.js", route => route.abort());
       await page.route("**/vendor/web-viewer/index.js", route => route.abort());
-      // The native recording must not silently switch an active non-ridge case.
+      // A native renderer failure must preserve the current case and replay time.
       await tabs.getByRole("tab", {name: "Rerun"}).click();
-      await page.getByText(/Rerun has a recording for Ridge shadow only/).waitFor();
+      await page.getByText(/Rerun couldn’t open Complete partition/).waitFor();
       assert.equal(await page.locator("#clock").textContent(), "58:00");
       assert.equal(await page.locator("#link-case").inputValue(), "partition");
       // A left-arrow and a left swipe both advance to the adjacent view in their direction.
@@ -120,7 +141,7 @@ async function check(browser, width, height) {
       assert.equal(await tabs.getByRole("tab", {name: "Bevy"}).getAttribute("aria-selected"), "true");
       await page.getByLabel("Underwater links").selectOption("ridge_window");
       await tabs.getByRole("tab", {name: "Rerun"}).click();
-      await page.getByText("Rerun couldn’t open here. Switch to Replay or download the recording.", {exact: true}).waitFor();
+      await page.getByText("Rerun couldn’t open Ridge shadow. Switch to Replay or download the recording.", {exact: true}).waitFor();
       await tabs.getByRole("tab", {name: "Replay"}).click();
       await page.getByRole("button", {name: "Ship arrives"}).click();
       assert.deepEqual(await page.locator(".verdict").allTextContents(),

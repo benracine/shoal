@@ -12,10 +12,18 @@ from pathlib import Path
 
 ROW = re.compile(r"PT(\d+)S\s*┆\s*\[([0-3]\.0)\]")
 CASES = {"ridge_window": "ridge", "clear": "clear", "partition": "partition"}
+LABELS = {"ridge_window": "Ridge shadow", "clear": "Clear direct contact", "partition": "Complete partition"}
 
 
-def check(runner: str, recording: Path, ledger: Path) -> None:
+def check(runner: str, recording: Path, ledger: Path, case: str, *, legacy: bool = False) -> None:
     subprocess.run([runner, "rrd", "verify", str(recording)], check=True)
+    if not legacy:
+        metadata = subprocess.check_output(
+            [runner, "rrd", "print", "-vvv", "--entity", "/watch/case", str(recording)],
+            text=True,
+        )
+        if LABELS[case] not in metadata:
+            raise ValueError(f"{recording}: wrong 3D case, expected {LABELS[case]}")
     model = json.loads(ledger.read_text())
     for run in model["runs"]:
         entity = f"/{CASES[run['case']]}/calls/{run['policy']}"
@@ -30,7 +38,7 @@ def check(runner: str, recording: Path, ledger: Path) -> None:
         if ready != run["ready_s"]:
             raise ValueError(f"{entity}: Rerun has {ready}, ledger has {run['ready_s']}")
         print(f"{entity}: ready at {ready if ready is not None else 'never'}")
-        if run["case"] == "ridge_window":
+        if run["case"] == case:
             scene = f"/scene/{run['policy']}/delivered"
             geometry = subprocess.check_output(
                 [runner, "rrd", "print", "-v", "--entity", scene, str(recording)],
@@ -53,5 +61,7 @@ if __name__ == "__main__":
     parser.add_argument("recording", type=Path)
     parser.add_argument("ledger", type=Path)
     parser.add_argument("--rerun", default="rerun")
+    parser.add_argument("--case", choices=CASES)
     options = parser.parse_args()
-    check(options.rerun, options.recording, options.ledger)
+    check(options.rerun, options.recording, options.ledger,
+          options.case or "ridge_window", legacy=options.case is None)
