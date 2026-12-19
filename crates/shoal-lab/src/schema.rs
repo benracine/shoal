@@ -312,6 +312,11 @@ mod tests {
     // The decision is A || B, where A is runs > 48 and B is hours > 144.
     // (false, false) accepts 48 one-hour runs.
     // (true, false) rejects 50 one-hour runs. Only A changes; Rust skips B.
+    /// Checks that the run-count limit can reject a batch on its own.
+    ///
+    /// # Panics
+    ///
+    /// Panics if either boundary case returns an unexpected validation result.
     /// @relation(R6.2, scope=function)
     #[test]
     fn batch_budget_mcdc_run_limit_independently_rejects() {
@@ -324,6 +329,11 @@ mod tests {
 
     // (false, false) accepts 12 twelve-hour runs (144 hours).
     // (false, true) rejects 14 twelve-hour runs (168 hours). Only B changes.
+    /// Checks that the simulated-time limit can reject a batch on its own.
+    ///
+    /// # Panics
+    ///
+    /// Panics if either boundary case returns an unexpected validation result.
     /// @relation(R6.2, scope=function)
     #[test]
     fn batch_budget_mcdc_hour_limit_independently_rejects() {
