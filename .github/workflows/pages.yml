@@ -170,8 +170,19 @@ jobs:
         run: |
           mkdir -p output/whale
           cargo test --locked -p shoal-sim --example whale_watch
-          cargo run --locked -p shoal-sim --example whale_watch -- output/whale/whale-recording.json output/whale/whale-watch.rrd
+          cargo run --locked -p shoal-sim --example whale_watch -- output/whale/whale-recording.json output/whale/whale-watch.rrd output/whale/whale-watch-clear.rrd output/whale/whale-watch-partition.rrd
           python3 scripts/check_whale_recording.py output/whale/whale-recording.json
+          python3 -m pip install rerun-sdk==0.45.0
+          python3 scripts/check_whale_rrd.py output/whale/whale-watch.rrd output/whale/whale-recording.json --case ridge_window
+          python3 scripts/check_whale_rrd.py output/whale/whale-watch-clear.rrd output/whale/whale-recording.json --case clear
+          python3 scripts/check_whale_rrd.py output/whale/whale-watch-partition.rrd output/whale/whale-recording.json --case partition
+          # Reject the ridge recording even though it carries the clear case's scalar series.
+          if python3 scripts/check_whale_rrd.py output/whale/whale-watch.rrd output/whale/whale-recording.json --case clear >wrong-case.log 2>&1; then
+            echo "A mismatched recording unexpectedly passed"
+            exit 1
+          fi
+          grep -F 'wrong 3D case, expected Clear direct contact' wrong-case.log
+          rm wrong-case.log
       - name: Build the static site
         env:
           SHOAL_RUSTDOC_DIR: ${{ github.workspace }}/target/doc
