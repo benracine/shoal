@@ -1,10 +1,8 @@
 [DOCUMENT]
 TITLE: R8 · Release evidence
 
-
 [GRAMMAR]
 IMPORT_FROM_FILE: requirements.sgra
-
 
 [REQUIREMENT]
 UID: R8
@@ -15,7 +13,6 @@ STATEMENT: The published reconnect comparison shall let a reader identify the ex
 RATIONALE: A reviewer needs to distinguish what the current release actually checked from what the project plans to check.
 PRIORITY: P1
 SOURCE: Reader review of the published reconnect comparison
-
 
 [REQUIREMENT]
 UID: R8.1
@@ -32,7 +29,6 @@ RELATIONS:
 - TYPE: Parent
   VALUE: D-SITE
   ROLE: Design
-
 
 [REQUIREMENT]
 UID: R8.2
