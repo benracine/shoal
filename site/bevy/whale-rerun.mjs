@@ -1,31 +1,57 @@
 // Select the native viewer without loading it on the default web replay.
 const host = document.querySelector("#whale-rerun");
 const status = document.querySelector("#whale-rerun-status");
-let instance, pending, revision = 0;
+const cases = new Map([
+  ["ridge_window", ["Ridge shadow", "./whale-watch.rrd"]],
+  ["clear", ["Clear direct contact", "./whale-watch-clear.rrd"]],
+  ["partition", ["Complete partition", "./whale-watch-partition.rrd"]],
+]);
+let instance, activeUrl, recording;
+let revision = 0, queue = Promise.resolve();
 
-export async function showRerun(linkCase, second) {
+export function showRerun(linkCase, second) {
+  const selected = cases.get(linkCase);
+  if (!selected) return queue;
+  const [label, file] = selected;
+  const url = new URL(file, document.baseURI).href;
   const request = ++revision;
-  if (linkCase !== "ridge_window") {
-    host.hidden = true;
-    status.textContent = "Rerun has a recording for Ridge shadow only. Use Replay or Bevy for this case.";
-    return;
-  }
-  status.textContent = instance ? "Seeking to the replay time…" : "Loading the ridge replay in Rerun…";
-  try {
-    host.hidden = false;
-    instance ??= await (pending ??= start());
+  host.hidden = false;
+  host.style.visibility = "hidden";
+  status.textContent = `Loading ${label} at the replay time…`;
+  queue = queue.then(async () => {
     if (request !== revision) return;
-    await instance.setTime({
-      timeline: "watch_time",
-      durationNanos: BigInt(second) * 1_000_000_000n,
-      playState: "paused"
-    });
-    if (request === revision) status.textContent = "Rerun opens at the replay time. Orbit or scrub inside it to inspect the recording.";
-  } catch {
-    if (request !== revision) return;
-    host.hidden = true;
-    status.textContent = "Rerun couldn’t open here. Switch to Replay or download the recording.";
-  }
+    try {
+      instance ??= await start();
+      if (request !== revision) return;
+      if (activeUrl !== url) {
+        const previousUrl = activeUrl;
+        const result = await instance.open(url);
+        if (result.storeIds.length !== 1 || result.loading.length !== 0) {
+          await instance.close(url).catch(() => {});
+          throw Error("Recording failed to finish loading");
+        }
+        activeUrl = url;
+        [recording] = result.storeIds;
+        if (previousUrl) await instance.close(previousUrl).catch(() => {});
+      }
+      if (request !== revision) return;
+      await instance.setTime({
+        recording,
+        timeline: "watch_time",
+        durationNanos: BigInt(second) * 1_000_000_000n,
+        playState: "paused"
+      });
+      if (request === revision) {
+        host.style.visibility = "";
+        status.textContent = `Rerun: ${label}, paused at the replay time. Orbit or scrub inside it.`;
+      }
+    } catch {
+      if (request !== revision) return;
+      host.hidden = true;
+      status.textContent = `Rerun couldn’t open ${label}. Switch to Replay or download the recording.`;
+    }
+  });
+  return queue;
 }
 
 async function start() {
@@ -43,11 +69,9 @@ async function start() {
       allowFullscreen: true,
       checkForUpdatesOnStartup: false
     });
-    await viewer.open(new URL("./whale-watch.rrd", document.baseURI).href);
     return viewer;
   } catch (error) {
     viewer?.stop();
-    pending = undefined;
     throw error;
   }
 }
