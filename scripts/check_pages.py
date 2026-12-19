@@ -23,6 +23,27 @@ ROOT = Path(__file__).resolve().parent.parent
 PIN = "0.45.0"
 
 
+def check_test_source_links(trace: str) -> None:
+    """Cross-check built source anchors against named witnesses in the checkout."""
+    from render_docs import GITHUB_REF
+
+    source = ROOT / "docs/whale-watch-verification.md"
+    expected = [
+        ((source.parent / path).resolve().relative_to(ROOT).as_posix(), name)
+        for path, name in re.findall(r"\]\(([^)]+[.]rs)#test-(\w+)\)", source.read_text())
+    ]
+    actual = re.findall(
+        r'href="https://github[.]com/benracine/shoal/blob/([^/]+)/'
+        r'(crates/shoal-sim/examples/whale_watch[^"#]*[.]rs)#L([0-9]+)"',
+        trace,
+    )
+    assert len(expected) == len(actual) == 7, "expected all seven named witness links"
+    for (path, name), (revision, linked_path, line) in zip(expected, actual, strict=True):
+        assert revision == GITHUB_REF and linked_path == path, name
+        declaration = (ROOT / path).read_text().splitlines()[int(line) - 1].strip()
+        assert re.match(rf"fn {re.escape(name)}\s*\(", declaration), (name, declaration)
+
+
 def pinned_sdk_version() -> str:
     cargo = (ROOT / "Cargo.toml").read_text()
     m = re.search(r'^rerun\s*=\s*\{\s*version\s*=\s*"([^"]+)"', cargo, re.M)
@@ -462,12 +483,7 @@ def test_built_navigation(dist: Path) -> None:
         requirements, = (dist / "requirements").rglob("r7-whale-watch.sdoc.html")
         trace = (book / "whale-watch-verification.html").read_text()
         assert "<table" not in trace, "each verification entry must fit without table scrolling"
-        test_sources = re.findall(
-            r'href="https://github[.]com/benracine/shoal/blob/[^/]+/crates/shoal-sim/examples/'
-            r'whale_watch[^"]+#L[0-9]+-L[0-9]+"',
-            trace,
-        )
-        assert len(test_sources) == 7, "the verification chapter must link all seven named test sources"
+        check_test_source_links(trace)
         target = requirements.relative_to(dist).as_posix()
         for index in range(1, 5):
             assert f'href="../{target}#R7-{index}"' in trace
