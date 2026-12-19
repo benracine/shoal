@@ -512,14 +512,26 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
     let output = args.next().ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::InvalidInput,
-            "usage: whale_watch OUTPUT.json [OUTPUT.rrd]",
+            "usage: whale_watch OUTPUT.json [RIDGE.rrd [CLEAR.rrd PARTITION.rrd]]",
         )
     })?;
-    let rrd = args.next();
-    if rrd.as_ref() == Some(&output) || args.next().is_some() {
+    let ridge = args.next();
+    let clear = args.next();
+    let partition = args.next();
+    let paths = [&output, ridge.as_ref().unwrap_or(&output)];
+    let controls_match = clear.is_some() == partition.is_some();
+    let controls_distinct = clear.as_ref().is_none_or(|c| !paths.contains(&c))
+        && partition
+            .as_ref()
+            .is_none_or(|p| !paths.contains(&p) && clear.as_ref() != Some(p));
+    if ridge.as_ref() == Some(&output)
+        || !controls_match
+        || !controls_distinct
+        || args.next().is_some()
+    {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "expected separate JSON and optional RRD output paths",
+            "expected distinct JSON and RRD paths, with either both or neither control",
         )
         .into());
     }
@@ -540,8 +552,14 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
         runs,
     };
     serde_json::to_writer(fs::File::create(output)?, &recording)?;
-    if let Some(path) = rrd {
-        whale_watch_support::rrd::write(&recording, std::path::Path::new(&path))?;
+    for (case, path) in [
+        (ContactCase::RidgeWindow, ridge),
+        (ContactCase::Clear, clear),
+        (ContactCase::Partition, partition),
+    ] {
+        if let Some(path) = path {
+            whale_watch_support::rrd::write(&recording, std::path::Path::new(&path), case)?;
+        }
     }
     Ok(())
 }
