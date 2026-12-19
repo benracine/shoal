@@ -22,7 +22,17 @@ An order receipt says the listening glider applied the instruction. It doesn't c
 
 ## What this shows, and what it doesn't
 
-This is a comparison of delivery policies on three scripted contact traces. It does not compute how sound bends around terrain or model vehicle motion. The watch retains its small set of calls through the scheduled upload; it does not estimate real-world queue expiry or detector performance. The calls and contact opportunities are synthetic, and the network drawings are schematics rather than measured tracks. The simulator neither locates a whale nor predicts a collision. The evidence threshold is inspired by [a published glider monitoring study](https://doi.org/10.1111/conl.13102); it is not an operational rule or a test of a real detector.
+Shoal answers one question: given the same suspected calls and the same chances to send them, how long does each policy take to get enough evidence to shore? The ridge changes which modem links are available in a script. The drawings are schematics, not measured glider tracks or predictions of how sound travels. The model uses short synthetic pitch traces, not whale audio or a detector. Both runs retain all three calls for the surface upload; the simulation does not account for reports piling up or expiring at sea.
+
+### How a real watch works
+
+In [one published field study](https://doi.org/10.1111/conl.13102), gliders recorded sound and ran a detector and classifier on board. They sent selected detections to shore when they surfaced, roughly every four hours, for an analyst to review. The study's definite-detection category required at least three characteristic rising calls in a 15-minute tally, including at least one classified by the onboard system. Shoal borrows the scale of that evidence check, not the classification or review process. The upload at 58:00 is a scenario input, not a claim about real surfacing intervals.
+
+**Ready for review does not mean a whale was detected.** The replay cannot locate a whale, tell a ship what to do, or establish that an area is clear. Even a functioning acoustic monitor cannot hear a silent animal, as [NOAA's passive acoustic data notes](https://www.fisheries.noaa.gov/resource/data/passive-acoustic-cetacean-map) explain. [NOAA's vessel guidance](https://www.fisheries.noaa.gov/national/endangered-species-conservation/reducing-vessel-strikes-north-atlantic-right-whales) distinguishes voluntary Right Whale Slow Zones, which may follow acoustic detections, from mandatory seasonal speed restrictions. The 42:00 deadline is fictional; Shoal neither issues a notice nor models a ship's response.
+
+### What would need testing at sea
+
+First, check the scripted links against independent modem logs from comparable operations, including failed sends and actual surfacing intervals. Separately, compare real detection reports with analyst-reviewed recordings, including missed calls and false detections. Finally, measure how long review and official notification take. Shoal has not passed any of those field checks. Its 4:10 margin is time left in this simulation, not an estimate of how much time anyone would have to act at sea.
 
 The [study specification](../spec/SPEC-whale-watch.md) defines the full acceptance checks, including which effects the current prototype still leaves out.
 
