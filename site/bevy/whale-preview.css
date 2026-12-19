@@ -42,7 +42,7 @@
 #whale-canvas{display:block;width:100%;height:100%}
 .whale-watch select{max-width:100%;min-height:44px;background:#162c3b;color:#e5eff8;border:1px solid #527387;border-radius:8px;font:inherit;padding:.4rem .65rem}
 
-.scene-labels{position:absolute;inset:.75rem 0 auto;display:grid;grid-template-columns:1fr 1fr;pointer-events:none;text-align:center;font-size:.81rem;font-weight:650;color:var(--text)}
+.scene-labels{position:absolute;inset:.75rem 0 auto;display:grid;grid-template-columns:1fr 1fr;pointer-events:none;text-align:center;font-size:.81rem;font-weight:650;color:var(--text,#e5eff8)}
 #whale-rerun{width:100%;height:clamp(390px,62vh,720px);margin-top:1rem}
 
 .network-links path[data-delivered=false]{stroke:#8297ae;stroke-width:1.5;stroke-dasharray:3 4}
@@ -54,3 +54,44 @@
 }
 
 .whale-watch .partial:not([hidden]) { display: block; color: var(--muted); }
+
+.whale-watch .watch-intro{margin-bottom:.65rem}
+.whale-watch .watch-intro h1{font-size:clamp(1.85rem,5vw,3.65rem);margin-bottom:.45rem}
+.whale-watch .watch-intro > p{margin-block:.35rem}
+.whale-watch .watch-intro .watch-result{font-size:.87rem;color:var(--muted)}
+.watch-result span{white-space:nowrap}
+.watch-result b{color:var(--text);font-variant-numeric:tabular-nums}
+#whale-status{margin:.4rem 0;block-size:2.8em;font-size:.88rem;line-height:1.4;color:#d6e5f8}
+.whale-watch article{grid-template-rows:none;padding-block:.65rem}
+.whale-watch article h2{margin-block:0 .3rem}
+.whale-watch .verdict{min-height:2.5em;margin-block:.25rem .4rem;line-height:1.25}
+.whale-watch dl{gap:.2rem;margin-block:0;font-size:.83rem}
+.whale-watch dl div{column-gap:.45rem;row-gap:0}
+.whale-watch dd{font-weight:650}
+.whale-watch .network{margin:.45rem 0 0}
+.whale-watch .network-key{margin:.35rem 0 .6rem}
+.whale-watch .chapters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.3rem}
+.whale-watch .chapters button{padding:.25rem .3rem;line-height:1.15}
+@supports (grid-template-rows:subgrid) {
+  .whale-watch article{grid-row:span 4;grid-template-rows:subgrid;row-gap:.25rem}
+}
+@media(max-width:42rem){
+  .whale-watch .chapters{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #whale-status{block-size:4.2em}
+}
+@media(max-width:25rem){
+  .whale-watch{padding-block-start:.5rem}
+  .whale-watch .watch-intro > p:not(.kicker){font-size:.86rem;line-height:1.4}
+  .whale-watch .watch-intro .watch-result{font-size:.78rem}
+  .whale-watch .transport{gap:.35rem;grid-template-columns:auto minmax(0,1fr) auto}
+  .whale-watch .transport button{grid-column:auto;font-size:.85rem;padding-inline:.48rem}
+}
+
+.whale-watch .watch-links{display:flex;flex-wrap:wrap;gap:.35rem 1rem;margin-block:.6rem;font-size:.88rem}
+@media(max-width:64rem){
+  /* The homepage already has the shared gutter; the standalone page needs its own. */
+  .rail-page > main > .whale-watch{padding-inline:0}
+}
+.scene-labels .scene-focus,#scene-3d.focused .scene-labels span:not(.scene-focus){display:none}
+#scene-3d.focused .scene-labels .scene-focus{display:block;grid-column:1/-1}
+.whale-watch #focus-3d[aria-pressed="true"]{background:#122939;color:#e5eff8}

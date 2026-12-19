@@ -9,26 +9,36 @@
 <body>
 <!-- SHARED_SITE_HEADER -->
 <main class="whale-watch">
-  <header>
-    <p class="kicker">SIMULATION</p>
-    <h1>Before the ship arrives</h1>
-    <p>A glider picks up a possible right whale call behind an undersea ridge. It can’t reach shore directly. The two runs show what changes when its neighbors can pass the message on.</p>
+  <header class="watch-intro">
+    <p class="kicker">SHOAL · RUST SIMULATION</p>
+    <h1 id="whale-front-title">Before the ship arrives</h1>
+    <p>Same possible whale calls. Same airtime. Can gliders get the evidence to shore before a ship arrives if a ridge blocks the direct link?</p>
+    <p class="watch-result"><strong>Ridge result:</strong> <span>Relay <b>37:50</b></span> · <span>Direct <b>58:00</b></span> · <span>Deadline <b>42:00</b></span></p>
   </header>
   <section class="transport" aria-label="Replay controls">
     <button id="play" disabled>Play comparison</button>
     <input id="time" type="range" min="0" value="0" disabled aria-label="Mission time">
     <output id="clock" for="time">00:00</output>
   </section>
-  <div class="chapters" aria-label="Key moments">
+  <div class="chapters" role="group" aria-label="Key moments">
     <button id="order" disabled>Shore sends order</button>
+    <button id="applied" disabled>C applies it</button>
+    <button id="confirmed" disabled>Shore finds out</button>
+    <button id="ready" disabled>Evidence ready</button>
     <button id="deadline" disabled>Ship arrives</button>
     <button id="surface" disabled>Surface upload</button>
   </div>
-  <p class="status" id="status" role="status">Loading recording…</p>
-  <section class="comparison" aria-label="What shore knows">
-    <article data-arm="star"><p class="kicker">NO FORWARDING</p><h2>Direct only</h2><p class="verdict"></p><figure class="network"></figure><dl><div><dt>Calls at shore</dt><dd><span class="calls">0 / 3</span><small class="partial" hidden></small></dd></div><div><dt>Order confirmed at shore</dt><dd class="ack">Not sent</dd></div></dl></article>
-    <article data-arm="relay"><p class="kicker">WITH FORWARDING</p><h2>Peer relay</h2><p class="verdict"></p><figure class="network"></figure><dl><div><dt>Calls at shore</dt><dd><span class="calls">0 / 3</span><small class="partial" hidden></small></dd></div><div><dt>Order confirmed at shore</dt><dd class="ack">Not sent</dd></div></dl></article>
+  <p id="whale-status" role="status">Loading recording…</p>
+  <section class="comparison" aria-label="Glider and shore state">
+    <article data-arm="star"><h2>Direct only</h2><p class="verdict">Waiting for evidence</p><dl><div><dt>Calls at shore</dt><dd><span class="calls">0 / 3</span><small class="partial" hidden></small></dd></div><div><dt>Order applied on C</dt><dd class="applied">Not sent</dd></div><div><dt>Shore knows C applied it</dt><dd class="ack">Not sent</dd></div></dl><figure class="network"></figure></article>
+    <article data-arm="relay"><h2>Peer relay</h2><p class="verdict">Waiting for evidence</p><dl><div><dt>Calls at shore</dt><dd><span class="calls">0 / 3</span><small class="partial" hidden></small></dd></div><div><dt>Order applied on C</dt><dd class="applied">Not sent</dd></div><div><dt>Shore knows C applied it</dt><dd class="ack">Not sent</dd></div></dl><figure class="network"></figure></article>
   </section>
+  <p class="note network-key">Solid lines: delivered. Dashed: available but not used. The diagrams show traffic, not glider positions or sound paths.</p>
+  <nav class="watch-links" aria-label="Study and verification">
+    <a href="./docs/whale-watch.html">Read the study</a>
+    <a href="./docs/whale-watch-verification.html">How we checked it</a>
+    <a href="https://benracine.github.io/">Built by Ben Racine</a>
+  </nav>
   <details class="render-option">
     <summary>Compare the other link conditions</summary>
     <label for="link-case">Underwater links</label>
@@ -39,31 +49,31 @@
     </select>
     <p id="link-description">A ridge blocks the direct path from the listening glider. Nearby gliders have brief contact.</p>
   </details>
-  <h2 class="viewer-heading">Explore the same replay</h2>
+  <h2 class="viewer-heading">Inspect the recordings</h2>
   <details class="render-option">
     <summary>View the 3D network in Bevy</summary>
-    <p>Direct only is on the left; peer relay is on the right. Positions are schematic.</p>
+    <p>Direct only is on the left; peer relay is on the right. In close-up, the camera follows the relay run's latest recorded evidence delivery, or frames the listening glider between deliveries. Positions are schematic.</p>
     <button id="load-3d" type="button">Load Bevy view</button>
+    <button id="focus-3d" type="button" aria-pressed="false" hidden>Peer-relay close-up</button>
     <div id="scene-3d" hidden>
-      <div class="scene-labels" aria-hidden="true"><span>Direct only</span><span>Peer relay</span></div>
+      <div class="scene-labels" aria-hidden="true"><span>Direct only</span><span>Peer relay</span><span class="scene-focus">Peer relay close-up</span></div>
       <canvas id="whale-canvas" aria-label="3D network schematic"></canvas>
     </div>
     <p id="status-3d" role="status"></p>
   </details>
   <details class="render-option">
-    <summary>Inspect the data in Rerun</summary>
-    <p>Orbit both ridge runs in 3D and check what reached shore on the same recording.</p>
+    <summary>Inspect the ridge run in Rerun</summary>
+    <p>Orbit the direct and relay ridge runs in 3D. This recording does not switch with the quick replay’s link condition.</p>
     <button id="open-whale-rerun" type="button">Open Rerun</button>
     <p id="whale-rerun-status" role="status"></p>
     <div id="whale-rerun" hidden></div>
   </details>
   <details class="render-option">
     <summary>What the replay shows</summary>
-    <p class="note">Both runs use the same calls and contact schedule. Shore needs three complete calls. An order receipt doesn’t count.</p>
-    <p class="note">Solid lines show deliveries. Dashed lines show an available link the policy didn’t use. The diagrams show message traffic, not actual glider positions or sound paths. This simulation doesn’t detect or locate real whales.</p>
+    <p class="note">Both runs get the same calls, contact opportunities and airtime. In the ridge case, relay uses 46 more repeat transmissions. Shore needs three complete calls; an order receipt doesn’t count.</p>
+    <p class="note">The links come from a scripted contact trace, not an acoustic model. This simulation doesn’t detect or locate real whales.</p>
   </details>
-  <nav class="replay-start" aria-label="Study and data">
-    <a href="./docs/whale-watch.html">Read the study</a>
+  <nav class="watch-links" aria-label="Study and data">
     <a href="./whale-watch.rrd" download>Download the Rerun recording</a>
     <a href="./whale-evidence.json">Check the run results</a>
   </nav>

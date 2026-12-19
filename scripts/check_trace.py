@@ -44,11 +44,12 @@ def parse_relations(block: str) -> list[tuple[str, str | None, str | None]]:
     ]
 
 
-def load_nodes():
+def load_nodes(errors):
     """Loads REQUIREMENT, HAZARD, and DESIGN nodes from requirements/."""
     reqs: dict[str, dict] = {}
     hazards: set[str] = set()
     designs: set[str] = set()
+    declared: dict[str, Path] = {}
     for path in sorted((ROOT / "requirements").glob("*.sdoc")):
         text = path.read_text()
         for kind, store in (
@@ -61,6 +62,11 @@ def load_nodes():
                 uid = field(block, "UID")
                 if uid is None:
                     continue
+                relative = path.relative_to(ROOT)
+                if uid in declared:
+                    errors.append(f"{uid}: duplicate ID in {declared[uid]} and {relative}")
+                    continue
+                declared[uid] = relative
                 if kind == "HAZARD":
                     hazards.add(uid)
                     continue
@@ -191,9 +197,9 @@ def check_links(reqs, parents, cited, errors):
 
 
 def main():
-    reqs, hazards, designs = load_nodes()
-    parents = {r["parent"] for r in reqs.values() if r["parent"]}
     errors = []
+    reqs, hazards, designs = load_nodes(errors)
+    parents = {r["parent"] for r in reqs.values() if r["parent"]}
     cited = load_citations(errors)
     check_tree(reqs, parents, hazards, designs, errors)
     check_links(reqs, parents, cited, errors)
@@ -208,7 +214,7 @@ def main():
     hazard_links = sum(len(reqs[uid]["hazards"]) for uid in leaves)
     print(
         f"trace OK: {len(reqs)} requirements, {len(leaves)} leaves, "
-        f"{len(done)} implemented and verified by {tests} tests; "
+        f"{len(done)} implemented leaves and {tests} test citations; "
         f"{len(hazards)} hazards, {len(designs)} design components, "
         f"{hazard_links} hazard mitigations"
     )

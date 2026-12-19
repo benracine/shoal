@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Add a whale-watch preview to an existing Pages candidate without switching its homepage.
+# Stage the standalone whale replay and, on cutover, the same replay on the homepage.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 dist="${1:?usage: stage_whale_watch.sh PAGES_DIR RECORDINGS_DIR}"
@@ -13,7 +13,7 @@ cp "$recordings/whale-recording.json" "$recordings/whale-watch.rrd" "$dist/"
 PYTHONPATH=scripts python3 - "$dist" <<'PY'
 import sys
 from pathlib import Path
-from render_docs import insert_site_header
+from render_docs import WHALE_WATCH, insert_site_header
 
 page = Path("site/bevy/whale-preview.html").read_text()
 target = Path(sys.argv[1]) / "whale-watch.html"
@@ -24,4 +24,14 @@ page = page.replace(
     '<link rel="stylesheet" href="./whale-preview.css">',
 )
 target.write_text(insert_site_header(page, site="./", page_id="bevy", bevy=True))
+if WHALE_WATCH:
+    home = target.with_name("index.html")
+    markup = home.read_text()
+    start = markup.index('<section class="replay-guide page-turn-copy" aria-labelledby="whale-front-title">')
+    stop = markup.index("</section>", start) + len("</section>")
+    replay = page.split('<main class="whale-watch">', 1)[1].split("</main>", 1)[0]
+    scripts = page.split("</main>", 1)[1].split("</body>", 1)[0]
+    markup = markup[:start] + '<section class="whale-watch" aria-labelledby="whale-front-title">' + replay + "</section>" + markup[stop:]
+    markup = markup.replace("</head>", '<link rel="stylesheet" href="./whale-preview.css">\n</head>')
+    home.write_text(markup.replace("</body>", scripts + "</body>"))
 PY

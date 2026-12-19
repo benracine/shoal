@@ -56,6 +56,7 @@ stage_reqs() {
     test -f "$reqs_out/html/traceability_matrix.html"
     test -f "$reqs_out/html/_static/custom.css"
     python3 scripts/check_trace.py
+    python3 -m unittest discover -s scripts -p test_check_trace.py
 }
 
 stage_pages() {

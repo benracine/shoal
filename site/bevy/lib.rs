@@ -177,6 +177,8 @@ mod ridge;
 mod web;
 #[cfg(target_arch = "wasm32")]
 mod whale;
+#[cfg(any(target_arch = "wasm32", test))]
+mod whale_focus;
 
 #[cfg(test)]
 mod tests {
