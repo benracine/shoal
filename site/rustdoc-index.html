@@ -9,6 +9,11 @@
 <style>
 main { width: 100%; box-sizing: border-box; max-width: 56rem; margin: 0 auto; padding: clamp(1.25rem, 6vw, 3rem); }
 .api-intro { margin-block: 0 .85rem; line-height: 1.45; color: var(--muted); font-size: .9rem; }
+.api-source { margin-block: 0 1.3rem; }
+.api-source h2 { margin-block: 0 .4rem; font-size: 1.15rem; }
+.api-source p { margin-block: .4rem; }
+.api-source ul { padding-inline-start: 1.2rem; margin-block: .6rem; }
+.api-source li + li { margin-block-start: .3rem; }
 h1 { font-size: clamp(1.5rem, 5vw, 2rem); margin-block: 0 .75rem; }
 .rustdoc-frame {
     display: block;
@@ -26,7 +31,8 @@ h1 { font-size: clamp(1.5rem, 5vw, 2rem); margin-block: 0 .75rem; }
 <!-- CRATE_RAIL -->
 <main class="page-turn-copy" data-page-turn>
 <h1>API</h1>
-<p class="api-intro">The reference opens at <strong>Environment</strong> for coordinates, currents, and the plume. Choose <strong>Protocol</strong> for frames and shared observations, <strong>Sim</strong> for events and recordings, or <strong>Vehicle</strong> for glider motion and sensing.</p>
+<!-- WHALE_API_GUIDE -->
+<p class="api-intro"><strong>Crate reference.</strong> Use the crate links to browse the generated API. The default, Environment, covers coordinates, currents, and the plume.</p>
 <iframe class="rustdoc-frame" name="shoal-rustdoc" src="./shoal_environment/" title="Shoal API reference"></iframe>
 <!-- SHARED_SITE_PAGER -->
 </main>
