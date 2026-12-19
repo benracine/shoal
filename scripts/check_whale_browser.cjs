@@ -24,6 +24,11 @@ async function check(browser, width, height) {
     assert.ok(playBounds && playBounds.y + playBounds.height <= height, "Play below the fold");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     assert.deepEqual(wasm, [], "replay must not fetch either engine before opt-in");
+    const tabs = page.getByRole("tablist", {name: "Replay view"});
+    await tabs.waitFor();
+    assert.deepEqual(await tabs.getByRole("tab").allTextContents(), ["Replay", "Bevy", "Rerun"]);
+    assert.ok((await tabs.boundingBox()).y + (await tabs.boundingBox()).height <= height);
+    assert.equal(await tabs.getByRole("tab", {name: "Replay"}).getAttribute("aria-selected"), "true");
     await page.getByRole("button", { name: "Shore sends order" }).press("Enter");
     assert.match(await page.locator("#whale-status").textContent(), /send possible whale calls ahead/);
     const relay = page.locator('[data-arm="relay"]');
@@ -93,13 +98,30 @@ async function check(browser, width, height) {
     if (width === 390) {
       await page.route("**/bevy-runtime/shoal_bevy_preview.js", route => route.abort());
       await page.route("**/vendor/web-viewer/index.js", route => route.abort());
-      await page.getByText("View the 3D network in Bevy", {exact: true}).click();
-      await page.getByRole("button", {name: "Load Bevy view"}).click();
-      await page.getByText("3D is unavailable here. The replay above still works.", {exact: true}).waitFor();
-      await page.getByText("Inspect the ridge run in Rerun", {exact: true}).click();
-      await page.getByRole("button", {name: "Open Rerun"}).click();
-      await page.getByText("Rerun couldn’t open here. You can still download the recording.", {exact: true}).waitFor();
+      // The native recording must not silently switch an active non-ridge case.
+      await tabs.getByRole("tab", {name: "Rerun"}).click();
+      await page.getByText(/Rerun has a recording for Ridge shadow only/).waitFor();
+      assert.equal(await page.locator("#clock").textContent(), "58:00");
+      assert.equal(await page.locator("#link-case").inputValue(), "partition");
+      // A left-arrow and a left swipe both advance to the adjacent view in their direction.
+      await tabs.getByRole("tab", {name: "Rerun"}).press("ArrowLeft");
+      await page.getByText("3D is unavailable here. Switch to Replay to keep watching.", {exact: true}).waitFor();
+      assert.equal(await tabs.getByRole("tab", {name: "Bevy"}).getAttribute("aria-selected"), "true");
+      await tabs.getByRole("tab", {name: "Bevy"}).press("Home");
+      assert.equal(await tabs.getByRole("tab", {name: "Replay"}).getAttribute("aria-selected"), "true");
+      const client = await page.context().newCDPSession(page);
+      const rowBounds = await tabs.boundingBox();
+      const y = Math.round(rowBounds.y + rowBounds.height / 2);
+      const x = Math.round(rowBounds.x + rowBounds.width * .75);
+      const touch = (type, touchPoints) => client.send("Input.dispatchTouchEvent", {type, touchPoints});
+      await touch("touchStart", [{x, y}]);
+      for (const shift of [24, 53, 85]) await touch("touchMove", [{x:x-shift, y}]);
+      await touch("touchEnd", []);
+      assert.equal(await tabs.getByRole("tab", {name: "Bevy"}).getAttribute("aria-selected"), "true");
       await page.getByLabel("Underwater links").selectOption("ridge_window");
+      await tabs.getByRole("tab", {name: "Rerun"}).click();
+      await page.getByText("Rerun couldn’t open here. Switch to Replay or download the recording.", {exact: true}).waitFor();
+      await tabs.getByRole("tab", {name: "Replay"}).click();
       await page.getByRole("button", {name: "Ship arrives"}).click();
       assert.deepEqual(await page.locator(".verdict").allTextContents(),
         ["Missed the deadline", "Ready at 37:50"], "basic replay survives either embed failing");
@@ -107,6 +129,7 @@ async function check(browser, width, height) {
     await page.goto(url("whale-watch.html"), {waitUntil: "domcontentloaded"});
     await page.waitForFunction(() => !document.querySelector("#play").disabled);
     assert.equal(await page.getByRole("button", {name: "Play comparison"}).count(), 1);
+    assert.equal(await page.getByRole("tablist", {name: "Replay view"}).getByRole("tab").count(), 3);
   } finally {
     await page.close();
   }
