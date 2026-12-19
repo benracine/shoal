@@ -37,7 +37,11 @@
 .network figcaption{padding:.5rem;font-size:.78rem;min-height:2.6em;color:#c7d9e9}
 .render-option{margin:1.25rem 0;border-block-start:1px solid #35546a;padding-block-start:1rem}
 .render-option summary{cursor:pointer;font-weight:700;display:list-item;min-height:44px;padding-block:.65rem;line-height:1.4}
-.whale-watch .viewer-heading{margin-top:1.75rem}
+.viewer-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;margin:.35rem 0;touch-action:pan-y}
+.whale-watch .viewer-switch button{background:#122939;color:#d3e1f3;border-color:#35546a;padding:.3rem .45rem;font-size:.86rem}
+.whale-watch .viewer-switch [aria-selected=true]{background:#1f444b;color:#dcfffa;border-color:#88deda;box-shadow:inset 0 -2px #88deda}
+.whale-watch[data-view]:not([data-view=replay]) .network{display:none}
+.whale-watch [role=tabpanel]:not([hidden]){margin-block:.45rem}
 #scene-3d{position:relative;margin-top:1rem;width:100%;height:clamp(160px,40vw,420px);border-radius:12px;overflow:hidden}
 #whale-canvas{display:block;width:100%;height:100%}
 .whale-watch select{max-width:100%;min-height:44px;background:#162c3b;color:#e5eff8;border:1px solid #527387;border-radius:8px;font:inherit;padding:.4rem .65rem}
@@ -95,3 +99,8 @@
 .scene-labels .scene-focus,#scene-3d.focused .scene-labels span:not(.scene-focus){display:none}
 #scene-3d.focused .scene-labels .scene-focus{display:block;grid-column:1/-1}
 .whale-watch #focus-3d[aria-pressed="true"]{background:#122939;color:#e5eff8}
+
+@media(max-width:25rem){
+  .whale-watch .watch-intro .kicker{margin-bottom:.25rem}
+  .whale-watch .verdict{min-height:2.25em}
+}
