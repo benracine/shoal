@@ -293,3 +293,55 @@ struct ReceptionCount {
     /// Count for this outcome.
     count: u64,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Packing, Preset, Request};
+
+    const OVER_BUDGET: &str = "A batch can use at most 48 runs and 144 simulated hours.";
+
+    fn batch(preset: Preset, seeds: u32, loss_percentages: u8) -> Request {
+        Request {
+            preset,
+            seeds: (0..seeds).collect(),
+            loss_percent: (0..loss_percentages).collect(),
+            strategies: vec![Packing::RoundRobin],
+        }
+    }
+
+    // The fixture uses a grid of seeds and loss percentages, not a raw run count.
+    // The decision is A || B, where A is runs > 48 and B is hours > 144.
+    // (false, false) accepts 48 one-hour runs.
+    // (true, false) rejects 50 one-hour runs. Only A changes; Rust skips B.
+    /// Checks that the run-count limit can reject a batch on its own.
+    ///
+    /// # Panics
+    ///
+    /// Panics if either boundary case returns an unexpected validation result.
+    /// @relation(R6.2, scope=function)
+    #[test]
+    fn batch_budget_mcdc_run_limit_independently_rejects() {
+        assert_eq!(batch(Preset::Quick, 12, 4).validated().err(), None);
+        assert_eq!(
+            batch(Preset::Quick, 10, 5).validated().err(),
+            Some(OVER_BUDGET)
+        );
+    }
+
+    // (false, false) accepts 12 twelve-hour runs (144 hours).
+    // (false, true) rejects 14 twelve-hour runs (168 hours). Only B changes.
+    /// Checks that the simulated-time limit can reject a batch on its own.
+    ///
+    /// # Panics
+    ///
+    /// Panics if either boundary case returns an unexpected validation result.
+    /// @relation(R6.2, scope=function)
+    #[test]
+    fn batch_budget_mcdc_hour_limit_independently_rejects() {
+        assert_eq!(batch(Preset::Reference, 12, 1).validated().err(), None);
+        assert_eq!(
+            batch(Preset::Reference, 7, 2).validated().err(),
+            Some(OVER_BUDGET)
+        );
+    }
+}
