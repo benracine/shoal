@@ -181,7 +181,27 @@ jobs:
           SHOAL_RIDGE_TESTS_VERIFIED: "1"
           # PRs build the candidate; deployed main keeps the ridge until explicit cutover.
           SHOAL_WHALE_WATCH_DIR: ${{ (github.event_name == 'pull_request' || vars.SHOAL_WHALE_WATCH_ENABLE == 'true') && format('{0}/output/whale', github.workspace) || '' }}
+          SHOAL_WHALE_DEADLINE_RECEIPT: ${{ (github.event_name == 'pull_request' || vars.SHOAL_WHALE_WATCH_ENABLE == 'true') && '1' || '0' }}
         run: scripts/build_site.sh output/shoal.rrd
+      - name: Record the executed whale deadline witness
+        if: github.event_name == 'pull_request' || vars.SHOAL_WHALE_WATCH_ENABLE == 'true'
+        run: |
+          python3 -m unittest discover -s scripts -p test_whale_deadline_receipt.py
+          python3 scripts/whale_deadline_receipt.py \
+            --revision "$GITHUB_SHA" \
+            --audited output/whale/whale-recording.json \
+            --packaged site/dist/whale-recording.json \
+            --receipt site/dist/whale-deadline-receipt.json \
+            --transcript output/whale/deadline-witness.log
+      - name: Upload whale deadline witness
+        if: always() && (github.event_name == 'pull_request' || vars.SHOAL_WHALE_WATCH_ENABLE == 'true')
+        uses: actions/upload-artifact@v4
+        with:
+          name: whale-deadline-witness-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            site/dist/whale-deadline-receipt.json
+            output/whale/deadline-witness.log
+          if-no-files-found: ignore
       - name: Smoke-test the published comparison
         run: |
           npm install --prefix "$RUNNER_TEMP/shoal-browser" --no-audit --no-fund --no-package-lock playwright@1.57.0
