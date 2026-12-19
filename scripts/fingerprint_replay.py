@@ -14,6 +14,7 @@ BEVY = ("bevy-preview.js", "bevy-preview.css")
 WHALE = (
     "whale-preview.css", "whale-preview.mjs", "whale-network.mjs", "whale-timeline.mjs",
     "whale-rerun.mjs", "whale-recording.json", "whale-watch.rrd",
+    "whale-watch-clear.rrd", "whale-watch-partition.rrd",
 )
 PAGES = ("index.html", "reconnect-viewer.html", "bevy-replay.html", "whale-watch.html")
 
