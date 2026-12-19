@@ -82,3 +82,11 @@ pages-check *args:
     python3 scripts/check_pages.py {{args}}
 
 check: ci
+
+# Regenerate and audit the flagship whale-watch recording locally
+whale:
+    bash scripts/local_whale_replay.sh
+
+# Regenerate and open the flagship recording in pinned native Rerun
+whale-view:
+    bash scripts/local_whale_replay.sh --view
