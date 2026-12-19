@@ -659,6 +659,117 @@ mod tests {
         assert_eq!(heard(&relay), heard(&direct), "same source observations");
     }
 
+    /// Build a narrow test fixture, not a fourth published contact trace.
+    fn split_relay_fixture(start_source: Option<u8>) -> super::Run {
+        use super::{CallId, Half, Key, LISTENER, Payload, Piece, Run, Vehicle, Watch, transmit};
+
+        let mut run = Run {
+            case: ContactCase::RidgeWindow,
+            policy: Policy::Relay,
+            ready_s: None,
+            since_last_call_s: None,
+            before_deadline: false,
+            frames: 0,
+            airtime_ms: 0,
+            retry_frames: 0,
+            duplicate_fragments: 0,
+            events: Vec::new(),
+        };
+        let piece = |source, sequence, observed_s, half| Piece {
+            id: CallId { source, sequence },
+            observed_s,
+            half,
+        };
+        let start = Half::Start([105, 112, 125, 142]);
+        let end = Half::End([160, 174, 192, 217]);
+        let mut watch = Watch::default();
+        // Establish exactly two complete calls so the third determines readiness.
+        for (call, observed_s) in [(1, 1_500), (2, 1_860)] {
+            for half in [start, end] {
+                watch.receive(&mut run, 2_100, piece(LISTENER, call, observed_s, half), 2);
+            }
+        }
+        let mut a = Vehicle {
+            applied: true,
+            ..Vehicle::default()
+        };
+        let mut b = Vehicle {
+            applied: true,
+            ..Vehicle::default()
+        };
+        if let Some(source) = start_source {
+            a.remember(
+                Key::Part(3, 0),
+                Payload::Part(piece(source, 3, 2_160, start)),
+            );
+        }
+        b.remember(
+            Key::Part(3, 1),
+            Payload::Part(piece(LISTENER, 3, 2_160, end)),
+        );
+        let mut vehicles = std::collections::BTreeMap::from([(1, a), (2, b)]);
+        // Both relays have a shore link during these actual transmitter slots.
+        for (second, sender) in [(2_180, 2), (2_220, 2), (2_250, 1)] {
+            transmit(&mut run, &mut watch, &mut vehicles, second, sender);
+        }
+        run
+    }
+
+    /// Return the time, half, last hop, observer, and observation time of call three.
+    fn third_call_receipts(run: &super::Run) -> impl Iterator<Item = (u32, u8, u8, u8, u32)> + '_ {
+        run.events.iter().filter_map(|t| {
+            let Event::Fragment {
+                call: 3,
+                half,
+                via,
+                observer,
+                observed_s,
+                ..
+            } = t.event
+            else {
+                return None;
+            };
+            Some((t.second, half, via, observer, observed_s))
+        })
+    }
+
+    /// W3: opposite-order halves reach shore through different last hops.
+    ///
+    /// # Panics
+    /// Panics if a missing or foreign half makes the watch ready, or if the
+    /// matching half does not produce one readiness event at its arrival.
+    /// @relation(R7.4, scope=function)
+    #[test]
+    fn split_relays_keep_the_original_call_identity() {
+        for source in [None, Some(2), Some(super::LISTENER)] {
+            let run = split_relay_fixture(source);
+            let observed = third_call_receipts(&run).collect::<Vec<_>>();
+            let mut expected = vec![(2_190, 1, 2, super::LISTENER, 2_160)];
+            if let Some(observer) = source {
+                expected.push((2_260, 0, 1, observer, 2_160));
+            }
+            assert_eq!(observed, expected);
+            assert_eq!(run.duplicate_fragments, 1);
+            assert!(run.events.iter().any(|t| t.second == 2_230
+                && matches!(
+                    t.event,
+                    Event::Duplicate {
+                        call: 3,
+                        half: 1,
+                        via: 2
+                    }
+                )));
+            let readiness = run
+                .events
+                .iter()
+                .filter_map(|t| matches!(t.event, Event::ReviewReady).then_some(t.second))
+                .collect::<Vec<_>>();
+            let ready = (source == Some(super::LISTENER)).then_some(2_260);
+            assert_eq!(readiness, ready.as_slice());
+            assert_eq!(run.ready_s, ready);
+        }
+    }
+
     /// No relay can carry messages across a total partition.
     /// @relation(R7.3, scope=function)
     #[test]
