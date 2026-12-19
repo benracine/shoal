@@ -218,7 +218,7 @@ RENDERER_VIEWS = (
     ("replay", "JavaScript", "reconnect-viewer.html"),
     ("bevy", "Bevy", "bevy-replay.html"),
 )
-RESULT_PAGES = {key for key, _, _ in RENDERER_VIEWS}
+RESULT_PAGES = {"whale-watch", *(key for key, _, _ in RENDERER_VIEWS)}
 
 
 def docs_chrome(*, page_id: str, root: str, href_for, show_picker: bool = True) -> str:
@@ -394,8 +394,10 @@ def chapter_pager(*, page_id: str, href_for, root: str) -> str:
 
 def site_pager(site: str, page_id: str, *, bevy: bool) -> str:
     """Join the non-chapter destinations to the reading order."""
-    if WHALE_WATCH and page_id == "viewer":
-        return turn_links(site + "rustdoc/", "API", site + "whale-watch.html", "Before the ship arrives")
+    if (WHALE_WATCH and page_id == "viewer") or page_id == "whale-watch":
+        follow = "docs/whale-watch.html" if WHALE_WATCH else "docs/"
+        label = "Read the study" if WHALE_WATCH else "Docs"
+        return turn_links(site + "rustdoc/", "API", site + follow, label)
     renderers = RENDERER_VIEWS if bevy or page_id == "bevy" else RENDERER_VIEWS[:-1]
     api = ("rustdoc", "API", "rustdoc/")
     order = (api, *renderers)

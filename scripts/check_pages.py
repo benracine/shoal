@@ -486,9 +486,11 @@ def test_built_navigation(dist: Path) -> None:
     bevy = (dist / "bevy-replay.html").is_file()
     destinations = (
         ("rustdoc/index.html", "docs/whale-watch-verification.html" if first == "whale-watch.html" else CHAPTERS[-1][1], ""),
-        ("index.html", "rustdoc/", "whale-watch.html" if first == "whale-watch.html" else "reconnect-viewer.html"),
+        ("index.html", "rustdoc/", "docs/whale-watch.html" if first == "whale-watch.html" else "reconnect-viewer.html"),
         ("reconnect-viewer.html", "", "bevy-replay.html" if bevy else None),
     )
+    if first == "whale-watch.html":
+        destinations += (("whale-watch.html", "rustdoc/", "docs/whale-watch.html"),)
     if bevy:
         destinations += (("bevy-replay.html", "reconnect-viewer.html", None),)
     for route, previous, following in destinations:

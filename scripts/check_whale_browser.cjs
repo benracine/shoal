@@ -151,6 +151,34 @@ async function check(browser, width, height) {
     await page.waitForFunction(() => !document.querySelector("#play").disabled);
     assert.equal(await page.getByRole("button", {name: "Play comparison"}).count(), 1);
     assert.equal(await page.getByRole("tablist", {name: "Replay view"}).getByRole("tab").count(), 3);
+    assert.equal(await page.locator("a.chapter-next").getAttribute("href"), "./docs/whale-watch.html");
+    if (width === 1440) {
+      await page.keyboard.press("ArrowRight");
+      await page.waitForURL(url("docs/whale-watch.html"));
+      await page.goBack();
+      assert.equal(page.url(), url("whale-watch.html"));
+      await page.keyboard.press("ArrowLeft");
+      await page.waitForURL(url("rustdoc/"));
+      await page.goto(url("docs/whale-watch.html#what-arrives-at-shore"));
+      assert.ok(await page.locator("#what-arrives-at-shore").isVisible(), "copied results link remains valid");
+      await page.getByRole("link", {name:"Watch the paired replay", exact:true}).click();
+      await page.waitForURL(url("whale-watch.html"));
+    }
+    if (width === 390) {
+      const client = await page.context().newCDPSession(page);
+      for (const entry of ["", "whale-watch.html"]) {
+        await page.goto(url(entry), {waitUntil: "domcontentloaded"});
+        const y = await page.locator("#whale-status").evaluate(el =>
+          Math.round(el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2));
+        const touch = (type, touchPoints) => client.send("Input.dispatchTouchEvent", {type, touchPoints});
+        await touch("touchStart", [{x:290,y}]);
+        for (const x of [265,225,180,145]) await touch("touchMove", [{x,y}]);
+        await touch("touchEnd", []);
+        await page.waitForURL(url("docs/whale-watch.html"));
+        await page.goBack();
+        assert.equal(page.url(), url(entry), "Back restores the exact replay entry URL");
+      }
+    }
   } finally {
     await page.close();
   }
