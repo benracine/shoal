@@ -4,19 +4,19 @@ A packet arriving is not the same thing as evidence arriving. The checks below k
 
 ## Same contact opportunities and airtime
 
-[R7.1](../requirements/r7-whale-watch.sdoc#R7-1). [The matched-opportunity test](../crates/shoal-sim/examples/whale_watch.rs#L554-L585) checks the scheduled senders, available receivers, frame timing, and airtime in both runs. It also checks that the direct-only policy does not send frames from one glider to another.
+[R7.1](../requirements/r7-whale-watch.sdoc#R7-1). [The matched-opportunity test](../crates/shoal-sim/examples/whale_watch.rs#test-opportunities_and_airtime_are_matched) checks the scheduled senders, available receivers, frame timing, and airtime in both runs. It also checks that the direct-only policy does not send frames from one glider to another.
 
 ## Apply the order once
 
-[R7.2](../requirements/r7-whale-watch.sdoc#R7-2). [The command-retry test](../crates/shoal-sim/examples/whale_watch.rs#L587-L606) checks that no glider applies the order twice, even with repeated sends. In this run shore learns that the listener applied the order before the call evidence is ready. The recorder treats those as separate events.
+[R7.2](../requirements/r7-whale-watch.sdoc#R7-2). [The command-retry test](../crates/shoal-sim/examples/whale_watch.rs#test-command_retries_do_not_reapply_or_complete_evidence) checks that no glider applies the order twice, even with repeated sends. In this run shore learns that the listener applied the order before the call evidence is ready. The recorder treats those as separate events.
 
 ## Keep the surface fallback and respect the deadline
 
-[R7.3](../requirements/r7-whale-watch.sdoc#R7-3). [The surface-fallback test](../crates/shoal-sim/examples/whale_watch.rs#L662-L671) checks that both runs can deliver at surfacing when there is no underwater route. [The deadline test](../crates/shoal-sim/examples/whale_watch.rs#L608-L617) checks three outcomes: a second early counts, exactly on the deadline does not, and missing evidence does not.
+[R7.3](../requirements/r7-whale-watch.sdoc#R7-3). [The surface-fallback test](../crates/shoal-sim/examples/whale_watch.rs#test-partition_requires_surface_in_both_arms) checks that both runs can deliver at surfacing when there is no underwater route. [The deadline test](../crates/shoal-sim/examples/whale_watch.rs#test-ship_deadline_is_exclusive) checks three outcomes: a second early counts, exactly on the deadline does not, and missing evidence does not.
 
 ## Count original calls, not fragments
 
-[R7.4](../requirements/r7-whale-watch.sdoc#R7-4). [The reassembly test](../crates/shoal-sim/examples/whale_watch_support/evidence.rs#L154-L189) checks that a missing half or repeated fragment does not count as another call, and that a call can be reassembled out of order. [The window test](../crates/shoal-sim/examples/whale_watch_support/evidence.rs#L193-L204) uses the time the glider heard each call, not delivery time. [The observer test](../crates/shoal-sim/examples/whale_watch_support/evidence.rs#L204-L213) checks that complete calls from different gliders are not combined to meet the threshold.
+[R7.4](../requirements/r7-whale-watch.sdoc#R7-4). [The reassembly test](../crates/shoal-sim/examples/whale_watch_support/evidence.rs#test-only_complete_unique_calls_count) checks that a missing half or repeated fragment does not count as another call, and that a call can be reassembled out of order. [The window test](../crates/shoal-sim/examples/whale_watch_support/evidence.rs#test-inclusive_window_uses_observation_time) uses the time the glider heard each call, not delivery time. [The observer test](../crates/shoal-sim/examples/whale_watch_support/evidence.rs#test-observers_do_not_combine_counts) checks that complete calls from different gliders are not combined to meet the threshold.
 
 The [whale-watch requirements](../requirements/r7-whale-watch.sdoc) include links back to the source and verification. [All project requirements](../requirements/) also cover the earlier experiments.
 
