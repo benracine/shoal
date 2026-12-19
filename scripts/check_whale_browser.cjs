@@ -1,5 +1,6 @@
 "use strict";
 const assert = require("node:assert/strict");
+const {checkRerunRecovery} = require("./check_whale_rerun.cjs");
 const {chromium} = require(process.env.SHOAL_PLAYWRIGHT || "playwright");
 const base = process.env.SHOAL_PUBLIC_PREVIEW || "http://127.0.0.1:8765/";
 const url = route => new URL(route, base).href;
@@ -122,6 +123,9 @@ async function check(browser, width, height) {
       // A native renderer failure must preserve the current case and replay time.
       await tabs.getByRole("tab", {name: "Rerun"}).click();
       await page.getByText(/Rerun couldn’t open Complete partition/).waitFor();
+      assert.ok(await page.getByRole("button", {name: "Retry Rerun"}).isVisible());
+      await page.getByRole("button", {name: "Retry Rerun"}).click();
+      await page.getByText(/Rerun couldn’t open Complete partition/).waitFor();
       assert.equal(await page.locator("#clock").textContent(), "58:00");
       assert.equal(await page.locator("#link-case").inputValue(), "partition");
       // A left-arrow and a left swipe both advance to the adjacent view in their direction.
@@ -185,6 +189,7 @@ async function check(browser, width, height) {
 }
 
 (async () => {
+  await checkRerunRecovery();
   const browser = await chromium.launch({executablePath: process.env.SHOAL_CHROMIUM,
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]});
   try {
