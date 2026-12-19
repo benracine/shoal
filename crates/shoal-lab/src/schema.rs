@@ -309,6 +309,7 @@ mod tests {
         }
     }
 
+    // The fixture uses a grid of seeds and loss percentages, not a raw run count.
     // The decision is A || B, where A is runs > 48 and B is hours > 144.
     // (false, false) accepts 48 one-hour runs.
     // (true, false) rejects 50 one-hour runs. Only A changes; Rust skips B.
