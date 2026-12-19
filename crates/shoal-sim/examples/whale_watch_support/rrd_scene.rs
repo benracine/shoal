@@ -35,8 +35,7 @@ fn geometry(rec: &RecordingStream, root: &str, case: ContactCase) -> Result<(), 
             [47, 91, 104],
         ])
     } else {
-        Boxes3D::from_centers_and_sizes([[0.0, -1.45, 0.0]], [[5.15, 0.12, 2.7]])
-            .with_colors([[33, 62, 75]])
+        Boxes3D::from_centers_and_sizes([CENTERS[0]], [SIZES[0]]).with_colors([[33, 62, 75]])
     };
     rec.log_static(format!("{root}/terrain"), &terrain)?;
     rec.log_static(

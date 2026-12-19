@@ -21,7 +21,9 @@ use crate::{ContactCase, DEADLINE_S, END_S, Event, LISTENER, Policy, Recording, 
 const CLOCK: &str = "watch_time";
 
 /// Identify the selected case, keeping the entity paths used by the ridge artifact.
-fn case_details(case: ContactCase) -> (&'static str, &'static str, &'static str, &'static str) {
+const fn case_details(
+    case: ContactCase,
+) -> (&'static str, &'static str, &'static str, &'static str) {
     match case {
         ContactCase::RidgeWindow => ("ridge", "Ridge shadow", "/ridge/calls", "/ridge/receipt"),
         ContactCase::Clear => (
