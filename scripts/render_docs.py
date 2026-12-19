@@ -66,6 +66,22 @@ ADRS = [
 ]
 
 
+
+def rust_test_line(source: Path, name: str) -> int:
+    """Locate only the supported #[test] / fn declaration pattern."""
+    pattern = re.compile(
+        rf"^[ \t]*#\[test\][ \t]*\n[ \t]*(?=fn {re.escape(name)}\s*\()", re.M
+    )
+    try:
+        text = source.read_text(encoding="utf-8")
+    except FileNotFoundError as exc:
+        raise ValueError(f"{source}: missing Rust source for witness {name}") from exc
+    matches = list(pattern.finditer(text))
+    if len(matches) != 1:
+        raise ValueError(f"{source}: expected one Rust test named {name}, found {len(matches)}")
+    return text.count("\n", 0, matches[0].end()) + 1
+
+
 def publish_href(href: str, src: str) -> str:
     """Rewrite a markdown href so it resolves on the hosted docs tree."""
     if href.startswith(("http://", "https://", "mailto:", "#")):
@@ -97,6 +113,13 @@ def publish_href(href: str, src: str) -> str:
     except ValueError:
         return href
     key = resolved.as_posix()
+
+    if key.endswith(".rs") and anchor.startswith("#test-"):
+        name = anchor.removeprefix("#test-")
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+            raise ValueError(f"{src}: invalid Rust test name in {href}")
+        line = rust_test_line(ROOT / key, name)
+        return f"{GITHUB_BLOB}/{key}#L{line}"
 
     if key in PUBLISHED:
         return f"{PUBLISHED[key]}{anchor}"
