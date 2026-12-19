@@ -1,5 +1,5 @@
 import {makeNetwork} from "./whale-network.mjs";
-import {showRerun} from "./whale-rerun.mjs";
+import {createRerun} from "./whale-rerun.mjs";
 import {atTime, loadWatch} from "./whale-timeline.mjs";
 
 const time = document.getElementById("time"), play = document.getElementById("play");
@@ -90,6 +90,11 @@ function enhance(scene) {
 }
 
 function bindViews(loadBevy) {
+  const rerun = createRerun({
+    host: document.querySelector("#whale-rerun"),
+    status: document.querySelector("#whale-rerun-status"),
+    retry: document.querySelector("#whale-rerun-retry"),
+  });
   const row = document.querySelector(".viewer-switch");
   const root = row.closest(".whale-watch");
   const tabs = [...row.querySelectorAll("[role=tab]")];
@@ -105,7 +110,8 @@ function bindViews(loadBevy) {
     root.dataset.view = tabs[current].id.slice(5);
     if (moveFocus) tabs[current].focus();
     if (current === 1) void loadBevy();
-    if (current === 2) { stop(); void showRerun(linkCase, Number(time.value)); }
+    if (current === 2) { stop(); void rerun.show(linkCase, Number(time.value)); }
+    else rerun.hide();
   };
   tabs.forEach((tab, i) => tab.addEventListener("click", () => show(i)));
   row.addEventListener("keydown", event => {
@@ -128,7 +134,7 @@ function bindViews(loadBevy) {
     event.preventDefault();
     show(current + (x < 0 ? 1 : -1));
   }, {passive: false});
-  return () => { if (current === 2) void showRerun(linkCase, Number(time.value)); };
+  return () => { if (current === 2) void rerun.show(linkCase, Number(time.value)); };
 }
 
 function paint(scene, second) {
