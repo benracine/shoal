@@ -5,7 +5,7 @@ use bevy::mesh::PrimitiveTopology;
 use bevy::{prelude::*, window::Window};
 use std::cell::Cell;
 
-use crate::whale_focus::evidence_receiver;
+use crate::whale_focus::{evidence_receiver, glide_offset};
 use wasm_bindgen::prelude::*;
 
 const NODES: [[f32; 3]; 4] = [
@@ -23,7 +23,11 @@ struct Pulse {
     phase: f32,
 }
 
+#[derive(Component)]
+struct Glider(usize, usize);
+
 thread_local! {
+    static SECOND: Cell<f32> = const { Cell::new(0.0) };
     static PULSES: Cell<[Pulse; 2]> = Cell::default();
     static STARTED: Cell<bool> = const { Cell::new(false) };
     static DRAWING: Cell<bool> = const { Cell::new(false) };
@@ -48,7 +52,7 @@ pub fn mount_whale_watch() -> Result<(), JsValue> {
             ..default()
         }))
         .add_systems(Startup, setup)
-        .add_systems(Update, (draw_packets, guide_camera))
+        .add_systems(Update, (move_gliders, draw_packets, guide_camera))
         .run();
     Ok(())
 }
@@ -79,6 +83,14 @@ pub fn set_whale_pulse(arm: u8, sender: u8, listeners: u8, category: u8, phase: 
 #[wasm_bindgen]
 pub fn set_whale_focus(enabled: bool, reduce_motion: bool) {
     FOCUS.set((enabled, reduce_motion));
+}
+
+/// Set the shared replay time, including fractional seconds during playback.
+#[wasm_bindgen]
+pub fn set_whale_time(second: f32) {
+    if second.is_finite() {
+        SECOND.set(second.max(0.0));
+    }
 }
 
 fn overview() -> Transform {
@@ -139,7 +151,9 @@ fn guide_camera(
 
 fn site_pos(arm: usize, node: usize) -> Vec3 {
     let offset = if arm == 0 { -2.8 } else { 2.8 };
-    Vec3::from_array(NODES[node]) + Vec3::new(offset, 0.0, 0.0)
+    Vec3::from_array(NODES[node])
+        + Vec3::new(offset, 0.0, 0.0)
+        + Vec3::from_array(glide_offset(node, SECOND.get()))
 }
 
 /// A faceted backdrop, built from an illustrative crest rather than measured terrain.
@@ -247,20 +261,40 @@ fn setup(
         ));
         for node in 1..4 {
             let material = if node == 3 { &listener } else { &glider };
-            let location = site_pos(arm, node);
+            let vehicle = commands
+                .spawn((
+                    ChildOf(root),
+                    Glider(arm, node),
+                    Transform::from_translation(site_pos(arm, node)),
+                    Visibility::Inherited,
+                ))
+                .id();
             commands.spawn((
-                ChildOf(root),
+                ChildOf(vehicle),
                 Mesh3d(capsule.clone()),
                 MeshMaterial3d(material.clone()),
-                Transform::from_translation(location)
-                    .with_rotation(Quat::from_rotation_z(core::f32::consts::FRAC_PI_2)),
+                Transform::from_rotation(Quat::from_rotation_z(core::f32::consts::FRAC_PI_2)),
             ));
             commands.spawn((
-                ChildOf(root),
+                ChildOf(vehicle),
                 Mesh3d(wings.clone()),
                 MeshMaterial3d(material.clone()),
-                Transform::from_translation(location).with_rotation(Quat::from_rotation_y(-0.28)),
+                Transform::from_rotation(Quat::from_rotation_y(-0.28)),
             ));
+        }
+    }
+}
+
+fn move_gliders(mut gliders: Query<(&Glider, &mut Transform)>) {
+    let (_, reduced) = FOCUS.get();
+    for (Glider(arm, node), mut transform) in &mut gliders {
+        let from = site_pos(*arm, *node);
+        transform.translation = from;
+        if !reduced {
+            let advance = Vec3::from_array(glide_offset(*node, SECOND.get() + 1.0))
+                - Vec3::from_array(glide_offset(*node, SECOND.get()));
+            // The vehicle mesh points along local +X.
+            transform.rotation = Quat::from_rotation_arc(Vec3::X, advance.normalize_or_zero());
         }
     }
 }
