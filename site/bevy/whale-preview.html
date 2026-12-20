@@ -25,14 +25,6 @@
     <button type="button" id="view-bevy" role="tab" aria-controls="panel-bevy" aria-selected="false" tabindex="-1">Bevy</button>
     <button type="button" id="view-rerun" role="tab" aria-controls="panel-rerun" aria-selected="false" tabindex="-1">Rerun</button>
   </div>
-  <div class="chapters" role="group" aria-label="Key moments">
-    <button id="order" disabled>Shore sends order</button>
-    <button id="applied" disabled>C applies it</button>
-    <button id="confirmed" disabled>Shore finds out</button>
-    <button id="ready" disabled>Evidence ready</button>
-    <button id="deadline" disabled>Ship arrives</button>
-    <button id="surface" disabled>Surface upload</button>
-  </div>
   <p id="whale-status" role="status">Loading recording…</p>
   <section class="comparison" aria-label="Glider and shore state">
     <article data-arm="star"><h2>Direct only</h2><p class="verdict">Waiting for evidence</p><dl><div><dt>Calls at shore</dt><dd><span class="calls">0 / 3</span><small class="partial" hidden></small></dd></div><div><dt>Order applied on C</dt><dd class="applied">Not sent</dd></div><div><dt>Shore knows C applied it</dt><dd class="ack">Not sent</dd></div></dl><figure class="network"></figure></article>
@@ -55,13 +47,15 @@
     <button id="whale-rerun-retry" type="button" hidden>Retry Rerun</button>
     <div id="whale-rerun" hidden></div>
   </div>
-  <nav class="watch-links" aria-label="Study and verification">
-    <a href="./docs/whale-watch.html">Read the study</a>
-    <a href="./docs/whale-watch-verification.html">How we checked it</a>
-    <a href="https://benracine.github.io/">Built by Ben Racine</a>
-  </nav>
-  <details class="render-option">
-    <summary>Compare the other link conditions</summary>
+  <div class="chapters" role="group" aria-label="Key moments">
+    <button id="order" disabled>Shore sends order</button>
+    <button id="applied" disabled>C applies it</button>
+    <button id="confirmed" disabled>Shore finds out</button>
+    <button id="ready" disabled>Evidence ready</button>
+    <button id="deadline" disabled>Ship arrives</button>
+    <button id="surface" disabled>Surface upload</button>
+  </div>
+  <section class="replay-conditions" aria-label="Link condition">
     <label for="link-case">Underwater links</label>
     <select id="link-case" disabled>
       <option value="ridge_window">Ridge shadow</option>
@@ -69,7 +63,12 @@
       <option value="partition">Complete partition</option>
     </select>
     <p id="link-description">A ridge blocks the direct path from the listening glider. Nearby gliders have brief contact.</p>
-  </details>
+  </section>
+  <nav class="watch-links" aria-label="Study and verification">
+    <a href="./docs/whale-watch.html">Read the study</a>
+    <a href="./docs/whale-watch-verification.html">How we checked it</a>
+    <a href="https://benracine.github.io/">Built by Ben Racine</a>
+  </nav>
   <details class="render-option">
     <summary>What the replay shows</summary>
     <p class="note">Both runs get the same calls, contact opportunities and airtime. In the ridge case, relay uses 46 more repeat transmissions. Shore needs three complete calls; an order receipt doesn’t count.</p>
