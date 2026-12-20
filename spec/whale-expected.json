@@ -1,0 +1,8 @@
+{
+  "deadline_s": 2520,
+  "review_ready_s": {
+    "ridge_window": {"star": 3480, "relay": 2270},
+    "clear": {"star": 2240, "relay": 2240},
+    "partition": {"star": 3480, "relay": 3480}
+  }
+}
