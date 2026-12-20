@@ -1,4 +1,4 @@
-//! Movement and sensing for the reference fleet's surveyors and trackers.
+//! Movement and sensing for the plume-study fleet.
 //!
 //! **Both roles** glide through the water, drift with the current, and sample
 //! concentration at their current position. The simulator passes both roles'
