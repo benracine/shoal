@@ -57,7 +57,7 @@ reqs:
 
 # Browse requirements in StrictDoc's web UI (matrix + dark theme)
 reqs-ui:
-    strictdoc server . --config strictdoc.toml
+    strictdoc server . --config strictdoc_config.py
 
 # Full local CI, identical to GitHub Actions; pass stage names to run a subset
 ci *stages:

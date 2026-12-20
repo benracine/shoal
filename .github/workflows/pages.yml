@@ -8,7 +8,7 @@ on:
       - "site/**"
       - "scripts/**"
       - "requirements/**"
-      - "strictdoc.toml"
+      - "strictdoc_config.py"
       - "README.md"
       - "CONTRIBUTING.md"
       - "docs/**"
