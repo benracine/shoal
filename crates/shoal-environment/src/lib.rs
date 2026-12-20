@@ -1,4 +1,4 @@
-//! Synthetic ocean: one steady eddy and a patchy plume that can be replaced.
+//! Ocean model for the plume studies: a steady current and a synthetic tracer field.
 //!
 //! The ocean is a local Cartesian square. The origin is the southwest corner,
 //! X increases east, and Y increases north. Positions and offsets are in meters.
@@ -6,9 +6,9 @@
 //! not a component of [`Vec2`]; where modeled, it is in meters below the surface
 //! and positive downward.
 //!
-//! Transcendental functions come from `libm`, not the platform C library, so results are
-//! bit-identical on every platform. Current-aware grid routing lives in
-//! [`route`].
+//! Use [`Environment`] to query the modeled current or tracer at a point and
+//! [`route`] to plan a path through the current. This is not the terrain or
+//! contact model for the whale-watch example.
 
 pub mod route;
 
