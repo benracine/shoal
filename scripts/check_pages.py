@@ -397,7 +397,7 @@ WHALE_ARCHIVE = (
     ("Tracer Persistence After a Source Switch", "docs/passive-plume.html"),
     ("Overview", "docs/overview.html"),
     ("Scenario", "docs/scenario.html"),
-    ("Architecture", "docs/architecture.html"),
+    ("Plume architecture", "docs/architecture.html"),
     ("Acoustic Frame Packing", "docs/results.html"),
 )
 
@@ -443,7 +443,7 @@ def check_shared_header(dist: Path, page: Path, section: str, chapter: str = "")
     if (dist / "whale-watch.html").is_file():
         pages = (
             ("Before the ship arrives", "docs/whale-watch.html"),
-            ("How the messages move", "docs/whale-watch-architecture.html"),
+            ("Whale-watch architecture", "docs/whale-watch-architecture.html"),
             ("How we checked it", "docs/whale-watch-verification.html"),
             *WHALE_ARCHIVE,
             *REFERENCE,

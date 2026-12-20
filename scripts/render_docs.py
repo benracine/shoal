@@ -37,7 +37,7 @@ WHALE_WATCH = bool(os.environ.get("SHOAL_WHALE_WATCH_DIR"))
 if WHALE_WATCH:
     DOCS[:0] = [
         ("docs/whale-watch.md", "whale-watch.html", "Before the ship arrives"),
-        ("docs/whale-watch-architecture.md", "whale-watch-architecture.html", "How the messages move"),
+        ("docs/whale-watch-architecture.md", "whale-watch-architecture.html", "Whale-watch architecture"),
         ("docs/whale-watch-verification.md", "whale-watch-verification.html", "How we checked it"),
     ]
 HUB_SRC = "docs/README.md"
@@ -186,7 +186,7 @@ REFERENCE = (
 )
 WHALE_CHAPTERS = (
     ("whale-watch", "Before the ship arrives", "whale-watch.html", "The mission, the two runs, and what reached shore before the deadline."),
-    ("whale-watch-architecture", "How the messages move", "whale-watch-architecture.html", "Follow the shore order out and the calls back."),
+    ("whale-watch-architecture", "Whale-watch architecture", "whale-watch-architecture.html", "Follow the shore order out and the calls back."),
     ("whale-watch-verification", "How we checked it", "whale-watch-verification.html", "Read the requirements, run the tests, and check the recording."),
 )
 if WHALE_WATCH:
@@ -196,6 +196,8 @@ if WHALE_WATCH:
         *(plume[key] for key in ("reconnect", "navigation-drift", "passive-plume")),
     )
     original_model = tuple(plume[key] for key in ("overview", "scenario", "architecture", "results"))
+    original_model = tuple((key, "Plume architecture" if key == "architecture" else label, href, description)
+                           for key, label, href, description in original_model)
     CONTENTS = (
         ("Whale watch", WHALE_CHAPTERS),
         ("Earlier experiments", earlier),
