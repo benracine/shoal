@@ -23,8 +23,15 @@ struct Pulse {
     phase: f32,
 }
 
-#[derive(Component)]
 struct Glider(usize, usize);
+
+// The Bevy dependency is WASM-only. Its derive macro cannot resolve
+// the ECS crate from this manifest's target-specific dependency table.
+impl Component for Glider {
+    const STORAGE_TYPE: bevy::ecs::component::StorageType =
+        bevy::ecs::component::StorageType::Table;
+    type Mutability = bevy::ecs::component::Immutable;
+}
 
 thread_local! {
     static SECOND: Cell<f32> = const { Cell::new(0.0) };
