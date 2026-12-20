@@ -499,6 +499,14 @@ def test_built_navigation(dist: Path) -> None:
         trace = (book / "whale-watch-verification.html").read_text()
         assert "<table" not in trace, "each verification entry must fit without table scrolling"
         check_test_source_links(trace)
+        design = requirements.with_name("whale-watch-design.sdoc.html")
+        design_path = design.relative_to(dist).as_posix()
+        design_html = design.read_text()
+        study_html = (book / "whale-watch.html").read_text()
+        assert f'href="../{design_path}"' in study_html
+        assert "whale-watch-design.sdoc.html#DOC-WHALE-WATCH-DESIGN" in requirements.read_text()
+        assert "r7-whale-watch.sdoc.html#R7" in design_html
+        assert "W3 split-relay verification fixture" in design_html
         target = requirements.relative_to(dist).as_posix()
         for index in range(1, 5):
             assert f'href="../{target}#R7-{index}"' in trace

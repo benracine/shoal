@@ -12,7 +12,7 @@ TITLE: Compare delivery policies on the same synthetic watch
 STATEMENT: The recorder shall compare direct reporting with peer forwarding without changing the scripted observations, contacts, deadline, or transmission budget within a pair.
 RATIONALE: A difference should reflect the reporting policy rather than a different opportunity to deliver evidence.
 PRIORITY: P1
-SOURCE: Before the ship arrives experiment specification (W1–W5)
+SOURCE: [LINK: DOC-WHALE-WATCH-DESIGN]
 
 [REQUIREMENT]
 UID: R7.1

@@ -11,7 +11,7 @@ features = [
   "TRACEABILITY_MATRIX_SCREEN",
 ]
 
-# Only the StrictDoc tree; README and architecture stay on /docs/.
+# Canonical engineering documents, requirements, hazards and verification links.
 include_doc_paths = [
   "requirements/**",
 ]

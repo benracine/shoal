@@ -2,6 +2,8 @@
 
 Shoal links mission requirements to hazards, design components, and verification evidence.
 
+This tree is the engineering source of truth. The [whale-watch experiment design](whale-watch-design.sdoc) records the comparison and acceptance plan; the [requirements](r7-whale-watch.sdoc) carry the normative rules and trace links. The public book explains the study and links back here.
+
 Browse the hosted tree at [benracine.github.io/shoal/requirements](https://benracine.github.io/shoal/requirements/). Locally: `just reqs-ui` to browse, `just reqs` to check. Source files are StrictDoc `.sdoc` plus `requirements.sgra`.
 
 ## Where to look

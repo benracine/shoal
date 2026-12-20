@@ -127,7 +127,9 @@ def publish_href(href: str, src: str) -> str:
         return f"./{anchor}"
     if key == "docs/adr" or key.startswith("docs/adr/"):
         return f"adr/{anchor}" if key == "docs/adr" else f"{GITHUB_BLOB}/{key}{anchor}"
-    if key == "requirements/r7-whale-watch.sdoc" and WHALE_WATCH:
+    if WHALE_WATCH and key in {
+        "requirements/r7-whale-watch.sdoc", "requirements/whale-watch-design.sdoc",
+    }:
         return f"../requirements/{ROOT.name}/{key}.html{anchor}"
     if key == "requirements" or key.startswith("requirements/"):
         # Hosted StrictDoc lives at /requirements/; source tree stays on GitHub.
