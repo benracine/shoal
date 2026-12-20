@@ -390,6 +390,17 @@ REFERENCE = (
     ("Decisions", "docs/adr/"), ("Roadmap", "docs/roadmap.html"), ("Contributing", "docs/contributing.html"),
 )
 DOC_PAGES = START_HERE + CHAPTERS + REFERENCE
+WHALE_ARCHIVE = (
+    ("Plume replay walkthrough", "docs/walkthrough.html"),
+    ("Network Partition vs. Independent Loss", "docs/reconnect.html"),
+    ("Dead-Reckoning Drift", "docs/navigation-drift.html"),
+    ("Tracer Persistence After a Source Switch", "docs/passive-plume.html"),
+    ("Overview", "docs/overview.html"),
+    ("Scenario", "docs/scenario.html"),
+    ("Architecture", "docs/architecture.html"),
+    ("Acoustic Frame Packing", "docs/results.html"),
+)
+
 
 
 
@@ -434,7 +445,8 @@ def check_shared_header(dist: Path, page: Path, section: str, chapter: str = "")
             ("Before the ship arrives", "docs/whale-watch.html"),
             ("How the messages move", "docs/whale-watch-architecture.html"),
             ("How we checked it", "docs/whale-watch-verification.html"),
-            *pages,
+            *WHALE_ARCHIVE,
+            *REFERENCE,
         )
     assert [(label, resolve_local_link(dist, route, href)) for href, _, label in links] == list(pages), route
     assert [(label, value) for _, value, label in links if value] == [(chapter, "page")], route
@@ -447,8 +459,8 @@ def test_built_navigation(dist: Path) -> None:
         page = dist / route
         check_shared_header(dist, page / "index.html" if page.is_dir() else page, label)
     book = dist / "docs"
-    order = [route.removeprefix("docs/")
-             for _, route in CHAPTERS]
+    is_whale = (dist / "whale-watch.html").is_file()
+    order = [route.removeprefix("docs/") for _, route in (WHALE_ARCHIVE if is_whale else CHAPTERS)]
     toc = (book / "toc.html").read_text()
     chapter_links = re.findall(r'<a href="([^"]+)" target="_parent">', toc)
     assert [link for link in chapter_links if link in order] == order
@@ -475,6 +487,9 @@ def test_built_navigation(dist: Path) -> None:
     assert f'rel="next prefetch" href="{first}"' in (book / "index.html").read_text()
     assert 'rel="prev" href="index.html"' in (book / first).read_text()
     if first == "whale-watch.html":
+        hub = (book / "index.html").read_text()
+        assert hub.index('id="whale-watch"') < hub.index('id="earlier-experiments"') < hub.index('id="original-plume-model"')
+        assert 'rel="next prefetch" href="../rustdoc/"' in (book / "results.html").read_text()
         for previous, following in (("whale-watch.html", "whale-watch-architecture.html"), ("whale-watch-architecture.html", "whale-watch-verification.html")):
             assert f'rel="next prefetch" href="{following}"' in (book / previous).read_text()
             assert f'rel="prev" href="{previous}"' in (book / following).read_text()
