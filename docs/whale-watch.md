@@ -34,6 +34,6 @@ In [one published field study](https://doi.org/10.1111/conl.13102), gliders reco
 
 First, check the scripted links against independent modem logs from comparable operations, including failed sends and actual surfacing intervals. Separately, compare real detection reports with analyst-reviewed recordings, including missed calls and false detections. Finally, measure how long review and official notification take. Shoal has not passed any of those field checks. Its 4:10 margin is time left in this simulation, not an estimate of how much time anyone would have to act at sea.
 
-The [study specification](../spec/SPEC-whale-watch.md) defines the full acceptance checks, including which effects the current prototype still leaves out.
+The [engineering study design in StrictDoc](../requirements/whale-watch-design.sdoc) defines the full acceptance checks, including which effects the current prototype still leaves out.
 
 To see how the order and the evidence travel, read [Whale-watch architecture](whale-watch-architecture.md). To check the result against the requirements, read [How we checked it](whale-watch-verification.md).
