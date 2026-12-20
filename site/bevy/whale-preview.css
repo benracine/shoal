@@ -35,6 +35,7 @@
 .network-links path[data-payload=order]{stroke:#ffd39b}
 .network-links .receiver{fill:none;stroke:#c7e9f4;stroke-width:1.5}
 .network figcaption{padding:.5rem;font-size:.78rem;min-height:2.6em;color:#c7d9e9}
+.replay-conditions{margin-block:.85rem}.replay-conditions label{margin-inline-end:.55rem;font-weight:650}.replay-conditions p{margin-block:.3rem;color:var(--muted);font-size:.88rem}
 .render-option{margin:1.25rem 0;border-block-start:1px solid #35546a;padding-block-start:1rem}
 .render-option summary{cursor:pointer;font-weight:700;display:list-item;min-height:44px;padding-block:.65rem;line-height:1.4}
 .viewer-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;margin:.35rem 0;touch-action:pan-y}

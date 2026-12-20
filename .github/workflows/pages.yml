@@ -13,6 +13,7 @@ on:
       - "CONTRIBUTING.md"
       - "docs/**"
       - "book/**"
+      - "spec/whale-expected.json"
       - "Cargo.toml"
       - "Cargo.lock"
       - "justfile"
@@ -168,10 +169,8 @@ jobs:
           cargo run --locked -p shoal-sim --example ridge -- output/bevy/ridge-study.json
       - name: Reproduce and audit the whale-watch comparison
         run: |
-          mkdir -p output/whale
-          cargo test --locked -p shoal-sim --example whale_watch
-          cargo run --locked -p shoal-sim --example whale_watch -- output/whale/whale-recording.json output/whale/whale-watch.rrd output/whale/whale-watch-clear.rrd output/whale/whale-watch-partition.rrd
-          python3 scripts/check_whale_recording.py output/whale/whale-recording.json
+          python3 -m unittest discover -s scripts -p 'test_*whale*.py'
+          bash scripts/local_whale_replay.sh --all-recordings
           python3 -m pip install rerun-sdk==0.45.0
           python3 scripts/check_whale_rrd.py output/whale/whale-watch.rrd output/whale/whale-recording.json --case ridge_window
           python3 scripts/check_whale_rrd.py output/whale/whale-watch-clear.rrd output/whale/whale-recording.json --case clear
