@@ -2,7 +2,7 @@
 
 **Before the ship arrives.** One of three gliders hears a right whale call, but its underwater messages can't reach shore directly. Shore asks for the call records first. Can the other gliders forward enough evidence before a ship enters the watch area?
 
-[Read the study](docs/whale-watch.md) · [Inspect the experiment design](spec/SPEC-whale-watch.md) · [Read the Rust recorder](crates/shoal-sim/examples/whale_watch.rs)
+[Read the study](docs/whale-watch.md) · [Inspect the experiment design](requirements/whale-watch-design.sdoc) · [Read the Rust recorder](crates/shoal-sim/examples/whale_watch.rs)
 
 In the modeled ridge case, relays get enough evidence to shore at **37:50**. Direct reporting has to wait until the glider surfaces at **58:00**. The ship enters at **42:00**. The two policies tie when the direct link is clear and when neither can find an underwater route. These are simulated delivery times, not field measurements or a system for issuing ship advisories.
 
