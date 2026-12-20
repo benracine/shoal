@@ -69,3 +69,25 @@ class WitnessLinks(unittest.TestCase):
                 source.write_text(contents)
                 with self.assertRaisesRegex(ValueError, f"sample, found {count}"):
                     render_docs.rust_test_line(source, "sample")
+
+
+class RustdocLanding(unittest.TestCase):
+    def test_guide_links_point_to_current_source_and_embedded_reference_loads(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            crate = root / "shoal_sim"
+            crate.mkdir()
+            sample = crate / "index.html"
+            sample.write_text('<head></head><section id="main-content"></section>')
+            with patch.object(render_docs, "WHALE_WATCH", True):
+                render_docs.add_rustdoc_navigation(root)
+            landing = (root / "index.html").read_text()
+            self.assertIn('src="./shoal_sim/"', landing)
+            self.assertIn('href="../shoal-theme.css"', sample.read_text())
+            self.assertIn('href="../../navigation.css"', sample.read_text())
+            self.assertTrue((root / "shoal-theme.css").is_file())
+            links = re.findall(r'href="[^"]+/blob/[^/]+/(crates/[^"#]+)#L(\d+)"', landing)
+            self.assertEqual(len(links), 3)
+            for (path, line), name in zip(links, ("deliver", "in_window", "write"), strict=True):
+                source = (render_docs.ROOT / path).read_text().splitlines()
+                self.assertIn(f"fn {name}(", source[int(line) - 1])

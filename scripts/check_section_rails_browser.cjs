@@ -106,17 +106,18 @@ async function checkRustdoc(browser) {
   const api = new URL("rustdoc/", base).href;
   await page.goto(api);
   const reference = page.frameLocator('iframe[name="shoal-rustdoc"]');
-  await reference.getByRole("heading", {level: 1, name: /Crate shoal_\s*environment/}).waitFor();
+  await reference.getByRole("heading", {level: 1, name: /Crate shoal_\s*sim/}).waitFor();
   assert.equal(await reference.locator("html").getAttribute("data-theme"), "ayu");
+  const shell = await page.locator("body").evaluate(el => getComputedStyle(el).backgroundColor);
+  assert.equal(await reference.locator("body").evaluate(el => getComputedStyle(el).backgroundColor),
+    shell, "embedded Ayu uses the site background");
   await page.getByRole("navigation", {name: "Rust crates"}).getByRole("link", {name: "shoal-protocol"}).click();
   await reference.getByRole("heading", {level: 1, name: /Crate shoal_\s*protocol/}).waitFor();
   assert.equal(page.url(), api, "switching crates stays under the shared header");
   await page.goto(new URL("rustdoc/shoal_sim/struct.Run.html", base).href);
   const sidebar = page.locator("nav.sidebar");
-  await sidebar.getByText("Crates", {exact: true}).click();
-  assert.equal(await sidebar.locator(".shoal-crates [aria-current]").textContent(), "shoal-sim");
   assert.ok(await sidebar.getByRole("link", {name: "Fields", exact: true}).isVisible());
-  await sidebar.getByRole("link", {name: "shoal-protocol"}).click();
+  await sidebar.getByRole("link", {name: "shoal_protocol", exact: true}).click();
   assert.equal(new URL(page.url()).pathname.split("/").at(-2), "shoal_protocol");
   await page.getByRole("link", {name: "API", exact: true}).click();
   assert.ok(await page.getByRole("navigation", {name: "Rust crates"}).isVisible());
@@ -125,8 +126,7 @@ async function checkRustdoc(browser) {
   const phone = await browser.newPage({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
   await phone.goto(new URL("rustdoc/shoal_sim/struct.Run.html", base).href);
   await phone.locator(".sidebar-menu-toggle").click();
-  await phone.locator("nav.sidebar").getByText("Crates", {exact: true}).click();
-  await phone.locator("nav.sidebar").getByRole("link", {name: "shoal-vehicle"}).click();
+  await phone.locator("nav.sidebar").getByRole("link", {name: "shoal_vehicle", exact: true}).click();
   assert.equal(new URL(phone.url()).pathname.split("/").at(-2), "shoal_vehicle");
   await phone.close();
 }

@@ -554,8 +554,8 @@ def test_built_navigation(dist: Path) -> None:
         assert all(name in api_index for name in ("whale_watch.rs#", "evidence.rs#", "rrd.rs#"))
     else:
         assert 'id="whale-source"' not in api_index
-    frame = '<iframe class="rustdoc-frame" name="shoal-rustdoc" src="./shoal_environment/" title="Shoal API reference"></iframe>'
-    assert frame in api_index, "API must open the generated environment reference inline"
+    frame = '<iframe class="rustdoc-frame" name="shoal-rustdoc" src="./shoal_sim/" title="Shoal API reference"></iframe>'
+    assert frame in api_index, "API must open the generated simulation reference inline"
     crates = ["shoal_environment", "shoal_protocol", "shoal_sim", "shoal_vehicle"]
     expected_crates = [(crate.replace("_", "-"), f"rustdoc/{crate}/") for crate in crates]
     rail = re.search(r'<nav class="section-switcher crate-rail"[^>]*>(.*?)</nav>', api_index)
@@ -579,11 +579,10 @@ def test_built_navigation(dist: Path) -> None:
             (label, resolve_local_link(dist, route, href))
             for href, _, label in NAV_LINK.findall(trail[1].replace(' target="_top"', ""))
         ] == [("API", "rustdoc/"), ("Shoal Docs", "docs/")], route
-        if 'class="sidebar-elems"' in text:
-            switcher = re.search(r'<details class="shoal-crates">(.*?)</details>', text)
-            assert switcher and switcher.start() < text.index("<main"), route
-            assert [(label, resolve_local_link(dist, route, href))
-                    for href, _, label in NAV_LINK.findall(switcher[1])] == expected_crates, route
+        styles = re.findall(r'<link rel="stylesheet" href="([^"]+)">', text)
+        linked = {resolve_local_link(dist, route, href) for href in styles}
+        assert {"navigation.css", "rustdoc/shoal-theme.css"} <= linked, route
+        assert '<details class="shoal-crates">' not in text, f"{route}: duplicate crate list"
 
     assert (dist / "navigation.css").is_file()
 
