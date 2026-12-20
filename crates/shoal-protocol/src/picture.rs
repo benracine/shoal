@@ -68,8 +68,12 @@ pub struct Status {
     pub y: u8,
 }
 
-/// One vehicle's copy of the shared state. Merges commute, associate, and
-/// are idempotent, so delivery order and duplicates never matter.
+/// One vehicle's copy of the shared observations and last reported positions.
+///
+/// Replaying an observation does not add a second copy. Positions update
+/// only on a strictly newer stamp; conflicting positions with the same
+/// stamp keep whichever arrived first. The simulator assumes one position
+/// report per vehicle per stamp.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Picture {
     /// Every detection this vehicle has heard of.
