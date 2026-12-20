@@ -646,7 +646,8 @@ def test_passive_plume_page(dist: Path) -> None:
     page = (dist / "docs" / "passive-plume.html").read_text()
     assert '<h1 id="tracer-persistence-after-a-source-switch">' in page
     assert 'id="when-the-plume-source-moves"' in page
-    assert 'rel="next prefetch" href="../rustdoc/"' in page
+    next_page = "overview.html" if (dist / "whale-watch.html").is_file() else "../rustdoc/"
+    assert f'rel="next prefetch" href="{next_page}"' in page
     for name in ("passive-plume.rrd", "passive-plume-probes.csv"):
         asset = dist / name
         assert (f'href="../{name}" download' in page) == asset.is_file()
@@ -658,7 +659,9 @@ def test_reviewer_walkthrough(dist: Path) -> None:
     """Both recorded answers are discoverable and the local run is opt-in."""
     page = (dist / "docs" / "walkthrough.html").read_text()
     for landing, prefix in ((dist / "index.html", "./docs/"), (dist / "docs" / "index.html", "")):
-        assert f'href="{prefix}walkthrough.html">Shoal in five minutes</a>' in landing.read_text()
+        is_whale_book = not prefix and (dist / "whale-watch.html").is_file()
+        title = "Plume replay walkthrough" if is_whale_book else "Shoal in five minutes"
+        assert f'href="{prefix}walkthrough.html">{title}</a>' in landing.read_text()
     assert 'href="../reconnect-viewer.html?t=2400"' in page
     assert 'href="navigation-drift.html#what-happened"' in page
     assert 'href="http://127.0.0.1:8787/?preset=interview"' in page
