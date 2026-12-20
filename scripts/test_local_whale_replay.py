@@ -41,7 +41,8 @@ case "$1" in
         [[ "${SHOAL_FAIL:-}" != run ]] || exit 1
         while [[ "$1" != -- ]]; do shift; done
         printf '{"recording":true}' >"$2"
-        printf 'recording' >"$3" ;;
+        shift 2
+        for path in "$@"; do printf 'recording' >"$path"; done ;;
     *) exit 1 ;;
 esac
 """,
@@ -55,6 +56,15 @@ else
     printf 'rerun view\n' >>"$SHOAL_TEST_LOG"
 fi
 """,
+        )
+        (self.scripts / "verify_whale_result.py").write_text(
+            """import os, sys
+from pathlib import Path
+assert Path(sys.argv[1]).is_file()
+if os.getenv("SHOAL_FAIL") == "baseline":
+    raise SystemExit("changed result")
+print("Evidence ready at shore")
+"""
         )
         (self.scripts / "check_whale_recording.py").write_text(
             """import os, sys
@@ -89,10 +99,19 @@ print('{"verified":true}')
         result = self.run_replay()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.log.read_text().splitlines(), ["cargo test", "cargo run", "audit"])
+        self.assertIn("Evidence ready at shore", result.stdout)
         self.assertEqual((self.out / "whale-evidence.json").read_text(), '{"verified":true}\n')
         self.assertCountEqual(
             [path.name for path in self.out.iterdir()],
             ["whale-evidence.json", "whale-recording.json", "whale-watch.rrd"],
+        )
+
+    def test_pages_mode_writes_three_recordings(self):
+        result = self.run_replay("--all-recordings")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertCountEqual(
+            [path.name for path in self.out.glob("*.rrd")],
+            ["whale-watch.rrd", "whale-watch-clear.rrd", "whale-watch-partition.rrd"],
         )
 
     def test_failed_test_generation_or_audit_leaves_prior_files(self):
@@ -100,7 +119,7 @@ print('{"verified":true}')
         self.out.mkdir(parents=True)
         for name in names:
             (self.out / name).write_text("prior")
-        for phase in ("test", "run", "audit"):
+        for phase in ("test", "run", "audit", "baseline"):
             with self.subTest(phase=phase):
                 result = self.run_replay(SHOAL_FAIL=phase)
                 self.assertNotEqual(result.returncode, 0)

@@ -19,6 +19,10 @@ async function check(browser, width, height) {
       "legacy renderers are not in the flagship's first view");
     assert.ok(await page.getByRole("heading", {name: "Before the ship arrives"}).isVisible());
     assert.match(await page.locator(".watch-result").textContent(), /Relay 37:50.*Direct 58:00.*Deadline 42:00/);
+    assert.ok(await page.getByLabel("Underwater links").isVisible());
+    assert.ok(await page.locator(".comparison").evaluate(element =>
+      Boolean(element.compareDocumentPosition(document.querySelector(".chapters"))
+        & Node.DOCUMENT_POSITION_FOLLOWING)));
     const play = page.getByRole("button", {name: "Play comparison"});
     await page.waitForFunction(() => !document.querySelector("#play").disabled);
     const playBounds = await play.boundingBox();

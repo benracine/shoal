@@ -3,16 +3,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+all=false
 case "${1:-}" in
     '') view=false ;;
     --view) view=true ;;
+    --all-recordings) view=false; all=true ;;
     -h|--help)
-        printf '%s\n' 'Usage: bash scripts/local_whale_replay.sh [--view]'
+        printf '%s\n' 'Usage: bash scripts/local_whale_replay.sh [--view | --all-recordings]'
         exit 0 ;;
     *) printf 'Unknown option: %s\n' "$1" >&2; exit 2 ;;
 esac
 if [[ $# -gt 1 ]]; then
-    printf '%s\n' 'Usage: bash scripts/local_whale_replay.sh [--view]' >&2
+    printf '%s\n' 'Usage: bash scripts/local_whale_replay.sh [--view | --all-recordings]' >&2
     exit 2
 fi
 
@@ -40,11 +42,21 @@ mkdir -p "$out"
 stage="$(mktemp -d "$out/.local-build.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
 cargo test --locked -p shoal-sim --example whale_watch
-cargo run --locked -p shoal-sim --example whale_watch -- \
-    "$stage/whale-recording.json" "$stage/whale-watch.rrd"
-test -s "$stage/whale-watch.rrd"
+recordings=(whale-watch.rrd)
+if "$all"; then
+    recordings+=(whale-watch-clear.rrd whale-watch-partition.rrd)
+fi
+paths=()
+for artifact in "${recordings[@]}"; do
+    paths+=("$stage/$artifact")
+done
+cargo run --locked -p shoal-sim --example whale_watch -- "$stage/whale-recording.json" "${paths[@]}"
+for path in "${paths[@]}"; do
+    test -s "$path"
+done
 python3 scripts/check_whale_recording.py "$stage/whale-recording.json" >"$stage/whale-evidence.json"
-for artifact in whale-recording.json whale-watch.rrd whale-evidence.json; do
+python3 scripts/verify_whale_result.py "$stage/whale-evidence.json"
+for artifact in whale-recording.json "${recordings[@]}" whale-evidence.json; do
     mv -f "$stage/$artifact" "$out/$artifact"
     printf '%s\n' "$out/$artifact"
 done
