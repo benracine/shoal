@@ -1,0 +1,24 @@
+/* Match Shoal's dark shell without changing Rustdoc's light theme,
+   navigation, search, or item-specific syntax colors. */
+:root:is([data-theme="ayu"], [data-theme="dark"]) {
+  --main-background-color: var(--shoal-bg);
+  --main-color: var(--text);
+  --sidebar-background-color: var(--panel);
+  --sidebar-background-color-hover: var(--highlight);
+  --sidebar-current-link-background-color: var(--highlight);
+  --sidebar-border-color: var(--line);
+  --headings-border-bottom-color: var(--line);
+  --border-color: var(--line);
+  --code-block-background-color: var(--panel-2);
+  --button-background-color: var(--panel);
+  --link-color: var(--accent);
+  --sidebar-link-color: var(--accent);
+}
+
+:root:is([data-theme="ayu"], [data-theme="dark"]) .docblock a > code {
+  color: var(--accent) !important;
+}
+
+.rustdoc .docblock, .rustdoc .shoal-api-links {
+  font-family: var(--sans);
+}
