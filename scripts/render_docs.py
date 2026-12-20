@@ -37,7 +37,7 @@ WHALE_WATCH = bool(os.environ.get("SHOAL_WHALE_WATCH_DIR"))
 if WHALE_WATCH:
     DOCS[:0] = [
         ("docs/whale-watch.md", "whale-watch.html", "Before the ship arrives"),
-        ("docs/whale-watch-architecture.md", "whale-watch-architecture.html", "How the messages move"),
+        ("docs/whale-watch-architecture.md", "whale-watch-architecture.html", "Whale-watch architecture"),
         ("docs/whale-watch-verification.md", "whale-watch-verification.html", "How we checked it"),
     ]
 HUB_SRC = "docs/README.md"
@@ -186,11 +186,24 @@ REFERENCE = (
 )
 WHALE_CHAPTERS = (
     ("whale-watch", "Before the ship arrives", "whale-watch.html", "The mission, the two runs, and what reached shore before the deadline."),
-    ("whale-watch-architecture", "How the messages move", "whale-watch-architecture.html", "Follow the shore order out and the calls back."),
+    ("whale-watch-architecture", "Whale-watch architecture", "whale-watch-architecture.html", "Follow the shore order out and the calls back."),
     ("whale-watch-verification", "How we checked it", "whale-watch-verification.html", "Read the requirements, run the tests, and check the recording."),
 )
 if WHALE_WATCH:
-    CONTENTS = (("Whale watch", WHALE_CHAPTERS), ("Earlier experiments", (*START_HERE, *CHAPTERS)), ("Reference", REFERENCE))
+    plume = {entry[0]: entry for entry in CHAPTERS}
+    earlier = (
+        ("walkthrough", "Plume replay walkthrough", "walkthrough.html", "Start with the communication blackout and see what changes when the link returns."),
+        *(plume[key] for key in ("reconnect", "navigation-drift", "passive-plume")),
+    )
+    original_model = tuple(plume[key] for key in ("overview", "scenario", "architecture", "results"))
+    original_model = tuple((key, "Plume architecture" if key == "architecture" else label, href, description)
+                           for key, label, href, description in original_model)
+    CONTENTS = (
+        ("Whale watch", WHALE_CHAPTERS),
+        ("Earlier experiments", earlier),
+        ("Original plume model", original_model),
+        ("Reference", REFERENCE),
+    )
 else:
     CONTENTS = (("Start here", START_HERE), ("Chapters", CHAPTERS), ("Reference", REFERENCE))
 
@@ -611,13 +624,14 @@ def prep_chapter(markdown: str, name: str, site_root: Path) -> str:
 def book_summary() -> str:
     """Feed the existing group/order to mdBook's native navigation."""
     summary = ["# Summary", "", "[Contents](contents.md)"]
+    numbered = {"Chapters", "Whale watch", "Earlier experiments", "Original plume model"}
     for group, entries in CONTENTS:
-        summary.extend(("", f"# {group}", "") if group in {"Chapters", "Whale watch", "Earlier experiments"} else ("", "---", "") if group == "Reference" else ("",))
+        summary.extend(("", f"# {group}", "") if group in numbered else ("", "---", "") if group == "Reference" else ("",))
         for key, label, path, _ in entries:
             if key == "requirements":
                 continue  # StrictDoc remains linked from the book landing and its prose.
             path = {"results": "results.html", "adr": "adr/index.html"}.get(key, path)
-            bullet = "- " if group in {"Chapters", "Whale watch", "Earlier experiments"} else ""
+            bullet = "- " if group in numbered else ""
             summary.append(f"{bullet}[{label}]({Path(path).with_suffix('.md')})")
     return "\n".join(summary) + "\n"
 
@@ -665,7 +679,7 @@ def connect_reading_path(out_dir: Path) -> None:
     links = [
         ("index.html", "next prefetch", first),
         ("contents.html", "next prefetch", first),
-        ("passive-plume.html", "next prefetch", "../rustdoc/"),
+        ("results.html" if WHALE_WATCH else "passive-plume.html", "next prefetch", "../rustdoc/"),
     ]
     if WHALE_WATCH:
         links.extend((

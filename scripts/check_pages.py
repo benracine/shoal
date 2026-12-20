@@ -390,6 +390,17 @@ REFERENCE = (
     ("Decisions", "docs/adr/"), ("Roadmap", "docs/roadmap.html"), ("Contributing", "docs/contributing.html"),
 )
 DOC_PAGES = START_HERE + CHAPTERS + REFERENCE
+WHALE_ARCHIVE = (
+    ("Plume replay walkthrough", "docs/walkthrough.html"),
+    ("Network Partition vs. Independent Loss", "docs/reconnect.html"),
+    ("Dead-Reckoning Drift", "docs/navigation-drift.html"),
+    ("Tracer Persistence After a Source Switch", "docs/passive-plume.html"),
+    ("Overview", "docs/overview.html"),
+    ("Scenario", "docs/scenario.html"),
+    ("Plume architecture", "docs/architecture.html"),
+    ("Acoustic Frame Packing", "docs/results.html"),
+)
+
 
 
 
@@ -432,9 +443,10 @@ def check_shared_header(dist: Path, page: Path, section: str, chapter: str = "")
     if (dist / "whale-watch.html").is_file():
         pages = (
             ("Before the ship arrives", "docs/whale-watch.html"),
-            ("How the messages move", "docs/whale-watch-architecture.html"),
+            ("Whale-watch architecture", "docs/whale-watch-architecture.html"),
             ("How we checked it", "docs/whale-watch-verification.html"),
-            *pages,
+            *WHALE_ARCHIVE,
+            *REFERENCE,
         )
     assert [(label, resolve_local_link(dist, route, href)) for href, _, label in links] == list(pages), route
     assert [(label, value) for _, value, label in links if value] == [(chapter, "page")], route
@@ -447,8 +459,8 @@ def test_built_navigation(dist: Path) -> None:
         page = dist / route
         check_shared_header(dist, page / "index.html" if page.is_dir() else page, label)
     book = dist / "docs"
-    order = [route.removeprefix("docs/")
-             for _, route in CHAPTERS]
+    is_whale = (dist / "whale-watch.html").is_file()
+    order = [route.removeprefix("docs/") for _, route in (WHALE_ARCHIVE if is_whale else CHAPTERS)]
     toc = (book / "toc.html").read_text()
     chapter_links = re.findall(r'<a href="([^"]+)" target="_parent">', toc)
     assert [link for link in chapter_links if link in order] == order
@@ -475,6 +487,9 @@ def test_built_navigation(dist: Path) -> None:
     assert f'rel="next prefetch" href="{first}"' in (book / "index.html").read_text()
     assert 'rel="prev" href="index.html"' in (book / first).read_text()
     if first == "whale-watch.html":
+        hub = (book / "index.html").read_text()
+        assert hub.index('id="whale-watch"') < hub.index('id="earlier-experiments"') < hub.index('id="original-plume-model"')
+        assert 'rel="next prefetch" href="../rustdoc/"' in (book / "results.html").read_text()
         for previous, following in (("whale-watch.html", "whale-watch-architecture.html"), ("whale-watch-architecture.html", "whale-watch-verification.html")):
             assert f'rel="next prefetch" href="{following}"' in (book / previous).read_text()
             assert f'rel="prev" href="{previous}"' in (book / following).read_text()
@@ -631,7 +646,8 @@ def test_passive_plume_page(dist: Path) -> None:
     page = (dist / "docs" / "passive-plume.html").read_text()
     assert '<h1 id="tracer-persistence-after-a-source-switch">' in page
     assert 'id="when-the-plume-source-moves"' in page
-    assert 'rel="next prefetch" href="../rustdoc/"' in page
+    next_page = "overview.html" if (dist / "whale-watch.html").is_file() else "../rustdoc/"
+    assert f'rel="next prefetch" href="{next_page}"' in page
     for name in ("passive-plume.rrd", "passive-plume-probes.csv"):
         asset = dist / name
         assert (f'href="../{name}" download' in page) == asset.is_file()
@@ -643,7 +659,9 @@ def test_reviewer_walkthrough(dist: Path) -> None:
     """Both recorded answers are discoverable and the local run is opt-in."""
     page = (dist / "docs" / "walkthrough.html").read_text()
     for landing, prefix in ((dist / "index.html", "./docs/"), (dist / "docs" / "index.html", "")):
-        assert f'href="{prefix}walkthrough.html">Shoal in five minutes</a>' in landing.read_text()
+        is_whale_book = not prefix and (dist / "whale-watch.html").is_file()
+        title = "Plume replay walkthrough" if is_whale_book else "Shoal in five minutes"
+        assert f'href="{prefix}walkthrough.html">{title}</a>' in landing.read_text()
     assert 'href="../reconnect-viewer.html?t=2400"' in page
     assert 'href="navigation-drift.html#what-happened"' in page
     assert 'href="http://127.0.0.1:8787/?preset=interview"' in page

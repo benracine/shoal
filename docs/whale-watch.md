@@ -36,4 +36,4 @@ First, check the scripted links against independent modem logs from comparable o
 
 The [study specification](../spec/SPEC-whale-watch.md) defines the full acceptance checks, including which effects the current prototype still leaves out.
 
-To see how the order and the evidence travel, read [How the messages move](whale-watch-architecture.md). To check the result against the requirements, read [How we checked it](whale-watch-verification.md).
+To see how the order and the evidence travel, read [Whale-watch architecture](whale-watch-architecture.md). To check the result against the requirements, read [How we checked it](whale-watch-verification.md).
