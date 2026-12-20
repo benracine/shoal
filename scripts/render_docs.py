@@ -326,19 +326,33 @@ def crate_links(*, prefix: str, current: str = "", target: str = "") -> str:
     return "".join(links)
 
 
+def rust_function_href(path: str, name: str) -> str:
+    """Pin an API landing link to a uniquely named Rust function in this build."""
+    source = (ROOT / path).read_text(encoding="utf-8")
+    signature = re.compile(rf"^(?:pub\(crate\) )?(?:const )?fn {re.escape(name)}\(", re.M)
+    matches = list(signature.finditer(source))
+    if len(matches) != 1:
+        raise ValueError(f"{path}: expected one function named {name}, found {len(matches)}")
+    line = source.count("\n", 0, matches[0].start()) + 1
+    return f"{GITHUB_BLOB}/{path}#L{line}"
+
+
 def whale_api_guide() -> str:
     """Link to the executable example instead of implying it is a library API."""
     if not WHALE_WATCH:
         return ""
-    source = f"{GITHUB_BLOB}/crates/shoal-sim/examples"
+    example = "crates/shoal-sim/examples"
+    delivery = rust_function_href(f"{example}/whale_watch.rs", "deliver")
+    evidence = rust_function_href(f"{example}/whale_watch_support/evidence.rs", "in_window")
+    recording = rust_function_href(f"{example}/whale_watch_support/rrd.rs", "write")
     return f"""
 <section class="api-source" aria-labelledby="whale-source">
 <h2 id="whale-source">Source for the whale watch</h2>
-<p>The flagship replay comes from a Rust example. Start here to follow an order out and call evidence back.</p>
+<p>The flagship replay comes from a Rust example. Its code is separate from the libraries below.</p>
 <ul>
-<li><a href="{source}/whale_watch.rs#L315-L367">Apply an order and confirm it at shore</a></li>
-<li><a href="{source}/whale_watch_support/evidence.rs#L100-L134">Reassemble call fragments and decide when shore has enough evidence</a></li>
-<li><a href="{source}/whale_watch_support/rrd.rs#L147-L170">Write the paired runs to Rerun</a></li>
+<li><a href="{delivery}">Apply an order and confirm it at shore</a></li>
+<li><a href="{evidence}">Check whether the completed calls fall inside the review window</a></li>
+<li><a href="{recording}">Write the paired runs to Rerun</a></li>
 </ul>
 <p><a href="../docs/whale-watch-verification.html">Read the requirements and tests</a></p>
 </section>
@@ -348,8 +362,7 @@ def whale_api_guide() -> str:
 def add_rustdoc_navigation(root: Path) -> None:
     """Give generated pages a way back without changing Rustdoc's search or layout."""
     content = re.compile(r'<section id="main-content"[^>]*>')
-    # Insert beside the native crate header, not inside Rustdoc's dynamic item list.
-    sidebar = '<div class="sidebar-elems">'
+    shutil.copyfile(ROOT / "site" / "rustdoc-theme.css", root / "shoal-theme.css")
     for page_path in sorted(root.rglob("*.html")):
         if page_path == root / "index.html":
             continue
@@ -361,17 +374,12 @@ def add_rustdoc_navigation(root: Path) -> None:
             ' · <a href="' + back + '../docs/" target="_top">Shoal Docs</a></p>'
         )
         updated = content.sub(lambda match: match[0] + trail, source, count=1)
-        if sidebar in updated and updated != source:
-            current = next((part for part in page_path.relative_to(root).parts if part in API_CRATES), "")
-            links = crate_links(prefix=back, current=current)
-            switcher = (
-                '<details class="shoal-crates"><summary>Crates</summary>'
-                '<div style="display:grid;gap:.25rem;padding:.35rem 0">'
-                f'{links}</div></details>'
-            )
-            updated = updated.replace(sidebar, sidebar + switcher, 1)
         if updated != source:
-            page_path.write_text(updated)
+            styles = (
+                f'<link rel="stylesheet" href="{back}../navigation.css">'
+                f'<link rel="stylesheet" href="{back}shoal-theme.css">'
+            )
+            page_path.write_text(updated.replace("</head>", styles + "</head>", 1))
     landing = ROOT / "site" / "rustdoc-index.html"
     (root / "index.html").write_text(
         insert_site_header(landing.read_text(), site="../", page_id="rustdoc")
