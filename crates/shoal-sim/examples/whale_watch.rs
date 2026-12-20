@@ -5,6 +5,8 @@ use std::{collections::BTreeMap, fs, io};
 
 use serde::Serialize;
 
+#[path = "whale_watch_support/geometry.rs"]
+mod geometry;
 mod whale_watch_support;
 use whale_watch_support::evidence::{CallId, Evidence, Half, Piece, Receipt};
 
@@ -385,19 +387,37 @@ fn outgoing(vehicles: &mut BTreeMap<u8, Vehicle>, second: u32, sender: u8) -> (P
     }
 }
 
-/// One shared schedule, with policy deciding only permissible peer delivery.
-fn transmit(
-    run: &mut Run,
-    watch: &mut Watch,
-    vehicles: &mut BTreeMap<u8, Vehicle>,
+/// Physical opportunities for the sender before applying any routing policy.
+struct Slot {
+    /// Start time in simulation seconds.
     second: u32,
+    /// Scheduled node.
     sender: u8,
-) {
-    let (payload, retry) = outgoing(vehicles, second, sender);
-    let available: Vec<_> = NODES
+    /// Reachable peers, excluding the sender.
+    available: Vec<u8>,
+}
+
+/// Build one slot using the selected contact model.
+fn contact_slot(second: u32, sender: u8, permits: &impl Fn(u8, u8, u32) -> bool) -> Slot {
+    let available = NODES
         .into_iter()
-        .filter(|receiver| *receiver != sender && run.case.permits(sender, *receiver, second))
+        .filter(|receiver| *receiver != sender && permits(sender, *receiver, second))
         .collect();
+    Slot {
+        second,
+        sender,
+        available,
+    }
+}
+
+/// One shared schedule, with policy deciding only permissible peer delivery.
+fn transmit(run: &mut Run, watch: &mut Watch, vehicles: &mut BTreeMap<u8, Vehicle>, slot: Slot) {
+    let Slot {
+        second,
+        sender,
+        available,
+    } = slot;
+    let (payload, retry) = outgoing(vehicles, second, sender);
     let targets: Vec<_> = available
         .iter()
         .copied()
@@ -439,6 +459,17 @@ fn transmit(
 
 /// Run one treatment arm against a fixed contact trace.
 fn simulate(case: ContactCase, policy: Policy) -> Run {
+    simulate_with_contacts(case, policy, |from, to, second| {
+        case.permits(from, to, second)
+    })
+}
+
+/// Run the same mission with an independently supplied contact model.
+fn simulate_with_contacts(
+    case: ContactCase,
+    policy: Policy,
+    permits: impl Fn(u8, u8, u32) -> bool,
+) -> Run {
     let mut run = Run {
         case,
         policy,
@@ -475,7 +506,12 @@ fn simulate(case: ContactCase, policy: Policy) -> Run {
             }
         }
         let sender = u8::try_from(slot.rem_euclid(NODES.len())).unwrap_or_default();
-        transmit(&mut run, &mut watch, &mut vehicles, second, sender);
+        transmit(
+            &mut run,
+            &mut watch,
+            &mut vehicles,
+            contact_slot(second, sender, &permits),
+        );
     }
     let [_, _, final_call] = CALLS_S;
     run.since_last_call_s = run.ready_s.map(|t| t.saturating_sub(final_call));
@@ -506,7 +542,46 @@ struct Recording {
     runs: Vec<Run>,
 }
 
-/// Print JSON to the supplied path; no network or hardware involved.
+/// Write the opt-in 3D experiment without changing the scripted recording.
+///
+/// # Errors
+/// Returns an error if the report cannot be created or written.
+fn write_geometry_study(path: &std::ffi::OsStr) -> Result<(), Box<dyn core::error::Error>> {
+    let runs: Vec<_> = [0.0_f64, 55.0_f64]
+        .into_iter()
+        .flat_map(|offset| [Policy::Star, Policy::Relay].map(|policy| geometry_arm(offset, policy)))
+        .collect();
+    let report = serde_json::json!({
+        "schema_version": 1_u8,
+        "model": "straight_path_obstruction_only",
+        "deadline_s": DEADLINE_S,
+        "surface_s": SURFACE_S,
+        "calls_s": CALLS_S,
+        "runs": runs,
+    });
+    serde_json::to_writer(fs::File::create(path)?, &report)?;
+    Ok(())
+}
+
+/// Calculate physical contacts before applying the routing treatment.
+fn geometry_arm(offset: f64, policy: Policy) -> serde_json::Value {
+    let run = simulate_with_contacts(ContactCase::RidgeWindow, policy, |from, to, second| {
+        geometry::permits(from, to, second, offset)
+    });
+    serde_json::json!({
+        "listener_depth_offset_m": offset,
+        "policy": policy,
+        "review_ready_s": run.ready_s,
+        "before_deadline": run.before_deadline,
+        "airtime_ms": run.airtime_ms,
+        "events": run.events,
+    })
+}
+
+/// Run either the published fixture or the opt-in geometry experiment.
+///
+/// # Errors
+/// Returns an error for invalid arguments or if the recording cannot be written.
 fn main() -> Result<(), Box<dyn core::error::Error>> {
     let mut args = std::env::args_os().skip(1);
     let output = args.next().ok_or_else(|| {
@@ -515,6 +590,29 @@ fn main() -> Result<(), Box<dyn core::error::Error>> {
             "usage: whale_watch OUTPUT.json [RIDGE.rrd [CLEAR.rrd PARTITION.rrd]]",
         )
     })?;
+    if output == "--geometry-study" {
+        let path = args
+            .next()
+            .filter(|_| args.next().is_none())
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "usage: whale_watch --geometry-study OUTPUT.json",
+                )
+            })?;
+        return write_geometry_study(&path);
+    }
+    write_control(output, args)
+}
+
+/// Write the unchanged public fixture and, when requested, its native recordings.
+///
+/// # Errors
+/// Returns an error for invalid paths or if any output cannot be written.
+fn write_control(
+    output: std::ffi::OsString,
+    mut args: impl Iterator<Item = std::ffi::OsString>,
+) -> Result<(), Box<dyn core::error::Error>> {
     let ridge = args.next();
     let clear = args.next();
     let partition = args.next();
@@ -600,6 +698,46 @@ mod tests {
                 _ => true,
             }));
         }
+    }
+
+    /// Recompute the same geometric opportunities for both routing policies.
+    ///
+    /// # Panics
+    /// Panics if available contacts or airtime differ within a treatment pair.
+    #[test]
+    fn geometry_matches_treatments_but_changes_contacts_with_depth() {
+        /// Timestamp, sender and available peer IDs.
+        type Contact = (u32, u8, Vec<u8>);
+
+        /// Copy only the opportunities presented to the policy, not its decisions.
+        fn opportunities(run: &super::Run) -> Vec<Contact> {
+            run.events
+                .iter()
+                .filter_map(|record| {
+                    if let Event::Sent {
+                        from, available, ..
+                    } = &record.event
+                    {
+                        Some((record.second, *from, available.clone()))
+                    } else {
+                        None
+                    }
+                })
+                .collect()
+        }
+        let run = |depth, policy| {
+            super::simulate_with_contacts(ContactCase::RidgeWindow, policy, |from, to, second| {
+                super::geometry::permits(from, to, second, depth)
+            })
+        };
+        let shallow = run(0.0_f64, Policy::Star);
+        let deep = run(55.0_f64, Policy::Star);
+        for (depth, direct) in [(0.0_f64, &shallow), (55.0_f64, &deep)] {
+            let relay = run(depth, Policy::Relay);
+            assert_eq!(opportunities(direct), opportunities(&relay));
+            assert_eq!(direct.airtime_ms, relay.airtime_ms);
+        }
+        assert_ne!(opportunities(&shallow), opportunities(&deep));
     }
 
     /// Repeated forwarded commands preserve a single application per vehicle.
@@ -728,7 +866,10 @@ mod tests {
         let mut vehicles = std::collections::BTreeMap::from([(1, a), (2, b)]);
         // Both relays have a shore link during these actual transmitter slots.
         for (second, sender) in [(2_180, 2), (2_220, 2), (2_250, 1)] {
-            transmit(&mut run, &mut watch, &mut vehicles, second, sender);
+            let slot = super::contact_slot(second, sender, &|from, to, at| {
+                ContactCase::RidgeWindow.permits(from, to, at)
+            });
+            transmit(&mut run, &mut watch, &mut vehicles, slot);
         }
         run
     }
