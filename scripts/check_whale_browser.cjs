@@ -45,12 +45,14 @@ async function check(browser, width, height) {
     assert.equal(await page.locator("#clock").textContent(), "20:30");
     assert.equal(await relay.locator(".applied").textContent(), "Applied");
     assert.equal(await relay.locator(".ack").textContent(), "No confirmation");
-    const topAtApplication = (await page.locator(".comparison").boundingBox()).y;
+    const comparisonTop = () => page.locator(".comparison").evaluate(element =>
+      element.getBoundingClientRect().top + window.scrollY);
+    const topAtApplication = await comparisonTop();
     await page.getByRole("button", {name: "Shore finds out", exact: true}).click();
     assert.equal(await page.locator("#clock").textContent(), "36:20");
     assert.equal(await relay.locator(".ack").textContent(), "Confirmed");
     assert.equal(await relay.locator(".verdict").textContent(), "Waiting for evidence");
-    assert.equal((await page.locator(".comparison").boundingBox()).y, topAtApplication);
+    assert.equal(await comparisonTop(), topAtApplication, "Document layout must not jump");
     await seek(2179);
     assert.equal(await relay.locator(".ack").textContent(), "No confirmation");
     await seek(2269); // A future fragment must not be counted even one second early.
@@ -70,9 +72,10 @@ async function check(browser, width, height) {
     assert.match(await page.locator("#whale-status").textContent(), /Only the relay run/);
     assert.deepEqual(await page.locator(".verdict").allTextContents(),
       ["Missed the deadline", "Ready at 37:50"]);
+    await page.evaluate(() => window.scrollTo(0, 0));
     for (const verdict of await page.locator(".verdict").all()) {
       const bounds = await verdict.boundingBox();
-      assert.ok(bounds.y + bounds.height <= height, `Verdict below fold at ${width}`);
+      assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= height, `Verdict below fold at ${width}`);
     }
     assert.equal(await page.getByText("Compare the other link conditions", {exact: true}).count(), 0);
     await page.getByLabel("Underwater links").selectOption("clear");
@@ -139,6 +142,7 @@ async function check(browser, width, height) {
       await tabs.getByRole("tab", {name: "Bevy"}).press("Home");
       assert.equal(await tabs.getByRole("tab", {name: "Replay"}).getAttribute("aria-selected"), "true");
       const client = await page.context().newCDPSession(page);
+      await tabs.scrollIntoViewIfNeeded();
       const rowBounds = await tabs.boundingBox();
       const y = Math.round(rowBounds.y + rowBounds.height / 2);
       const x = Math.round(rowBounds.x + rowBounds.width * .75);
