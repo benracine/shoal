@@ -1,6 +1,17 @@
-# How the messages move
+# Whale-watch architecture
+
+<span id="how-the-messages-move"></span>
 
 Shore issues one order: send possible whale calls ahead of routine survey data. The gliders do the listening themselves. What changes between the runs is how the order and the gliders’ evidence travel, not who is in charge or what the listener hears.
+
+## What runs where
+
+- **Shore gateway:** issues the order, tracks which vehicles acknowledge it, and assembles the call fragments for a person to review.
+- **Listening glider:** records the possible calls locally. It can keep observing even when no one can hear its messages.
+- **Peer gliders:** can store and forward the order or fragments in the relay run. In the direct-only run they do not forward for one another.
+- **Rust simulator and viewers:** the simulator supplies the contact schedule and records what happens. The viewers read that recording; they do not decide which messages arrive.
+
+The current study uses a scripted contact schedule. The ridge shown in the replay explains the setup visually, but the simulator does not calculate acoustic propagation through that terrain.
 
 ## The order goes out
 
