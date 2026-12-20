@@ -74,7 +74,7 @@ async function check(browser, width, height) {
       const bounds = await verdict.boundingBox();
       assert.ok(bounds.y + bounds.height <= height, `Verdict below fold at ${width}`);
     }
-    await page.getByText("Compare the other link conditions").click();
+    assert.equal(await page.getByText("Compare the other link conditions", {exact: true}).count(), 0);
     await page.getByLabel("Underwater links").selectOption("clear");
     assert.deepEqual(await page.locator(".verdict").allTextContents(),
       ["Ready at 37:20", "Ready at 37:20"]);
