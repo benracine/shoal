@@ -137,7 +137,8 @@ function bindViews(loadBevy) {
   return () => { if (current === 2) void rerun.show(linkCase, Number(time.value)); };
 }
 
-function paint(scene, second) {
+function paint(scene, second, poseTime = second) {
+  bevy?.set_whale_time?.(poseTime);
   if (second === renderedSecond) return;
   renderedSecond = second;
   time.value = String(second);
@@ -255,8 +256,9 @@ try {
     const start = performance.now();
     play.textContent = "Pause";
     function tick(now) {
-      const second = Math.min(next, Math.floor(origin + (now - start) * .1));
-      paint(scene, second);
+      const poseTime = Math.min(next, origin + (now - start) * .1);
+      const second = Math.floor(poseTime);
+      paint(scene, second, reducedMotion ? second : poseTime);
       if (second < next) frame = requestAnimationFrame(tick);
       else { stop(); refreshViewer(); }
     }
