@@ -32,3 +32,16 @@ python3 scripts/check_whale_recording.py output/whale/whale-recording.json
 The [recording audit](../scripts/check_whale_recording.py) computes the outcomes again from the event ledger. It checks which links were available, what was delivered, and when shore had enough evidence in all six runs. The 42:00 deadline is part of the experiment, not a safety rule for real operations. These tests verify the model and the export; they don’t validate the model against data from the ocean.
 
 <!-- WHALE_VERIFICATION_ARTIFACTS -->
+
+## Verify the published result
+
+`just whale` prints when shore had enough evidence in each run. It checks the result against a copy reviewed in the repository. It does not need a viewer or a running server.
+
+For an independent comparison with Pages, download the [release receipt](../whale-deadline-receipt.json) and the [published ledger](../whale-recording.json). Check out the commit in the receipt’s `build.commit` field, run `just whale`, then compare your audit with both downloaded files:
+
+```sh
+python3 scripts/verify_whale_result.py output/whale/whale-evidence.json \
+  --release whale-deadline-receipt.json whale-recording.json
+```
+
+The check rejects a receipt from another commit or a published ledger that does not match its receipt. It compares the deadline and all six result times, not the bytes in the native viewer recording.
